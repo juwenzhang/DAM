@@ -1,5 +1,16 @@
 [
 	{
+		"slug": "i18n-locale-switch-without-reload",
+		"title": "TanStack Start + Paraglide 踩坑：语言切换不重发请求且文案同步更新",
+		"titleEn": "TanStack Start + Paraglide: Switching Locale Without Reloads or Refetching",
+		"description": "在 TanStack Start 中接入 Paraglide 后，语言切换曾导致整页刷新与数据请求重发，随后又出现文案不更新。记录根因、修复方案与实测结果。",
+		"descriptionEn": "Using Paraglide with TanStack Start caused full-page reloads and refetches on locale switch, then stale copy. A STAR-style write-up of the root causes, fixes, and verification.",
+		"date": "2026-12-20",
+		"tags": ["i18n", "paraglide", "tanstack-start", "react-compiler"],
+		"coverImage": "",
+		"filePath": "posts/i18n-locale-switch-without-reload.md"
+	},
+	{
 		"slug": "hello-world",
 		"title": "Hello World",
 		"description": "第一篇示例文章",
