@@ -21,6 +21,9 @@ export function getRouter() {
 			output: ({ url }) => localizeUrl(url),
 		},
 		scrollRestoration: true,
+		// 按 canonical 路由记录滚动位置（不使用每次 history.replace 都会变化的 __TSR_key），
+		// 这样中英文切换仅改变本地化 URL 前缀，不会触发回到顶部
+		getScrollRestorationKey: (location) => location.href,
 		// 预加载：hover / 触屏按下即开始加载目标路由数据
 		defaultPreload: "intent",
 		defaultPreloadDelay: 80,

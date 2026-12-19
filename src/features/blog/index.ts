@@ -10,8 +10,15 @@ export interface PostMeta {
 	filePath: string;
 }
 
+export interface TocItem {
+	id: string;
+	text: string;
+	level: 2 | 3;
+}
+
 export interface Post extends PostMeta {
 	html: string;
+	toc: TocItem[];
 }
 
 export function localizedPostTitle(post: PostMeta, locale: string): string {

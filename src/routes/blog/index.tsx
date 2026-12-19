@@ -49,10 +49,18 @@ function BlogIndex() {
 	const posts = Route.useLoaderData();
 	const tagCount = new Set(posts.flatMap((post) => post.tags)).size;
 	const stats = [
-		[m.blog_stat_posts(), `${posts.length}`],
-		[m.blog_stat_tags(), `${tagCount}`],
-		[m.blog_stat_updated(), posts[0]?.date ?? "—"],
-	] as const;
+		{
+			label: m.blog_stat_posts(),
+			value: `${posts.length}`,
+			icon: "folder-content",
+		},
+		{ label: m.blog_stat_tags(), value: `${tagCount}`, icon: "label" },
+		{
+			label: m.blog_stat_updated(),
+			value: posts[0]?.date ?? "—",
+			icon: "folder-event",
+		},
+	];
 
 	return (
 		<div className="page-wrap pt-14 pb-24">

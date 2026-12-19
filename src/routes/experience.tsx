@@ -43,20 +43,27 @@ function ExperiencePage() {
 			: EXPERIENCE_ENTRIES.filter((entry) => entry.type === filter);
 
 	const stats = [
-		[m.experience_stat_total(), `${EXPERIENCE_ENTRIES.length}`],
-		[
-			m.experience_stat_full_time(),
-			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "full-time").length}`,
-		],
-		[
-			m.experience_stat_internship(),
-			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "internship").length}`,
-		],
-		[
-			m.experience_stat_part_time_contract(),
-			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "part-time" || e.type === "contract").length}`,
-		],
-	] as const;
+		{
+			label: m.experience_stat_total(),
+			value: `${EXPERIENCE_ENTRIES.length}`,
+			icon: "folder-event",
+		},
+		{
+			label: m.experience_stat_full_time(),
+			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "full-time").length}`,
+			icon: "folder-client",
+		},
+		{
+			label: m.experience_stat_internship(),
+			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "internship").length}`,
+			icon: "folder-class",
+		},
+		{
+			label: m.experience_stat_part_time_contract(),
+			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "part-time" || e.type === "contract").length}`,
+			icon: "folder-connection",
+		},
+	];
 
 	return (
 		<div className="page-wrap pt-14 pb-24">

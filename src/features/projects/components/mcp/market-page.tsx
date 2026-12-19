@@ -134,11 +134,27 @@ export function McpMarketPage() {
 	];
 
 	const stats = [
-		[m.mcp_market_stat_suites(), `${SUITE_COUNT}`],
-		[m.mcp_market_stat_github_tools(), `${MCP_TOOLS.length}`],
-		[m.mcp_market_stat_db_engines(), `${TOTAL_ENGINES}`],
-		[m.mcp_market_stat_transport(), m.mcp_market_transport_value()],
-	] as const;
+		{
+			label: m.mcp_market_stat_suites(),
+			value: `${SUITE_COUNT}`,
+			icon: "folder-store",
+		},
+		{
+			label: m.mcp_market_stat_github_tools(),
+			value: `${MCP_TOOLS.length}`,
+			icon: "folder-github",
+		},
+		{
+			label: m.mcp_market_stat_db_engines(),
+			value: `${TOTAL_ENGINES}`,
+			icon: "folder-database",
+		},
+		{
+			label: m.mcp_market_stat_transport(),
+			value: m.mcp_market_transport_value(),
+			icon: "folder-connection",
+		},
+	];
 
 	const features = [
 		{

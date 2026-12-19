@@ -54,6 +54,7 @@
 - Error：全局 `defaultErrorComponent = RouteError`，展示重试（`reset()` + `router.invalidate()`）与返回首页。
 - 404：loader 中 `throw notFound()` + `notFoundComponent`，SSR 返回 404 状态码；不存在 / 兜底页面 `noindex`。
 - 预加载：`defaultPreload: "intent"`、`defaultPreloadDelay: 80`、`defaultPreloadStaleTime: 30_000`；关键 `<Link>` 显式 `preload="intent"`。
+- 滚动恢复：`scrollRestoration: true` + `getScrollRestorationKey: (location) => location.href`。key 使用 rewrite 后的 canonical 路由（含 query / hash），使中英文切换（`history.replace` 会生成新 `__TSR_key`）保持当前滚动位置；机制与定位过程见 `docs/guides/tanstack-router-scroll-restoration-case-study.md`。
 
 ## SEO / GEO
 

@@ -4,7 +4,7 @@ title: 在个人站里写 MCP：从 GitHub 到 5 套工具套件的真实实践�
 description: 以 DAM 项目为样本，按 STAR 法则复盘 MCP 工具套件的设计、安全边界、协议取舍、目录拆分、远程只读引擎扩展与验证流程，并沉淀一套可复用的 MCP 开发 SOP。
 date: 2026-12-20
 tags: [mcp, tanstack-start, typescript, security, ssrf, architecture]
-coverImage: ''
+coverImage: /blog-covers/mcp-tool-suites-practice-sop-star.webp
 ---
 
 # 在个人站里写 MCP：从 GitHub 到 5 套工具套件的真实实践、深度思考与 SOP

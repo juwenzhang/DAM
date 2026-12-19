@@ -99,15 +99,32 @@ function ProjectsPage() {
 		.pop();
 
 	const stats = [
-		[m.projects_stat_collection(), `${repos.length}`],
-		[m.projects_stat_all_repos(), `${overview.repoCount}`],
-		[m.projects_stat_total_stars(), `${overview.totalStars}`],
-		[m.projects_stat_languages(), `${overview.languageStats.length}`],
-		[
-			m.projects_stat_latest_active(),
-			latestActive ? formatMonth(latestActive) : "—",
-		],
-	] as const;
+		{
+			label: m.projects_stat_collection(),
+			value: `${repos.length}`,
+			icon: "folder-project",
+		},
+		{
+			label: m.projects_stat_all_repos(),
+			value: `${overview.repoCount}`,
+			icon: "folder-github",
+		},
+		{
+			label: m.projects_stat_total_stars(),
+			value: `${overview.totalStars}`,
+			icon: "rocket",
+		},
+		{
+			label: m.projects_stat_languages(),
+			value: `${overview.languageStats.length}`,
+			icon: "folder-i18n",
+		},
+		{
+			label: m.projects_stat_latest_active(),
+			value: latestActive ? formatMonth(latestActive) : "—",
+			icon: "folder-event",
+		},
+	];
 
 	return (
 		<>

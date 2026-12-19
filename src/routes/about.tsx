@@ -84,14 +84,19 @@ function AboutPage() {
 	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
 	const faq = getAboutFaq(m, locale);
 	const stats = [
-		[m.home_stat_focus(), focus],
-		[m.home_stat_school(), school],
-		[m.about_stat_birthday(), PROFILE.birthday],
-		[
-			m.about_stat_emails(),
-			m.about_email_count({ count: `${PROFILE.emails.length}` }),
-		],
-	] as const;
+		{ label: m.home_stat_focus(), value: focus, icon: "folder-target" },
+		{ label: m.home_stat_school(), value: school, icon: "folder-class" },
+		{
+			label: m.about_stat_birthday(),
+			value: PROFILE.birthday,
+			icon: "folder-event",
+		},
+		{
+			label: m.about_stat_emails(),
+			value: m.about_email_count({ count: `${PROFILE.emails.length}` }),
+			icon: "folder-mail",
+		},
+	];
 
 	return (
 		<div className="page-wrap pt-14 pb-24">

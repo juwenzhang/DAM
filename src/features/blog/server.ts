@@ -30,6 +30,6 @@ export const getPostBySlug = createServerFn({ method: "GET" })
 
 		const source = readPostMarkdown(entry.filePath);
 		if (!source) return undefined;
-		const { html } = await parseMarkdown(source);
-		return { ...entry, html };
+		const { html, toc } = await parseMarkdown(source);
+		return { ...entry, html, toc };
 	});

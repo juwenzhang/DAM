@@ -212,8 +212,8 @@ function Home() {
 
 					<div className="mt-3 flex items-center justify-center gap-3 md:justify-end">
 						<div className="relative shrink-0">
-							<CatEars className="absolute -top-3 left-1/2 w-11 -translate-x-1/2" />
-							<div className="avatar-ring h-11 w-11">
+							<CatEars className="absolute -top-6 left-1/2 z-0 w-20 -translate-x-1/2" />
+							<div className="avatar-ring relative z-10 h-11 w-11">
 								<img
 									src="/avatar.png"
 									alt={m.hero_avatar_alt({ name: PROFILE.name })}

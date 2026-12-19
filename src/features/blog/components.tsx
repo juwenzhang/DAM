@@ -5,8 +5,10 @@ import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import { PROFILE } from "#/data/profile";
 import { useLocale, useM } from "#/lib/locale";
+import { cn } from "#/lib/utils";
 import type { Post, PostMeta } from "./index";
 import { localizedPostDescription, localizedPostTitle } from "./index";
+import { ArticleToc } from "./toc";
 
 function TagRow({ tags }: { tags: string[] }) {
 	if (tags.length === 0) return null;
@@ -37,31 +39,54 @@ export function PostCard({ post }: { post: PostMeta }) {
 				to="/blog/$slug"
 				params={{ slug: post.slug }}
 				preload="intent"
-				className="block p-6 no-underline md:p-7"
+				className="block p-5 no-underline md:p-6"
 			>
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<time
-						dateTime={post.date}
-						className="font-mono text-xs text-(--sakura)"
-					>
-						{post.date}
-					</time>
-					<TagRow tags={post.tags} />
+				<div
+					className={cn(
+						"grid gap-5",
+						post.coverImage &&
+							"md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center",
+					)}
+				>
+					{post.coverImage && (
+						<div className="overflow-hidden rounded-xl border border-(--line) bg-(--chip-bg)">
+							<img
+								src={post.coverImage}
+								alt=""
+								width={1200}
+								height={630}
+								loading="lazy"
+								decoding="async"
+								className="aspect-[1200/630] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+							/>
+						</div>
+					)}
+					<div className="min-w-0">
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<time
+								dateTime={post.date}
+								className="font-mono text-xs text-(--sakura)"
+							>
+								{post.date}
+							</time>
+							<TagRow tags={post.tags} />
+						</div>
+						<h3 className="display-title mt-4 text-xl font-bold text-(--ink) transition-colors group-hover:text-(--blush)">
+							{title}
+						</h3>
+						<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
+							{description}
+						</p>
+						<span className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura)">
+							{m.blog_read_post()}
+							<MoveRight
+								size={14}
+								aria-hidden="true"
+								className="transition-transform group-hover:translate-x-1"
+							/>
+						</span>
+					</div>
 				</div>
-				<h3 className="display-title mt-4 text-xl font-bold text-(--ink) transition-colors group-hover:text-(--blush)">
-					{title}
-				</h3>
-				<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-					{description}
-				</p>
-				<span className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura)">
-					{m.blog_read_post()}
-					<MoveRight
-						size={14}
-						aria-hidden="true"
-						className="transition-transform group-hover:translate-x-1"
-					/>
-				</span>
 			</Link>
 		</Card>
 	);
@@ -151,10 +176,33 @@ export function PostDetail({ post }: { post: Post }) {
 					{m.blog_published_label()}{" "}
 					<time dateTime={post.date}>{post.date}</time>
 				</p>
+				{post.coverImage && (
+					<figure className="hud-corners mt-8 overflow-hidden rounded-2xl border border-(--line) bg-(--chip-bg)">
+						<img
+							src={post.coverImage}
+							alt={title}
+							width={1200}
+							height={630}
+							decoding="async"
+							className="aspect-[1200/630] w-full object-cover"
+						/>
+					</figure>
+				)}
 				<hr className="neon-line mt-8" />
 			</header>
 
-			<MarkdownContent html={post.html} className="mt-10" />
+			<div
+				className={cn(
+					"mt-10 grid gap-10",
+					post.toc.length > 0 && "xl:grid-cols-[minmax(0,1fr)_15rem]",
+				)}
+			>
+				<div className="min-w-0">
+					<ArticleToc items={post.toc} variant="mobile" />
+					<MarkdownContent html={post.html} />
+				</div>
+				<ArticleToc items={post.toc} variant="desktop" />
+			</div>
 		</article>
 	);
 }

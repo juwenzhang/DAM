@@ -71,6 +71,7 @@ Markdown 文章：
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
 - 国际化指南：docs/guides/i18n.md
 - 国际化踩坑复盘（STAR）：docs/guides/i18n-locale-switch-case-study.md
+- TanStack Router 滚动恢复复盘（STAR + SOP）：docs/guides/tanstack-router-scroll-restoration-case-study.md
 - 自定义域名实操记录：docs/guides/custom-domain.md
 - 视觉素材与 OG 图：docs/guides/visual-assets.md
 - 环境变量模板：.env.example

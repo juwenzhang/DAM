@@ -42,10 +42,22 @@ function WorkPage() {
 		0,
 	);
 	const stats = [
-		[m.experience_stat_entries(), `${entries.length}`],
-		[m.experience_stat_companies(), `${companyCount}`],
-		[m.experience_stat_highlights(), `${highlightCount}`],
-	] as const;
+		{
+			label: m.experience_stat_entries(),
+			value: `${entries.length}`,
+			icon: "folder-event",
+		},
+		{
+			label: m.experience_stat_companies(),
+			value: `${companyCount}`,
+			icon: "folder-client",
+		},
+		{
+			label: m.experience_stat_highlights(),
+			value: `${highlightCount}`,
+			icon: "folder-target",
+		},
+	];
 
 	return (
 		<div className="page-wrap pt-14 pb-24">

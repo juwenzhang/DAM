@@ -4,7 +4,7 @@ title: TanStack Start + Paraglide 踩坑：语言切换不重发请求且文案�
 description: 在 TanStack Start 中接入 Paraglide 后，点击语言切换曾导致整页刷新、Server Functions 重发，之后又出现地址切换但 React 文案不更新。根因分别是 Paraglide URL 策略触发了 location 跳转、TanStack Router 将同 canonical 路径判为 stale，以及 React Compiler 缓存了隐式读取全局 locale 的消息函数。本文用 STAR 法则记录问题、修复方案与实测结果。
 date: 2026-12-20
 tags: [i18n, paraglide, tanstack-start, react-compiler]
-coverImage: ''
+coverImage: /blog-covers/i18n-locale-switch-without-reload.webp
 ---
 
 # TanStack Start + Paraglide 踩坑：语言切换不重发请求且文案同步更新

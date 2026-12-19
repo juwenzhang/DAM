@@ -451,6 +451,143 @@ pre code {
 	display: block;
 }
 
+/* 猫耳装饰：持续轻摆 + 周期性俏皮抖动 */
+.cat-ears {
+	filter: drop-shadow(0 0 7px rgba(255, 232, 190, 0.32));
+}
+
+.cat-ear {
+	transform-box: fill-box;
+	transform-origin: 50% 94%;
+	will-change: transform;
+}
+
+.cat-ear--left {
+	animation: cat-ear-sway-left 4.6s ease-in-out infinite;
+}
+
+.cat-ear--right {
+	animation: cat-ear-sway-right 4.6s ease-in-out infinite;
+	animation-delay: -0.35s;
+}
+
+.cat-ear__inner {
+	animation: cat-ear-inner-pulse 3.2s ease-in-out infinite;
+}
+
+.cat-ear__sparkle {
+	transform-box: fill-box;
+	transform-origin: 50% 50%;
+	animation: cat-ear-sparkle 2.8s ease-in-out infinite;
+}
+
+.cat-ear__sparkle--right {
+	animation-delay: -1.3s;
+}
+
+@keyframes cat-ear-sway-left {
+	0%,
+	100% {
+		transform: rotate(-3deg) translateY(0);
+	}
+	10% {
+		transform: rotate(2.5deg) translateY(-0.4px);
+	}
+	22% {
+		transform: rotate(-1deg);
+	}
+	32% {
+		transform: rotate(2deg) translateY(-0.3px);
+	}
+	40% {
+		transform: rotate(0deg);
+	}
+	44% {
+		transform: rotate(-10deg) translateY(-1.4px) scale(1.04);
+	}
+	48% {
+		transform: rotate(5deg) translateY(0.5px) scale(0.99);
+	}
+	53% {
+		transform: rotate(-3deg);
+	}
+	60% {
+		transform: rotate(2deg) translateY(-0.3px);
+	}
+	70% {
+		transform: rotate(-2deg);
+	}
+	82% {
+		transform: rotate(1.8deg) translateY(-0.2px);
+	}
+	92% {
+		transform: rotate(-2.2deg);
+	}
+}
+
+@keyframes cat-ear-sway-right {
+	0%,
+	100% {
+		transform: rotate(3deg) translateY(0);
+	}
+	10% {
+		transform: rotate(-2.5deg) translateY(-0.4px);
+	}
+	22% {
+		transform: rotate(1deg);
+	}
+	32% {
+		transform: rotate(-2deg) translateY(-0.3px);
+	}
+	40% {
+		transform: rotate(0deg);
+	}
+	44% {
+		transform: rotate(10deg) translateY(-1.4px) scale(1.04);
+	}
+	48% {
+		transform: rotate(-5deg) translateY(0.5px) scale(0.99);
+	}
+	53% {
+		transform: rotate(3deg);
+	}
+	60% {
+		transform: rotate(-2deg) translateY(-0.3px);
+	}
+	70% {
+		transform: rotate(2deg);
+	}
+	82% {
+		transform: rotate(-1.8deg) translateY(-0.2px);
+	}
+	92% {
+		transform: rotate(2.2deg);
+	}
+}
+
+@keyframes cat-ear-inner-pulse {
+	0%,
+	100% {
+		opacity: 0.82;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+
+@keyframes cat-ear-sparkle {
+	0%,
+	100% {
+		opacity: 0;
+		transform: scale(0.3) rotate(0deg);
+	}
+	35%,
+	60% {
+		opacity: 0.95;
+		transform: scale(1) rotate(45deg);
+	}
+}
+
 /* 品牌图标遮罩：用 currentColor 着色，适配暗/光主题 */
 .social-mask {
 	display: inline-block;
@@ -752,6 +889,11 @@ a {
 
 .prose a:hover {
 	color: var(--blush);
+}
+
+/* 文章内标题锚点：避开 sticky header（h-16） */
+.prose :is(h2, h3, h4) {
+	scroll-margin-top: 6rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

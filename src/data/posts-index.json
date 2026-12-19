@@ -1,5 +1,16 @@
 [
 	{
+		"slug": "blog-cover-images-and-toc-upgrade",
+		"title": "给博客加上封面图和目录导航：imglink.ai、Markdown TOC 与一次完整的体验升级",
+		"titleEn": "Covers and TOC for the Blog: imglink.ai, Server-Side Markdown TOC, and a Complete UX Upgrade",
+		"description": "记录 DAM 博客的一次体验升级：用 imglink.ai 按 URL 为每篇文章生成统一风格的封面图并落地为本地 WebP，同时在文章详情页实现服务端提取的 TOC 导航、滚动高亮和移动端折叠目录。包含 STAR 复盘、实现细节、踩坑与可复用 SOP。",
+		"descriptionEn": "A walkthrough of upgrading the DAM blog: generating consistent cover images via imglink.ai and serving them as local WebP files, plus a server-extracted Markdown TOC with scroll highlighting, a sticky desktop sidebar, and collapsible mobile navigation.",
+		"date": "2026-12-20",
+		"tags": ["blog", "imglink", "toc", "tanstack-start", "markdown", "ux"],
+		"coverImage": "/blog-covers/blog-cover-images-and-toc-upgrade.webp",
+		"filePath": "posts/blog-cover-images-and-toc-upgrade.md"
+	},
+	{
 		"slug": "mcp-tool-suites-practice-sop-star",
 		"title": "在个人站里写 MCP：从 GitHub 到 5 套工具套件的真实实践、深度思考与 SOP",
 		"titleEn": "Writing MCP in a Personal Site: Real Practice, Deep Thinking, and an SOP for Five Tool Suites",
@@ -14,7 +25,7 @@
 			"ssrf",
 			"architecture"
 		],
-		"coverImage": "",
+		"coverImage": "/blog-covers/mcp-tool-suites-practice-sop-star.webp",
 		"filePath": "posts/mcp-tool-suites-practice-sop-star.md"
 	},
 	{
@@ -24,13 +35,8 @@
 		"description": "在 TanStack Start 中接入 Paraglide 后，语言切换曾导致整页刷新与数据请求重发，随后又出现文案不更新。记录根因、修复方案与实测结果。",
 		"descriptionEn": "Using Paraglide with TanStack Start caused full-page reloads and refetches on locale switch, then stale copy. A STAR-style write-up of the root causes, fixes, and verification.",
 		"date": "2026-12-20",
-		"tags": [
-			"i18n",
-			"paraglide",
-			"tanstack-start",
-			"react-compiler"
-		],
-		"coverImage": "",
+		"tags": ["i18n", "paraglide", "tanstack-start", "react-compiler"],
+		"coverImage": "/blog-covers/i18n-locale-switch-without-reload.webp",
 		"filePath": "posts/i18n-locale-switch-without-reload.md"
 	}
 ]
