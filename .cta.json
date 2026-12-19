@@ -1,0 +1,25 @@
+{
+  "bundler": "vite",
+  "projectName": "dam",
+  "mode": "file-router",
+  "typescript": true,
+  "packageManager": "pnpm",
+  "includeExamples": false,
+  "tailwind": true,
+  "projectPreset": "default",
+  "routerOnly": false,
+  "addOnOptions": {},
+  "git": false,
+  "install": true,
+  "intent": true,
+  "version": 1,
+  "framework": "react",
+  "chosenAddOns": [
+    "biome",
+    "vercel",
+    "paraglide",
+    "shadcn",
+    "tanstack-query",
+    "compiler"
+  ]
+}

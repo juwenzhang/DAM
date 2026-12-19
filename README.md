@@ -1,0 +1,32 @@
+# Personal Dev Hub
+
+个人博客 / 作品集 / 工作经历 / 实习经历 / 统计看板的数字枢纽。
+
+## 技术栈
+- 框架：TanStack Start + TanStack Router（file-router）
+- 数据层：TanStack Query + Server Functions
+- UI：Tailwind CSS + Shadcn
+- 代码质量：Biome；编译器：React Compiler
+- i18n：Paraglide（当前可保留结构，按需启用）
+- 部署：Vercel
+
+## 快速开始
+```bash
+pnpm install
+pnpm dev
+```
+
+## 常用命令
+- `pnpm add <pkg>`：新增依赖
+- `pnpm build`：构建
+- `pnpm lint` / `pnpm format`：Biome 检查 / 格式化
+
+## 文档导航
+- 产品范围：docs/product/prd.md
+- 分阶段路线图：docs/product/roadmap.md
+- 架构概览：docs/architecture/overview.md
+- 开发指南：docs/guides/development.md
+- 内容发布流程：docs/guides/content-workflow.md
+- SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
+- 视觉素材与 OG 图：docs/guides/visual-assets.md
+- 架构决策记录：docs/adr/（`ep-1-use-file-router.md`、`ep-2-seo-geo-route-states.md`）

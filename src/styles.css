@@ -1,0 +1,923 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Kalam:wght@400;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@import 'tw-animate-css';
+
+/* ───────────────────────────────────────────────────────
+   暖屋 · 植物壁纸 —— 手帐拼贴风（参考「旧照片/小房间」语言）
+   暗：夜间书房暖棕纸；光：奶油纸 + 植物壁纸；樱粉/鼠尾草绿/琥珀
+   派生色全部由 --sakura 经 color-mix 自动推导；壁纸为手绘 SVG 瓦片
+   ─────────────────────────────────────────────────────── */
+:root {
+	color-scheme: dark;
+
+	--void: #221819;
+	--void-soft: #2a1e20;
+	--void-deep: #191112;
+	--panel: rgba(46, 34, 36, 0.4);
+	--panel-strong: rgba(54, 40, 43, 0.6);
+	--surface-solid: #2f2426;
+	--surface: #241a1c;
+	--sakura: #e8b4c4;
+	--sakura-deep: #d192a8;
+	--sakura-glow: rgba(232, 180, 196, 0.25);
+	--blush: #f0d9de;
+	--ember: #dfae83;
+	--ink: #f3e7e3;
+	--ink-soft: #c9aeac;
+	/* 猫猫狗狗涂鸦壁纸：夜间书房低透明度 */
+	--wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='none' stroke='%23e8b4c4' stroke-opacity='0.09' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='55' cy='62' r='11'/%3E%3Cpath d='M47 55 l-3 -8 7 3'/%3E%3Cpath d='M63 55 l3 -8 -7 3'/%3E%3Cpath d='M53 66 q2 2 4 0'/%3E%3Cpath d='M42 60 l-6 -1'/%3E%3Cpath d='M42 64 l-6 1'/%3E%3Cpath d='M68 60 l6 -1'/%3E%3Cpath d='M68 64 l6 1'/%3E%3Ccircle cx='170' cy='180' r='10'/%3E%3Cpath d='M161 174 q-6 -2 -7 6 t5 6'/%3E%3Cpath d='M179 174 q6 -2 7 6 t-5 6'/%3E%3Ccircle cx='60' cy='200' r='8'/%3E%3Cpath d='M53 197 q7 -5 14 0'/%3E%3Cpath d='M53 203 q7 -4 14 0'/%3E%3Cpath d='M68 205 q7 2 9 6'/%3E%3Cpath d='M140 105 h12'/%3E%3Cpath d='M120 36 v8'/%3E%3Cpath d='M116 40 h8'/%3E%3Cpath d='M232 138 v8'/%3E%3Cpath d='M228 142 h8'/%3E%3C/g%3E%3Cg fill='%23e8b4c4' fill-opacity='0.08'%3E%3Ccircle cx='51' cy='61' r='1'/%3E%3Ccircle cx='59' cy='61' r='1'/%3E%3Ccircle cx='167' cy='179' r='1'/%3E%3Ccircle cx='173' cy='179' r='1'/%3E%3Cellipse cx='170' cy='184.5' rx='2.4' ry='1.8'/%3E%3Cellipse cx='200' cy='70' rx='4.5' ry='3.6'/%3E%3Ccircle cx='195' cy='63.5' r='1.9'/%3E%3Ccircle cx='200' cy='61.5' r='1.9'/%3E%3Ccircle cx='205' cy='63.5' r='1.9'/%3E%3Cellipse cx='110' cy='235' rx='4' ry='3.2'/%3E%3Ccircle cx='106' cy='229.5' r='1.7'/%3E%3Ccircle cx='110' cy='228' r='1.7'/%3E%3Ccircle cx='114' cy='229.5' r='1.7'/%3E%3Ccircle cx='138.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='138.5' cy='106.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='106.5' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+	--line: color-mix(in oklab, var(--sakura) 16%, transparent);
+	--line-strong: color-mix(in oklab, var(--sakura) 42%, transparent);
+	--header-bg: color-mix(in oklab, var(--void) 40%, transparent);
+	--chip-bg: color-mix(in oklab, var(--sakura) 8%, transparent);
+	--chip-line: color-mix(in oklab, var(--sakura) 30%, transparent);
+
+	/* shadcn 语义令牌 */
+	--background: var(--void);
+	--foreground: var(--ink);
+	--card: color-mix(in oklab, var(--surface-solid) 55%, transparent);
+	--card-foreground: var(--ink);
+	--popover: var(--surface-solid);
+	--popover-foreground: var(--ink);
+	--primary: var(--sakura);
+	--primary-foreground: #38101e;
+	--secondary: color-mix(in oklab, var(--void) 82%, var(--sakura) 10%);
+	--secondary-foreground: var(--ink);
+	--muted: color-mix(in oklab, var(--void) 82%, var(--sakura) 10%);
+	--muted-foreground: var(--ink-soft);
+	--accent: color-mix(in oklab, var(--void) 82%, var(--sakura) 10%);
+	--accent-foreground: var(--blush);
+	--destructive: var(--sakura-deep);
+	--destructive-foreground: var(--blush);
+	--border: var(--line);
+	--input: color-mix(in oklab, var(--sakura) 22%, transparent);
+	--ring: var(--sakura);
+	--radius: 0.75rem;
+}
+
+/* 光色：奶油纸 + 植物壁纸，手帐的色调 */
+:root[data-theme="light"] {
+	color-scheme: light;
+	--void: #f5ece4;
+	--void-soft: #fbf5ee;
+	--void-deep: #ede0d5;
+	--panel: rgba(255, 251, 246, 0.8);
+	--panel-strong: rgba(255, 252, 248, 0.9);
+	--surface-solid: #fffcf8;
+	--surface: #ffffff;
+	--sakura: #c4718d;
+	--sakura-deep: #a55a74;
+	--sakura-glow: rgba(196, 113, 141, 0.25);
+	--blush: #a55a74;
+	--ember: #c07635;
+	--ink: #4a2e33;
+	--ink-soft: #8d6f74;
+	--wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='none' stroke='%23c4718d' stroke-opacity='0.16' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='55' cy='62' r='11'/%3E%3Cpath d='M47 55 l-3 -8 7 3'/%3E%3Cpath d='M63 55 l3 -8 -7 3'/%3E%3Cpath d='M53 66 q2 2 4 0'/%3E%3Cpath d='M42 60 l-6 -1'/%3E%3Cpath d='M42 64 l-6 1'/%3E%3Cpath d='M68 60 l6 -1'/%3E%3Cpath d='M68 64 l6 1'/%3E%3Ccircle cx='170' cy='180' r='10'/%3E%3Cpath d='M161 174 q-6 -2 -7 6 t5 6'/%3E%3Cpath d='M179 174 q6 -2 7 6 t-5 6'/%3E%3Ccircle cx='60' cy='200' r='8'/%3E%3Cpath d='M53 197 q7 -5 14 0'/%3E%3Cpath d='M53 203 q7 -4 14 0'/%3E%3Cpath d='M68 205 q7 2 9 6'/%3E%3Cpath d='M140 105 h12'/%3E%3Cpath d='M120 36 v8'/%3E%3Cpath d='M116 40 h8'/%3E%3Cpath d='M232 138 v8'/%3E%3Cpath d='M228 142 h8'/%3E%3C/g%3E%3Cg fill='%23c4718d' fill-opacity='0.14'%3E%3Ccircle cx='51' cy='61' r='1'/%3E%3Ccircle cx='59' cy='61' r='1'/%3E%3Ccircle cx='167' cy='179' r='1'/%3E%3Ccircle cx='173' cy='179' r='1'/%3E%3Cellipse cx='170' cy='184.5' rx='2.4' ry='1.8'/%3E%3Cellipse cx='200' cy='70' rx='4.5' ry='3.6'/%3E%3Ccircle cx='195' cy='63.5' r='1.9'/%3E%3Ccircle cx='200' cy='61.5' r='1.9'/%3E%3Ccircle cx='205' cy='63.5' r='1.9'/%3E%3Cellipse cx='110' cy='235' rx='4' ry='3.2'/%3E%3Ccircle cx='106' cy='229.5' r='1.7'/%3E%3Ccircle cx='110' cy='228' r='1.7'/%3E%3Ccircle cx='114' cy='229.5' r='1.7'/%3E%3Ccircle cx='138.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='138.5' cy='106.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='106.5' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 系统模式：跟随操作系统明暗 */
+@media (prefers-color-scheme: light) {
+	:root[data-theme="system"] {
+		--void: #f5ece4;
+		--void-soft: #fbf5ee;
+		--void-deep: #ede0d5;
+		--panel: rgba(255, 251, 246, 0.8);
+		--panel-strong: rgba(255, 252, 248, 0.9);
+		--surface-solid: #fffcf8;
+		--surface: #ffffff;
+		--sakura: #c4718d;
+		--sakura-deep: #a55a74;
+		--sakura-glow: rgba(196, 113, 141, 0.25);
+		--blush: #a55a74;
+		--ember: #c07635;
+		--ink: #4a2e33;
+		--ink-soft: #8d6f74;
+		--wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='none' stroke='%23c4718d' stroke-opacity='0.16' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='55' cy='62' r='11'/%3E%3Cpath d='M47 55 l-3 -8 7 3'/%3E%3Cpath d='M63 55 l3 -8 -7 3'/%3E%3Cpath d='M53 66 q2 2 4 0'/%3E%3Cpath d='M42 60 l-6 -1'/%3E%3Cpath d='M42 64 l-6 1'/%3E%3Cpath d='M68 60 l6 -1'/%3E%3Cpath d='M68 64 l6 1'/%3E%3Ccircle cx='170' cy='180' r='10'/%3E%3Cpath d='M161 174 q-6 -2 -7 6 t5 6'/%3E%3Cpath d='M179 174 q6 -2 7 6 t-5 6'/%3E%3Ccircle cx='60' cy='200' r='8'/%3E%3Cpath d='M53 197 q7 -5 14 0'/%3E%3Cpath d='M53 203 q7 -4 14 0'/%3E%3Cpath d='M68 205 q7 2 9 6'/%3E%3Cpath d='M140 105 h12'/%3E%3Cpath d='M120 36 v8'/%3E%3Cpath d='M116 40 h8'/%3E%3Cpath d='M232 138 v8'/%3E%3Cpath d='M228 142 h8'/%3E%3C/g%3E%3Cg fill='%23c4718d' fill-opacity='0.14'%3E%3Ccircle cx='51' cy='61' r='1'/%3E%3Ccircle cx='59' cy='61' r='1'/%3E%3Ccircle cx='167' cy='179' r='1'/%3E%3Ccircle cx='173' cy='179' r='1'/%3E%3Cellipse cx='170' cy='184.5' rx='2.4' ry='1.8'/%3E%3Cellipse cx='200' cy='70' rx='4.5' ry='3.6'/%3E%3Ccircle cx='195' cy='63.5' r='1.9'/%3E%3Ccircle cx='200' cy='61.5' r='1.9'/%3E%3Ccircle cx='205' cy='63.5' r='1.9'/%3E%3Cellipse cx='110' cy='235' rx='4' ry='3.2'/%3E%3Ccircle cx='106' cy='229.5' r='1.7'/%3E%3Ccircle cx='110' cy='228' r='1.7'/%3E%3Ccircle cx='114' cy='229.5' r='1.7'/%3E%3Ccircle cx='138.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='138.5' cy='106.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='103.5' r='2.4'/%3E%3Ccircle cx='153.5' cy='106.5' r='2.4'/%3E%3C/g%3E%3C/svg%3E");
+	}
+}
+
+@theme inline {
+	--font-sans:
+		'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
+		'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
+	--font-display:
+		'Playfair Display', 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+	--font-script:
+		'Kalam', 'Kaiti SC', 'KaiTi', 'STKaiti', cursive;
+	--font-mono:
+		'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+}
+
+html {
+	/* 全局基准字号：rem 单位统一放大（16px → 17px），整体文字更易读 */
+	font-size: 17px;
+	/* 画布底色：滚动溢出、回弹区域与浏览器 UI 同步为深空色 */
+	background: var(--void);
+	scrollbar-color: var(--sakura-deep) var(--void);
+}
+
+html,
+body,
+#app {
+	min-height: 100%;
+}
+
+body {
+	margin: 0;
+	color: var(--ink);
+	font-family: var(--font-sans);
+	background-color: var(--void);
+	background:
+		url('/bg.jpg') center / cover no-repeat,
+		var(--wallpaper),
+		radial-gradient(950px 540px at 88% -12%, color-mix(in oklab, var(--sakura) 10%, transparent), transparent 60%),
+		radial-gradient(820px 520px at -12% 8%, color-mix(in oklab, var(--sakura-deep) 8%, transparent), transparent 56%),
+		linear-gradient(180deg, var(--void-soft) 0%, var(--void) 46%, var(--void-deep) 100%);
+	background-size: cover, 260px 260px, auto, auto, auto;
+	background-attachment: fixed;
+	overflow-x: hidden;
+	/* 不做 font-smoothing 干预：antialiased 在深色底上会让字变细发虚 */
+}
+
+/* 粘性页脚：内容不足一屏时把 footer 推到底部，不留空档 */
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+
+body > main {
+	flex: 1;
+}
+
+/* 窗光：顶部一层柔光，像午后窗户洒进来 */
+body::before {
+	content: '';
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: -1;
+	background: radial-gradient(
+		900px 420px at 50% -8%,
+		color-mix(in oklab, var(--ember) 9%, transparent),
+		transparent 70%
+	);
+}
+
+/* 纸纹噪点：旧照片的颗粒感 */
+body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: -1;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+::selection {
+	background: color-mix(in oklab, var(--sakura) 35%, transparent);
+	color: var(--ink);
+}
+
+:focus-visible {
+	outline: 2px solid var(--sakura);
+	outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+}
+::-webkit-scrollbar-track {
+	background: var(--void);
+}
+::-webkit-scrollbar-thumb {
+	background: var(--sakura-deep);
+	border-radius: 8px;
+	border: 2px solid var(--void);
+}
+
+/* 注意：不写全局 a 颜色——非 layer 规则会压过 shadcn 按钮的工具类文字色。
+   链接颜色由各组件自行设置，正文链接由 .prose 的 --tw-prose-links 控制。 */
+
+code {
+	font-family: var(--font-mono);
+	font-size: 0.88em;
+	color: var(--blush);
+	border: 1px solid var(--line);
+	background: var(--chip-bg);
+	border-radius: 7px;
+	padding: 2px 7px;
+}
+
+pre code {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	border-radius: 0;
+	font-size: inherit;
+	color: inherit;
+}
+
+/* ── 布局与标题 ── */
+.page-wrap {
+	width: min(1320px, calc(100% - 2rem));
+	margin-inline: auto;
+}
+
+.display-title {
+	font-family: var(--font-display);
+	letter-spacing: 0.01em;
+}
+
+.neon-text {
+	background: linear-gradient(100deg, var(--blush) 0%, var(--sakura) 48%, var(--ember) 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	filter: drop-shadow(0 0 14px rgba(255, 158, 199, 0.35));
+}
+
+.neon-line {
+	height: 1px;
+	border: 0;
+	background: linear-gradient(90deg, transparent, var(--sakura-deep) 35%, var(--ember) 75%, transparent);
+	box-shadow: 0 0 10px rgba(255, 158, 199, 0.35);
+}
+
+/* ── HUD 面板：通透玻璃 + 霓虹描边 ── */
+.island-shell {
+	border: 1px solid color-mix(in oklab, var(--sakura) 20%, transparent);
+	background: linear-gradient(
+		160deg,
+		color-mix(in oklab, var(--panel-strong) 72%, transparent),
+		color-mix(in oklab, var(--panel) 58%, transparent)
+	);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 0 36px rgba(232, 180, 196, 0.05),
+		0 16px 40px rgba(0, 0, 0, 0.32),
+		0 0 26px rgba(232, 180, 196, 0.1);
+	backdrop-filter: blur(18px) saturate(1.18);
+	-webkit-backdrop-filter: blur(18px) saturate(1.18);
+}
+
+:root[data-theme="light"] .island-shell {
+	background: linear-gradient(
+		160deg,
+		rgba(255, 253, 250, 0.94),
+		rgba(255, 248, 243, 0.86)
+	);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.7),
+		inset 0 0 36px rgba(196, 113, 141, 0.04),
+		0 12px 30px rgba(120, 80, 90, 0.12),
+		0 0 22px rgba(196, 113, 141, 0.1);
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme="system"] .island-shell {
+		background: linear-gradient(
+			160deg,
+			rgba(255, 253, 250, 0.94),
+			rgba(255, 248, 243, 0.86)
+		);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.7),
+			inset 0 0 36px rgba(196, 113, 141, 0.04),
+			0 12px 30px rgba(120, 80, 90, 0.12),
+			0 0 22px rgba(196, 113, 141, 0.1);
+	}
+}
+
+.feature-card {
+	transition:
+		transform 200ms ease,
+		border-color 200ms ease,
+		box-shadow 200ms ease;
+}
+
+.feature-card:hover {
+	transform: translateY(-2px);
+	border-color: var(--line-strong);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 0 40px rgba(232, 180, 196, 0.07),
+		0 20px 44px rgba(0, 0, 0, 0.42),
+		0 0 36px rgba(232, 180, 196, 0.2);
+}
+
+/* 角标括号：左上 + 右下 */
+.hud-corners {
+	position: relative;
+}
+
+.hud-corners::before,
+.hud-corners::after {
+	content: '';
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border-style: solid;
+	border-color: var(--sakura-deep);
+	opacity: 0.85;
+	pointer-events: none;
+}
+
+.hud-corners::before {
+	top: -1px;
+	left: -1px;
+	border-width: 2px 0 0 2px;
+}
+
+.hud-corners::after {
+	bottom: -1px;
+	right: -1px;
+	border-width: 0 2px 2px 0;
+}
+
+/* 弹窗角标：依赖 fixed 自身定位，不改写 position，避免覆盖 Tailwind 的 fixed */
+.dialog-hud::before,
+.dialog-hud::after {
+	content: '';
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border-style: solid;
+	border-color: var(--sakura-deep);
+	opacity: 0.85;
+	pointer-events: none;
+}
+
+.dialog-hud::before {
+	top: -1px;
+	left: -1px;
+	border-width: 2px 0 0 2px;
+}
+
+.dialog-hud::after {
+	bottom: -1px;
+	right: -1px;
+	border-width: 0 2px 2px 0;
+}
+
+/* 单色等宽标签 */
+.island-kicker {
+	font-family: var(--font-mono);
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	font-weight: 500;
+	font-size: 0.68rem;
+	color: var(--sakura);
+}
+
+.island-kicker::before {
+	content: '// ';
+	color: var(--sakura-deep);
+}
+
+/* 头像霓虹环 */
+.avatar-ring {
+	border-radius: 9999px;
+	padding: 3px;
+	background: conic-gradient(
+		from 210deg,
+		var(--sakura),
+		var(--ember),
+		var(--sakura-deep),
+		var(--sakura)
+	);
+	box-shadow:
+		0 0 26px var(--sakura-glow),
+		0 0 70px rgba(255, 158, 199, 0.2);
+}
+
+.avatar-ring > img {
+	border-radius: 9999px;
+	display: block;
+}
+
+/* 品牌图标遮罩：用 currentColor 着色，适配暗/光主题 */
+.social-mask {
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	background-color: currentColor;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+}
+
+/* 回到顶部：淡入淡出 + 位移动画 */
+.back-to-top {
+	transition:
+		opacity 220ms ease,
+		transform 220ms ease,
+		color 180ms ease,
+		background-color 180ms ease,
+		border-color 180ms ease;
+}
+
+/* 在线状态点 */
+.status-dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	background: var(--ember);
+	box-shadow: 0 0 10px var(--ember);
+	animation: pulse-dot 2.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.45;
+	}
+}
+
+/* ── 导航 ── */
+.nav-link {
+	position: relative;
+	text-decoration: none;
+	color: var(--ink-soft);
+}
+
+.nav-link::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	bottom: -8px;
+	width: 100%;
+	height: 2px;
+	transform: scaleX(0);
+	transform-origin: left;
+	background: linear-gradient(90deg, var(--sakura), var(--ember));
+	box-shadow: 0 0 8px rgba(255, 158, 199, 0.5);
+	transition: transform 170ms ease;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+	color: var(--ink);
+}
+
+.nav-link:hover::after,
+.nav-link.is-active::after {
+	transform: scaleX(1);
+}
+
+button,
+.island-shell,
+a {
+	transition:
+		background-color 180ms ease,
+		color 180ms ease,
+		border-color 180ms ease,
+		transform 180ms ease;
+}
+
+/* ── 顶部导航：玻璃融合背景 ── */
+.site-header {
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--void) 46%, transparent),
+		color-mix(in oklab, var(--void) 24%, transparent)
+	);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		0 8px 30px rgba(0, 0, 0, 0.22);
+}
+
+.site-header::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 1px;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in oklab, var(--sakura) 55%, transparent),
+		transparent
+	);
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+:root[data-theme="light"] .site-header {
+	background: linear-gradient(
+		180deg,
+		rgba(255, 252, 247, 0.9),
+		rgba(255, 250, 244, 0.76)
+	);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		0 6px 22px rgba(120, 80, 90, 0.1);
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme="system"] .site-header {
+		background: linear-gradient(
+			180deg,
+			rgba(255, 252, 247, 0.9),
+			rgba(255, 250, 244, 0.76)
+		);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.6),
+			0 6px 22px rgba(120, 80, 90, 0.1);
+	}
+}
+
+/* ── 页脚 ── */
+.site-footer {
+	position: relative;
+	border-top: 1px solid color-mix(in oklab, var(--sakura) 18%, transparent);
+	background: linear-gradient(
+		180deg,
+		color-mix(in oklab, var(--void) 26%, transparent),
+		color-mix(in oklab, var(--void) 46%, transparent)
+	);
+	backdrop-filter: blur(16px) saturate(1.15);
+	-webkit-backdrop-filter: blur(16px) saturate(1.15);
+}
+
+:root[data-theme="light"] .site-footer {
+	background: linear-gradient(
+		180deg,
+		rgba(255, 252, 247, 0.82),
+		rgba(255, 251, 246, 0.9)
+	);
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme="system"] .site-footer {
+		background: linear-gradient(
+			180deg,
+			rgba(255, 252, 247, 0.82),
+			rgba(255, 251, 246, 0.9)
+		);
+	}
+}
+
+.site-footer::before {
+	content: '';
+	position: absolute;
+	top: -1px;
+	left: 0;
+	right: 0;
+	height: 1px;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		var(--sakura-deep) 30%,
+		var(--ember) 70%,
+		transparent
+	);
+	opacity: 0.55;
+}
+
+/* ── 装饰素材：花瓣 ── */
+.petal {
+	position: absolute;
+	top: -8%;
+	width: 12px;
+	height: 12px;
+	border-radius: 70% 30% 60% 40%;
+	background: linear-gradient(
+		135deg,
+		color-mix(in oklab, var(--blush) 80%, transparent),
+		color-mix(in oklab, var(--sakura) 55%, transparent)
+	);
+	opacity: 0;
+	filter: blur(0.3px);
+	animation: petal-fall 14s linear infinite;
+}
+
+@keyframes petal-fall {
+	0% {
+		transform: translate3d(0, 0, 0) rotate(0deg);
+		opacity: 0;
+	}
+	8% {
+		opacity: 0.65;
+	}
+	90% {
+		opacity: 0.4;
+	}
+	100% {
+		transform: translate3d(56px, 82vh, 0) rotate(150deg);
+		opacity: 0;
+	}
+}
+
+/* ── 装饰素材：跑马灯 ── */
+.marquee-track {
+	animation: marquee 36s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+	animation-play-state: paused;
+}
+
+@keyframes marquee {
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+/* ── 入场动画 ── */
+.rise-in {
+	animation: rise-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ── Markdown 正文 ── */
+.prose {
+	--tw-prose-body: var(--ink-soft);
+	--tw-prose-headings: var(--ink);
+	--tw-prose-leads: var(--ink-soft);
+	--tw-prose-links: var(--sakura);
+	--tw-prose-bold: var(--blush);
+	--tw-prose-counters: var(--ink-soft);
+	--tw-prose-bullets: var(--sakura-deep);
+	--tw-prose-hr: var(--line);
+	--tw-prose-quotes: var(--blush);
+	--tw-prose-quote-borders: var(--sakura-deep);
+	--tw-prose-captions: var(--ink-soft);
+	--tw-prose-code: var(--blush);
+	--tw-prose-pre-code: #ead9e6;
+	--tw-prose-pre-bg: #120a19;
+	--tw-prose-th-borders: var(--line);
+	--tw-prose-td-borders: var(--line);
+}
+
+.prose :is(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--font-display);
+}
+
+.prose :where(code):not(:where(pre code, pre code *)) {
+	background: var(--chip-bg);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 0.15em 0.45em;
+	font-weight: 500;
+}
+
+.prose pre {
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	box-shadow:
+		0 0 24px rgba(255, 158, 199, 0.08),
+		0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.prose a:hover {
+	color: var(--blush);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		background-color: var(--background);
+		color: var(--foreground);
+	}
+}
+
+/* ── 光色主题：用浅色柔光盖住深色壁纸，保证文字对比度 ── */
+:root[data-theme='light'] body {
+	background:
+		linear-gradient(
+			180deg,
+			rgba(255, 250, 244, 0.84) 0%,
+			rgba(253, 245, 238, 0.76) 55%,
+			rgba(251, 241, 233, 0.82) 100%
+		),
+		url('/bg.jpg') center / cover no-repeat,
+		var(--wallpaper),
+		linear-gradient(180deg, var(--void-soft) 0%, var(--void) 46%, var(--void-deep) 100%);
+	background-size: auto, cover, 260px 260px, auto;
+	background-attachment: fixed;
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme='system'] body {
+		background:
+			linear-gradient(
+				180deg,
+				rgba(255, 250, 244, 0.84) 0%,
+				rgba(253, 245, 238, 0.76) 55%,
+				rgba(251, 241, 233, 0.82) 100%
+			),
+			url('/bg.jpg') center / cover no-repeat,
+			var(--wallpaper),
+			linear-gradient(180deg, var(--void-soft) 0%, var(--void) 46%, var(--void-deep) 100%);
+		background-size: auto, cover, 260px 260px, auto;
+		background-attachment: fixed;
+	}
+}
+/* ── Markdown 增强：代码复制按钮 + Mermaid 图表 ── */
+.md-content figure[data-rehype-pretty-code-figure] {
+	position: relative;
+}
+
+.md-content .code-copy-btn {
+	position: absolute;
+	top: 0.5rem;
+	right: 0.5rem;
+	z-index: 2;
+	border: 1px solid var(--chip-line);
+	border-radius: 0.45rem;
+	background: color-mix(in oklab, var(--void) 72%, transparent);
+	padding: 0.2rem 0.5rem;
+	font-family: var(--font-mono);
+	font-size: 0.64rem;
+	line-height: 1.4;
+	color: var(--ink-soft);
+	cursor: pointer;
+	transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.md-content .code-copy-btn:hover {
+	color: var(--sakura);
+	border-color: var(--sakura);
+	background: color-mix(in oklab, var(--sakura) 12%, transparent);
+}
+
+.md-content .mermaid {
+	margin: 1.25rem 0;
+	padding: 1rem;
+	border: 1px solid var(--line);
+	border-radius: 0.75rem;
+	background: color-mix(in oklab, var(--chip-bg) 70%, transparent);
+	overflow-x: auto;
+	text-align: center;
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	color: var(--ink-soft);
+}
+
+.md-content .mermaid svg {
+	max-width: 100%;
+	height: auto;
+}
+
+/* ── MCP 悬浮入口按钮 ── */
+.mcp-fab {
+	transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
+	box-shadow:
+		0 0 18px rgba(232, 180, 196, 0.28),
+		0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.mcp-fab:hover {
+	transform: translateY(-2px);
+	color: var(--blush);
+}
+
+/* ── 弹窗面板：模态需要更高不透明度，保证暗/光主题下的可读性 ── */
+.dialog-panel {
+	background: linear-gradient(
+		165deg,
+		color-mix(in oklab, var(--surface-solid) 96%, white 4%),
+		var(--surface-solid)
+	);
+	backdrop-filter: blur(18px) saturate(1.05);
+	-webkit-backdrop-filter: blur(18px) saturate(1.05);
+}
+
+:root[data-theme="light"] .dialog-panel {
+	background: linear-gradient(165deg, #ffffff 0%, var(--surface-solid) 100%);
+	box-shadow:
+		0 18px 44px rgba(80, 50, 60, 0.16),
+		0 4px 14px rgba(80, 50, 60, 0.1);
+}
+
+:root[data-theme="light"] .dialog-overlay {
+	background: rgba(60, 40, 48, 0.32);
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme="system"] .dialog-panel {
+		background: linear-gradient(165deg, #ffffff 0%, var(--surface-solid) 100%);
+		box-shadow:
+			0 18px 44px rgba(80, 50, 60, 0.16),
+			0 4px 14px rgba(80, 50, 60, 0.1);
+	}
+	:root[data-theme="system"] .dialog-overlay {
+		background: rgba(60, 40, 48, 0.32);
+	}
+}
+
+/* ── 路由 loading 骨架屏 ── */
+.skeleton {
+	position: relative;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	background: color-mix(in oklab, var(--sakura) 10%, transparent);
+}
+
+.skeleton::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	transform: translateX(-100%);
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in oklab, var(--sakura) 20%, transparent),
+		transparent
+	);
+	animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+:root[data-theme='light'] .skeleton {
+	background: color-mix(in oklab, var(--sakura) 14%, #ffffff);
+}
+
+:root[data-theme='light'] .skeleton::after {
+	background: linear-gradient(
+		90deg,
+		transparent,
+		color-mix(in oklab, var(--sakura) 24%, #ffffff),
+		transparent
+	);
+}
+
+@media (prefers-color-scheme: light) {
+	:root[data-theme='system'] .skeleton {
+		background: color-mix(in oklab, var(--sakura) 14%, #ffffff);
+	}
+
+	:root[data-theme='system'] .skeleton::after {
+		background: linear-gradient(
+			90deg,
+			transparent,
+			color-mix(in oklab, var(--sakura) 24%, #ffffff),
+			transparent
+		);
+	}
+}
+
+@keyframes skeleton-shimmer {
+	100% {
+		transform: translateX(100%);
+	}
+}

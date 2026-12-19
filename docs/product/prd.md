@@ -1,0 +1,43 @@
+# 产品需求文档（PRD）
+
+## 目标
+构建个人博客、作品集、工作/实习经历与统计数据的统一展示站点，同时让内容可被搜索引擎与 AI 答案引擎检索和引用。
+
+## 目标用户
+- 招聘方 / 合作方
+- 技术同行
+- 自己长期维护的数字档案
+- 搜索引擎与 AI 搜索 / 浏览类爬虫（GEO）
+
+## 核心功能
+1. 博客列表与详情：Markdown 渲染、代码高亮、标签、封面图
+   - 列表页读 posts-index.json；详情页按 slug 拉 .md；frontmatter 由服务端解析（gray-matter）；代码高亮用 Shiki / rehype-pretty-code；Markdown 输出必须 sanitize，防 XSS。
+   - 当前仓库内数据通过 Vite `import.meta.glob` 构建期内联，保证 Nitro / Vercel 生产 SSR 可用；未来切 ImageKit 时保持 Server Functions 接口不变。
+   - 详情页展示 TL;DR（description）、作者与发布时间。
+2. 作品集：项目列表、详情、技术栈、链接、截图
+   - Logo / 截图统一走 ImageKit CDN + 变换参数。
+   - 项目详情包含概览（活跃度 / 提交记录）、代码浏览、README / 中文 README，并内嵌 GitHub / Database MCP Playground。
+3. 工作经历 /work：全职/兼职/合同时间线
+4. 实习经历 /internship：实习时间线
+5. 聚合经历 /experience：统一时间线 + 类型筛选
+6. 统计看板：GitHub / 编码统计等，可降级
+7. 关于页：联系方式、技术栈、可见 FAQ 区块（配 `FAQPage` 结构化数据）
+8. 路由体验与 SEO / GEO：
+   - 每个异步路由有骨架屏 loading、错误边界与 404 处理；内部 `<Link>` 支持 intent 预加载。
+   - 每个公开页面有唯一 title / description / canonical / Open Graph / Twitter Card / JSON-LD。
+   - 提供 `/robots.txt`（放行 AI 搜索爬虫）、`/sitemap.xml`、`/llms.txt`。
+
+## 明确不做 / 暂不做
+- 不做复杂后台 CMS
+- 不默认做多用户登录
+- 不引入 WorkOS
+- 不默认引入 tRPC / oRPC
+
+## 验收标准
+- 无密钥时可用 mock 数据运行
+- 页面有加载态、错误边界；不存在的文章 / 项目 / 路径返回 404 状态码
+- 每个页面 title / description / canonical 唯一且为绝对 URL，OG / Twitter / JSON-LD 完整
+- `/robots.txt`、`/sitemap.xml`、`/llms.txt` 可访问且与内容数据同步
+- Markdown 输出已 sanitize
+- 手机与桌面可用
+- `pnpm exec tsc --noEmit`、Biome 检查、`pnpm build` 通过

@@ -1,0 +1,53 @@
+# 路线图
+
+本路线图按阶段推进：每个阶段只做一个明确模块，阶段之间有依赖（完成前一阶段的前置条件）。
+
+## 阶段 0：初始化纠偏 — 已完成
+- [x] 检查 CLI 生成结果
+- [x] 删除 package-lock.json（如有），统一 pnpm
+- [x] 确认 Biome / Query / Shadcn / Compiler / Paraglide 接入
+- [x] 基础布局与路由骨架
+
+验收：pnpm dev 可启动；无 npm/yarn 锁文件
+
+## 阶段 1：内容闭环 — 已完成
+- [x] posts-index.json 读取与 Markdown 解析
+- [x] 博客列表/详情
+- [x] sanitize + 代码高亮（含 Mermaid / GFM 表格 / 代码复制）
+- [x] 博客数据构建期内联（`import.meta.glob`），修复 Nitro 生产路径问题
+- [ ] ImageKit 服务端封装（规划中，当前本地数据可完整运行）
+
+验收：无密钥可用 mock 渲染文章
+
+## 阶段 2：作品集、工作与实习经历 — 已完成
+- [x] 作品集页面（GitHub 动态元数据、排序、语言占比、活跃度、提交记录、README、代码浏览）
+- [x] /work、/internship、/experience
+- [x] endDate null 显示“至今”
+- [ ] ImageKit Logo/图片（规划中，留空时渲染首字母徽标）
+
+验收：筛选与时间线正常
+
+## 阶段 3：统计与 API 聚合 — 已完成
+- [x] GitHub 服务端代理封装（仓库 / commits / 活动 / language / README / code）
+- [x] 可降级卡片/图表
+- [x] TanStack Query 缓存与错误处理
+- [x] MCP 服务端路由 `/api/github`、`/api/database` 与悬浮 Playground
+
+验收：外部 API 失败时页面不崩
+
+## 阶段 4：优化与部署 — 进行中
+- [x] SEO / GEO：每页 head、canonical、OG / Twitter、JSON-LD、robots.txt、sitemap.xml、llms.txt、默认 OG 图
+- [x] 骨架屏（按路由定制）、错误边界、404 状态码
+- [x] Link 预加载（intent + 30s 预加载缓存）
+- [x] 缓存策略（GitHub 内存缓存 + TanStack Query staleTime + 路由预加载缓存）
+- [x] Vercel 部署说明（含 GitHub Token 配置见 `docs/guides/development.md`）
+- [x] 文档更新（架构、PRD、SOP、ADR）
+
+验收：生产构建下页面 SSR 正常、SEO 标签完整、404 状态码正确、导航有骨架屏与预加载
+
+> 2026-12-20 完成 SEO / GEO 与路由体验优化，记录见 `docs/guides/seo-geo.md` 与 `docs/adr/ep-2-seo-geo-route-states.md`。
+
+## 后续建议
+- 在线配置真实域名 `VITE_SITE_URL`，提交 sitemap 到 Google Search Console / Bing Webmaster Tools
+- 接入 ImageKit（博客原始文件与图片素材）并保持现有 Server Functions / 内容索引结构
+- 统计看板（Stats）页面按需启用

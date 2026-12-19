@@ -1,0 +1,79 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PROJECT_SEEDS } from "#/data/projects";
+import { readPostsIndex } from "#/features/blog/content";
+import { SITE_URL } from "#/lib/seo";
+
+interface SitemapEntry {
+	path: string;
+	lastmod?: string;
+	changefreq: string;
+	priority: string;
+}
+
+function readPostDates(): Array<{ slug: string; date: string }> {
+	return readPostsIndex().map((post) => ({
+		slug: post.slug,
+		date: post.date,
+	}));
+}
+
+function escapeXml(value: string): string {
+	return value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&apos;");
+}
+
+function buildSitemap(): string {
+	const posts = readPostDates();
+
+	const entries: SitemapEntry[] = [
+		{ path: "/", changefreq: "weekly", priority: "1.0" },
+		{ path: "/blog", changefreq: "weekly", priority: "0.9" },
+		{ path: "/projects", changefreq: "weekly", priority: "0.9" },
+		{ path: "/work", changefreq: "monthly", priority: "0.7" },
+		{ path: "/internship", changefreq: "monthly", priority: "0.7" },
+		{ path: "/experience", changefreq: "monthly", priority: "0.7" },
+		{ path: "/about", changefreq: "monthly", priority: "0.8" },
+		...posts.map((post) => ({
+			path: `/blog/${post.slug}`,
+			lastmod: post.date || undefined,
+			changefreq: "monthly",
+			priority: "0.8",
+		})),
+		...PROJECT_SEEDS.filter((seed) => seed.featured !== false).map((seed) => ({
+			path: `/projects/${seed.owner}/${seed.repo}`,
+			changefreq: "weekly",
+			priority: "0.7",
+		})),
+	];
+
+	const urls = entries
+		.map((entry) => {
+			const loc = escapeXml(`${SITE_URL}${entry.path}`);
+			const lastmod = entry.lastmod
+				? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`
+				: "";
+			return `  <url>\n    <loc>${loc}</loc>${lastmod}\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`;
+		})
+		.join("\n");
+
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+export const Route = createFileRoute("/sitemap.xml")({
+	server: {
+		handlers: {
+			GET: () =>
+				new Response(buildSitemap(), {
+					status: 200,
+					headers: {
+						"Content-Type": "application/xml; charset=utf-8",
+						"Cache-Control": "public, max-age=3600, s-maxage=86400",
+					},
+				}),
+		},
+	},
+});
