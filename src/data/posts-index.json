@@ -1,12 +1,35 @@
 [
 	{
+		"slug": "mcp-tool-suites-practice-sop-star",
+		"title": "在个人站里写 MCP：从 GitHub 到 5 套工具套件的真实实践、深度思考与 SOP",
+		"titleEn": "Writing MCP in a Personal Site: Real Practice, Deep Thinking, and an SOP for Five Tool Suites",
+		"description": "以 DAM 项目为样本，按 STAR 法则复盘 MCP 工具套件的设计、安全边界、协议取舍、目录拆分、远程只读引擎扩展与验证流程，并沉淀一套可复用的 MCP 开发 SOP。",
+		"descriptionEn": "A STAR-style retrospective on building MCP tool suites in the DAM project: design tradeoffs, security boundaries, directory structure, read-only remote engines, verification, and a reusable MCP development SOP.",
+		"date": "2026-12-20",
+		"tags": [
+			"mcp",
+			"tanstack-start",
+			"typescript",
+			"security",
+			"ssrf",
+			"architecture"
+		],
+		"coverImage": "",
+		"filePath": "posts/mcp-tool-suites-practice-sop-star.md"
+	},
+	{
 		"slug": "i18n-locale-switch-without-reload",
 		"title": "TanStack Start + Paraglide 踩坑：语言切换不重发请求且文案同步更新",
 		"titleEn": "TanStack Start + Paraglide: Switching Locale Without Reloads or Refetching",
 		"description": "在 TanStack Start 中接入 Paraglide 后，语言切换曾导致整页刷新与数据请求重发，随后又出现文案不更新。记录根因、修复方案与实测结果。",
 		"descriptionEn": "Using Paraglide with TanStack Start caused full-page reloads and refetches on locale switch, then stale copy. A STAR-style write-up of the root causes, fixes, and verification.",
 		"date": "2026-12-20",
-		"tags": ["i18n", "paraglide", "tanstack-start", "react-compiler"],
+		"tags": [
+			"i18n",
+			"paraglide",
+			"tanstack-start",
+			"react-compiler"
+		],
 		"coverImage": "",
 		"filePath": "posts/i18n-locale-switch-without-reload.md"
 	}
