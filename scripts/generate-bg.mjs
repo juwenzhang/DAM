@@ -4,7 +4,7 @@ import sharp from "sharp";
 
 const W = 1920;
 const H = 1080;
-const OUT = "public/bg.jpg";
+const OUT = "public/bg.webp";
 
 /** 径向 alpha 遮罩：中心不透明、边缘淡出到透明，消除矩形边界 */
 function maskSvg(w, h, strength = 1) {
@@ -121,7 +121,7 @@ await sharp(base)
 		{ input: dog, left: dogLeft, top: dogTop, blend: "screen" },
 		{ input: vignette, left: 0, top: 0 },
 	])
-	.jpeg({ quality: 86, mozjpeg: true })
+	.webp({ quality: 86 })
 	.toFile(OUT);
 
 console.log(`generated ${OUT} (${W}x${H})`);

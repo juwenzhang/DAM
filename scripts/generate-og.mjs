@@ -1,18 +1,18 @@
-// 生成全站默认社交分享图 public/og.png（1200×630）
+// 生成全站默认社交分享图 public/og.webp（1200×630）
 // 用法：node scripts/generate-og.mjs
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 
-const OUT = "public/og.png";
+const OUT = "public/og.webp";
 
 function dataUri(path, mime) {
 	const base64 = readFileSync(path).toString("base64");
 	return `data:${mime};base64,${base64}`;
 }
 
-const bg1 = dataUri("public/bg1.jpg", "image/jpeg");
-const bg2 = dataUri("public/bg2.jpg", "image/jpeg");
-const avatar = dataUri("public/avatar.png", "image/jpeg");
+const bg1 = dataUri("public/bg1.webp", "image/webp");
+const bg2 = dataUri("public/bg2.webp", "image/webp");
+const avatar = dataUri("public/avatar.webp", "image/webp");
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
@@ -90,5 +90,5 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <text x="1120" y="592" text-anchor="end" font-family="IBM Plex Mono, SF Mono, Menlo, monospace" font-size="18" letter-spacing="1" fill="#c9aeac">dam.luhanxin.com // TanStack Start</text>
 </svg>`;
 
-await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(OUT);
+await sharp(Buffer.from(svg)).webp({ quality: 90 }).toFile(OUT);
 console.log(`generated ${OUT} (1200x630)`);

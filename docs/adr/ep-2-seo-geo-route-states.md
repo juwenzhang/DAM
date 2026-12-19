@@ -20,7 +20,7 @@
 - `robots.txt`、`sitemap.xml`、`llms.txt` 采用动态服务端路由（`src/routes/*[.]*.ts`）而非 `public/` 静态文件，复用 `SITE_URL`、`posts-index.json` 与 `PROJECT_SEEDS`。
 - `robots.txt` 放行搜索与 AI 搜索/浏览类爬虫，屏蔽 `/api/`。
 - 关于页增加可见 FAQ 区块 + `FAQPage` JSON-LD，博客详情增加 TL;DR（来自 description）、作者与时间。
-- 生成 1200×630 的默认分享图 `public/og.png`。
+- 生成 1200×630 的默认分享图 `public/og.webp`。
 - 根文档 `lang="zh-CN"`，补充 favicon、preload 头像、字体 preconnect。
 
 ### 2. 路由 Loading / Error / 404

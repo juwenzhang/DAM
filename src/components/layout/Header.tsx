@@ -139,7 +139,7 @@ export function Header() {
 				>
 					<span className="avatar-ring h-9 w-9 shrink-0">
 						<img
-							src="/avatar.png"
+							src="/avatar.webp"
 							alt=""
 							className="h-full w-full object-cover"
 						/>

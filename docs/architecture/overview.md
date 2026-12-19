@@ -61,7 +61,7 @@
 - 每个公开路由通过 `pageHead()` 输出唯一 title / description / canonical / OG / Twitter / JSON-LD。
 - 结构化数据按页面类型使用 `WebSite`、`Person`、`ProfilePage`、`BlogPosting`、`ItemList`、`SoftwareSourceCode`、`CollectionPage`、`FAQPage`、`BreadcrumbList`。
 - 站点级文件为动态服务端路由，数据与 `posts-index.json`、`PROJECT_SEEDS`、`SITE_URL` 同源。
-- 默认分享图：`public/og.png`（1200×630）；文章可用 `coverImage` 覆盖。
+- 默认分享图：`public/og.webp`（1200×630）；文章可用 `coverImage` 覆盖。
 - 站点公开地址：`VITE_SITE_URL`（生产域名 `https://dam.luhanxin.com`，未配置时代码回退该地址）。
 
 详细约定与检查清单见 `docs/guides/seo-geo.md`；决策见 `docs/adr/ep-2-seo-geo-route-states.md`。

@@ -66,8 +66,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ name: "twitter:image:alt", content: m.seo_og_image_alt() },
 			],
 			links: [
-				{ rel: "icon", href: "/avatar.png", type: "image/png" },
-				{ rel: "apple-touch-icon", href: "/avatar.png" },
+				{ rel: "icon", href: "/avatar.webp", type: "image/webp" },
+				{ rel: "apple-touch-icon", href: "/avatar.webp" },
 				{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 				{
 					rel: "preconnect",
@@ -75,7 +75,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 					crossOrigin: "anonymous",
 				},
 				{ rel: "dns-prefetch", href: "https://cdn.simpleicons.org" },
-				{ rel: "preload", as: "image", href: "/avatar.png" },
+				{ rel: "preload", as: "image", href: "/avatar.webp" },
 				{ rel: "stylesheet", href: appCss },
 			],
 		};

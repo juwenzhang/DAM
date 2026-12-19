@@ -209,7 +209,7 @@ curl -s http://localhost:4173/llms.txt
 1. **`head` 写在 `loader` 之前**：部分路由（带 `validateSearch` / `loaderDeps` / 显式返回类型的 loader）会出现 `loaderData` 类型变成 `undefined`，把 `loader` 放在 `head` 前面即可。
 2. **`<link>` 不会跨路由去重**：父布局输出 canonical 会导致页面出现两个 canonical；canonical 只留给最终子路由。
 3. **`og:image` 用相对路径**：社交爬虫抓不到，必须用 `absoluteUrl()` 拼绝对地址。
-4. **默认 `og.png` 人人相同**：文章有 `coverImage` 时 `pageHead({ image: post.coverImage })` 会覆盖默认分享图（仍会转成绝对 URL）。
+4. **默认 `og.webp` 人人相同**：文章有 `coverImage` 时 `pageHead({ image: post.coverImage })` 会覆盖默认分享图（仍会转成绝对 URL）。
 5. **生产环境 `fs.readFile` 相对路径**：Nitro 产物中不存在 `src/data`；博客数据通过 `import.meta.glob(..., { query: "?raw", import: "default", eager: true })` 构建期内联（`src/features/blog/content.ts`），sitemap / llms 复用同一数据源。
 6. **404 返回 200**：只是渲染 404 组件不够，需要在 loader 里 `throw notFound()` 才会返回 404 状态码。
 7. **AI 爬虫被拦**：`robots.txt` 不要对 `OAI-SearchBot` / `PerplexityBot` / `Bingbot` 设 `Disallow`；`/api/` 保持屏蔽即可。

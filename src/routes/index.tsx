@@ -139,7 +139,7 @@ function Home() {
 						<figure className="feature-card island-shell hud-corners group relative rounded-2xl p-2">
 							<div className="relative overflow-hidden rounded-xl bg-(--void-deep)">
 								<img
-									src="/bg1.jpg"
+									src="/bg1.webp"
 									alt={m.hero_door_alt()}
 									width={825}
 									height={606}
@@ -183,7 +183,7 @@ function Home() {
 							<div className="island-shell hud-corners rounded-xl p-1.5 shadow-[0_14px_28px_rgba(42,26,28,0.28)]">
 								<div className="relative overflow-hidden rounded-lg bg-(--void-deep)">
 									<img
-										src="/bg2.jpg"
+										src="/bg2.webp"
 										alt={m.hero_steps_alt()}
 										width={1023}
 										height={1464}
@@ -215,7 +215,7 @@ function Home() {
 							<CatEars className="absolute -top-6 left-1/2 z-0 w-20 -translate-x-1/2" />
 							<div className="avatar-ring relative z-10 h-11 w-11">
 								<img
-									src="/avatar.png"
+									src="/avatar.webp"
 									alt={m.hero_avatar_alt({ name: PROFILE.name })}
 									width={400}
 									height={400}

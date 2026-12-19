@@ -10,7 +10,7 @@
 1. 在 `src/data/posts/` 新建 Markdown，frontmatter 包含 `slug`、`title`、`description`、`date`、`tags`、`coverImage`。
    - `description` 会同时用于：列表卡片、详情页 `TL;DR` 区块、meta description、`og:description`、`BlogPosting.description`（GEO 建议 2–3 句直接答案，WHO/WHAT/WHY 清晰）。
    - `date` 使用 ISO 格式 `YYYY-MM-DD`，用于文章展示、`article:published_time`、`BlogPosting.datePublished`、sitemap `lastmod`。
-   - `tags` 写入 `BlogPosting.keywords`；`coverImage` 非空时用于列表缩略图、详情页头图和该文章的 `og:image`（站内路径如 `/blog-covers/<slug>.webp`，未填回退 `public/og.png`）。
+   - `tags` 写入 `BlogPosting.keywords`；`coverImage` 非空时用于列表缩略图、详情页头图和该文章的 `og:image`（站内路径如 `/blog-covers/<slug>.webp`，未填回退 `public/og.webp`）。
 2. 生成封面图：在 `scripts/generate-blog-covers.mjs` 的 `COVERS` 中登记提示词，运行 `pnpm generate-covers -- --only <slug>`，由 imglink.ai 生成并压缩为 `public/blog-covers/<slug>.webp`（1200×630，WebP）。匿名 key 会限流，可配置 `IMGLINK_API_KEY`；不要直接把 imglink.ai 生成 URL 写进索引，运行时必须引用本地文件。
 3. 在 `src/data/posts-index.json` 追加对应条目（`slug`、`title`、`titleEn`、`description`、`descriptionEn`、`date`、`tags`、`coverImage`、`filePath`）。
 4. 本地 `pnpm dev` 可直接预览；内容通过 `src/features/blog/content.ts` 的 `import.meta.glob` 构建期内联，**生产环境需要重新 `pnpm build` 并部署**。
