@@ -42,6 +42,22 @@ const emptyStar = (): ProjectStar => ({
 export const PROJECT_SEEDS: ProjectSeed[] = [
 	{
 		owner: "juwenzhang",
+		repo: "DAM",
+		title: "DAM · Personal Dev Hub",
+		description:
+			"个人数字枢纽：博客 / 作品集 / 工作与实习经历 / 数据看板，基于 TanStack Start 与 Headless DAM 构建",
+		status: "maintaining",
+		techStack: [
+			"TanStack Start",
+			"React",
+			"Vite",
+			"TypeScript",
+			"Tailwind CSS",
+		],
+		star: emptyStar(),
+	},
+	{
+		owner: "juwenzhang",
 		repo: "lhx-kit",
 		techStack: ["TypeScript", "Monorepo", "DX"],
 		star: emptyStar(),
