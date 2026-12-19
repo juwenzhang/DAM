@@ -48,6 +48,6 @@
 > 2026-12-20 完成 SEO / GEO 与路由体验优化，记录见 `docs/guides/seo-geo.md` 与 `docs/adr/ep-2-seo-geo-route-states.md`。
 
 ## 后续建议
-- 在线配置真实域名 `VITE_SITE_URL`，提交 sitemap 到 Google Search Console / Bing Webmaster Tools
+- 线上配置真实域名 `VITE_SITE_URL=https://dam.luhanxin.com`（Vercel 环境变量 + 火山引擎 DNS 解析，见 `docs/guides/development.md`），提交 sitemap 到 Google Search Console / Bing Webmaster Tools
 - 接入 ImageKit（博客原始文件与图片素材）并保持现有 Server Functions / 内容索引结构
 - 统计看板（Stats）页面按需启用

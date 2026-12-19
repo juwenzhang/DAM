@@ -28,7 +28,7 @@ pnpm dev
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit 端点 URL | 接 ImageKit 时 |
 | `GITHUB_TOKEN` | GitHub API 访问令牌（作品集 / commit / 活动图 / 统计） | 推荐（未配置会走未认证限额） |
 | `GITHUB_ORG_TOKEN` | 可选：访问组织仓库（`lhx-space`）的专用 token；不填复用 `GITHUB_TOKEN` | 组织有 token 策略限制时 |
-| `VITE_SITE_URL` | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用） | 线上推荐（未填回退 `https://dam-juwenzhang.vercel.app`） |
+| `VITE_SITE_URL` | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用） | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
 
 规则：密钥只放服务端环境变量，不要加 `VITE_` 前缀；`.env.local` 已被 `.gitignore` 忽略，禁止提交。
 例外：`VITE_SITE_URL` 是公开的站点地址，不是密钥，可以加 `VITE_` 前缀以便浏览器端生成绝对 URL。
@@ -59,6 +59,51 @@ pnpm dev
 - **组织仓库（lhx-space）token 策略**：部分组织禁止「有效期 > 366 天的 fine-grained token」访问；如遇到 403 `forbids access via a fine-grained personal access tokens if the token's lifetime is greater than 366 days`，可重新生成一个有效期 ≤ 366 天的 fine-grained token 作为 `GITHUB_ORG_TOKEN`（或使用 Classic token），与个人 `GITHUB_TOKEN` 分开配置。
 - 作品集统计只计入自有仓库（**排除 fork**），范围包括个人 `juwenzhang` 与组织 `lhx-space` 的仓库。
 - 服务端有内存缓存：仓库概览 30 分钟、仓库信息 5 分钟、活动数据 10 分钟。
+
+## 自定义域名配置（dam.luhanxin.com）
+
+> 完整实操记录、截图对应配置与排障见 `docs/guides/custom-domain.md`。
+
+生产站点固定使用 `https://dam.luhanxin.com`（原 `dam-two-chi.vercel.app` 仅作为 Vercel 默认地址保留）。
+
+### 1. Vercel 添加域名
+1. 打开 Vercel Dashboard → 进入 DAM 项目 → **Settings** → **Domains**。
+2. 输入 `dam.luhanxin.com` → **Add**。
+3. Vercel 会给出需要配置的 DNS 记录，子域名通常为：
+   - 类型：`CNAME`
+   - 名称 / Host：`dam`
+   - 值：Vercel 页面显示的 project-specific CNAME（本项目当前为 `8160b6317ed9e48f.vercel-dns-017.com`，**每次以 Domains 页面实际显示为准**）
+   - 注意：不要填旧通用的 `cname.vercel-dns.com`，新项目通常不认，会显示 `Invalid Configuration`。
+
+### 2. 火山引擎云解析 DNS 添加记录
+1. 登录火山引擎控制台 → **域名与网站** → **云解析 DNS** → 进入 `luhanxin.com` 的解析设置。
+2. 添加记录：
+   - 记录类型：`CNAME`
+   - 主机记录：`dam`
+   - 线路 / 解析线路：默认
+   - 记录值：复制 Vercel Domains 页面该条 CNAME 的完整值（本项目当前为 `8160b6317ed9e48f.vercel-dns-017.com`，末尾不加点）
+   - TTL：600（或 10 分钟）
+3. 保存后等待生效（通常几分钟到几十分钟；可用 `dig dam.luhanxin.com CNAME` 或 `nslookup` 检查）。
+4. 回到 Vercel Domains 页面，确认 `dam.luhanxin.com` 显示 **Valid Configuration**；SSL 证书会自动签发。
+5. 浏览器访问 `https://dam.luhanxin.com` 验证。
+
+> 若 `luhanxin.com` 的 NS 服务器不在火山引擎，需要到实际托管 DNS 的服务商处添加同样的 CNAME 记录；建议把 DNS 统一托管到火山引擎，便于后续管理。
+> 不需要给 `dam` 再添加 A 记录；Vercel 也支持 A 记录 `76.76.21.21`，但子域名优先使用 CNAME。
+
+### 3. 更新站点环境变量并重新部署
+1. Vercel 项目 → **Settings** → **Environment Variables** → 新增或修改：
+   - Key：`VITE_SITE_URL`
+   - Value：`https://dam.luhanxin.com`
+   - 勾选 Production（Preview 按需同样填写或留空）
+2. 保存后到 **Deployments** 对最新提交执行 **Redeploy**（Vite 环境变量在构建期写入，必须重新构建才生效）。
+3. 验证 SSR 输出：
+   ```bash
+   curl -s https://dam.luhanxin.com/ | grep -E '<title>|canonical|og:image'
+   curl -s https://dam.luhanxin.com/robots.txt
+   curl -s https://dam.luhanxin.com/sitemap.xml | head
+   ```
+   期望 `canonical` / `og:image` / sitemap 中的地址均为 `https://dam.luhanxin.com/...`。
+4. 之后在 Google Search Console / Bing Webmaster Tools 中添加 `dam.luhanxin.com` 资源并提交 `https://dam.luhanxin.com/sitemap.xml`。
 
 ## SEO / GEO 与路由体验约定
 

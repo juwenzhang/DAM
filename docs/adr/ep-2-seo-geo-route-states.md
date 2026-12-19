@@ -14,7 +14,7 @@
 ## 决策
 
 ### 1. SEO / GEO
-- 新增 `src/lib/seo.ts`，用 `pageHead()` 统一生成 title、description、robots、canonical、Open Graph、Twitter Card；用 `absoluteUrl()` 统一处理绝对 URL（读取 `VITE_SITE_URL`，缺省回退站点默认域名）。
+- 新增 `src/lib/seo.ts`，用 `pageHead()` 统一生成 title、description、robots、canonical、Open Graph、Twitter Card；用 `absoluteUrl()` 统一处理绝对 URL（读取 `VITE_SITE_URL`，缺省回退 `https://dam.luhanxin.com`）。
 - JSON-LD 用类型化 builder（`jsonLdPerson` / `jsonLdWebsite` / `jsonLdBlogPosting` / `jsonLdBreadcrumb` / `jsonLdItemList` / `jsonLdSoftwareSourceCode` / `jsonLdCollectionPage` / `jsonLdProfilePage` / `jsonLdFaq`），经 head `scripts` 输出并转义 `<`。
 - 每个公开路由都输出自己的 `head`；父布局路由不输出 canonical（`canonical: false`），canonical 只由最终子路由输出，避免 `<link>` 跨路由重复。
 - `robots.txt`、`sitemap.xml`、`llms.txt` 采用动态服务端路由（`src/routes/*[.]*.ts`）而非 `public/` 静态文件，复用 `SITE_URL`、`posts-index.json` 与 `PROJECT_SEEDS`。
@@ -48,7 +48,7 @@
 ## 后果
 - 新增可索引路由时必须调用 `pageHead` 并确认 sitemap / llms 清单；新增异步路由必须配置 `loader`（在 `head` 之前）与合适的 `pendingComponent`。
 - 内容更新（`posts-index.json` / `posts/*.md`）在本地 dev 下热更新，生产环境需要重新构建部署后才会进入 bundle、sitemap 与 llms.txt。
-- 线上需要在 Vercel 配置 `VITE_SITE_URL`，否则 canonical / og:image / sitemap 使用默认回退域名。
+- 线上需要在 Vercel 配置 `VITE_SITE_URL=https://dam.luhanxin.com`，否则 canonical / og:image / sitemap 使用默认回退域名。
 - 详细 SOP 见 `docs/guides/seo-geo.md`。
 
 ## 相关

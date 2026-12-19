@@ -11,7 +11,7 @@ import { PROFILE } from "#/data/profile";
 
 const rawSiteUrl =
 	(import.meta.env as { VITE_SITE_URL?: string }).VITE_SITE_URL ||
-	"https://dam-juwenzhang.vercel.app";
+	"https://dam.luhanxin.com";
 
 export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
 export const SITE_NAME = "DAM";

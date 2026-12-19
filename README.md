@@ -28,5 +28,6 @@ pnpm dev
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
+- 自定义域名实操记录：docs/guides/custom-domain.md
 - 视觉素材与 OG 图：docs/guides/visual-assets.md
 - 架构决策记录：docs/adr/（`ep-1-use-file-router.md`、`ep-2-seo-geo-route-states.md`）

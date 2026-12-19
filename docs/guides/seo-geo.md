@@ -10,9 +10,9 @@
 ## 1. SEO 基础约定
 
 ### 1.1 站点地址
-- 全站唯一来源：环境变量 `VITE_SITE_URL`（公开配置，不是密钥），未配置时回退 `https://dam-juwenzhang.vercel.app`。
+- 全站唯一来源：环境变量 `VITE_SITE_URL`（公开配置，不是密钥），当前生产域名 `https://dam.luhanxin.com`；未配置时代码回退到该地址。
 - `src/lib/seo.ts` 负责拼接绝对 URL：`canonical`、`og:url`、`og:image`、JSON-LD 里的 `url` 一律是绝对地址。
-- 线上（Vercel）务必配置真实域名：Project → Settings → Environment Variables → `VITE_SITE_URL=https://你的域名`，重新部署。
+- 线上（Vercel）务必配置：Project → Settings → Environment Variables → `VITE_SITE_URL=https://dam.luhanxin.com`，重新部署。
 
 ### 1.2 每个可索引页面必须具备
 - 唯一 `title`（≤ 60 字符，关键词靠前）
