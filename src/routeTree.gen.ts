@@ -26,11 +26,17 @@ import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
+import { Route as ApimcpMqRouteImport } from './routes/api/(mcp)/mq'
+import { Route as ApimcpRegisterConfigRouteImport } from './routes/api/(mcp)/register-config'
+import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ProjectsOwnerRepoRouteRouteImport } from './routes/projects/$owner/$repo/route'
 import { Route as ProjectsGithubIndexRouteImport } from './routes/projects/github/index'
 import { Route as ProjectsMcpIndexRouteImport } from './routes/projects/mcp/index'
 import { Route as ProjectsMcpDatabaseRouteImport } from './routes/projects/mcp/database'
 import { Route as ProjectsMcpGithubRouteImport } from './routes/projects/mcp/github'
+import { Route as ProjectsMcpMqRouteImport } from './routes/projects/mcp/mq'
+import { Route as ProjectsMcpRegisterConfigRouteImport } from './routes/projects/mcp/register-config'
+import { Route as ProjectsMcpVectorRouteImport } from './routes/projects/mcp/vector'
 import { Route as ProjectsOwnerRepoIndexRouteImport } from './routes/projects/$owner/$repo/index'
 import { Route as ProjectsOwnerRepoCodeRouteImport } from './routes/projects/$owner/$repo/code'
 import { Route as ProjectsOwnerRepoReadmeRouteImport } from './routes/projects/$owner/$repo/readme'
@@ -126,6 +132,21 @@ const ApimcpGithubRoute = ApimcpGithubRouteImport.update({
   path: '/api/github',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApimcpMqRoute = ApimcpMqRouteImport.update({
+  id: '/api/(mcp)/mq',
+  path: '/api/mq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApimcpRegisterConfigRoute = ApimcpRegisterConfigRouteImport.update({
+  id: '/api/(mcp)/register-config',
+  path: '/api/register-config',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApimcpVectorRoute = ApimcpVectorRouteImport.update({
+  id: '/api/(mcp)/vector',
+  path: '/api/vector',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsOwnerRepoRouteRoute = ProjectsOwnerRepoRouteRouteImport.update({
   id: '/$owner/$repo',
   path: '/$owner/$repo',
@@ -149,6 +170,22 @@ const ProjectsMcpDatabaseRoute = ProjectsMcpDatabaseRouteImport.update({
 const ProjectsMcpGithubRoute = ProjectsMcpGithubRouteImport.update({
   id: '/mcp/github',
   path: '/mcp/github',
+  getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const ProjectsMcpMqRoute = ProjectsMcpMqRouteImport.update({
+  id: '/mcp/mq',
+  path: '/mcp/mq',
+  getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const ProjectsMcpRegisterConfigRoute =
+  ProjectsMcpRegisterConfigRouteImport.update({
+    id: '/mcp/register-config',
+    path: '/mcp/register-config',
+    getParentRoute: () => ProjectsRouteRoute,
+  } as any)
+const ProjectsMcpVectorRoute = ProjectsMcpVectorRouteImport.update({
+  id: '/mcp/vector',
+  path: '/mcp/vector',
   getParentRoute: () => ProjectsRouteRoute,
 } as any)
 const ProjectsOwnerRepoIndexRoute = ProjectsOwnerRepoIndexRouteImport.update({
@@ -222,8 +259,14 @@ export interface FileRoutesByFullPath {
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
+  '/api/mq': typeof ApimcpMqRoute
+  '/api/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/vector': typeof ApimcpVectorRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
+  '/projects/mcp/mq': typeof ProjectsMcpMqRoute
+  '/projects/mcp/register-config': typeof ProjectsMcpRegisterConfigRoute
+  '/projects/mcp/vector': typeof ProjectsMcpVectorRoute
   '/projects/github/': typeof ProjectsGithubIndexRoute
   '/projects/mcp/': typeof ProjectsMcpIndexRoute
   '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
@@ -252,8 +295,14 @@ export interface FileRoutesByTo {
   '/projects': typeof ProjectsIndexRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
+  '/api/mq': typeof ApimcpMqRoute
+  '/api/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/vector': typeof ApimcpVectorRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
+  '/projects/mcp/mq': typeof ProjectsMcpMqRoute
+  '/projects/mcp/register-config': typeof ProjectsMcpRegisterConfigRoute
+  '/projects/mcp/vector': typeof ProjectsMcpVectorRoute
   '/projects/github': typeof ProjectsGithubIndexRoute
   '/projects/mcp': typeof ProjectsMcpIndexRoute
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
@@ -285,8 +334,14 @@ export interface FileRoutesById {
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
   '/api/(mcp)/database': typeof ApimcpDatabaseRoute
   '/api/(mcp)/github': typeof ApimcpGithubRoute
+  '/api/(mcp)/mq': typeof ApimcpMqRoute
+  '/api/(mcp)/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/(mcp)/vector': typeof ApimcpVectorRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
+  '/projects/mcp/mq': typeof ProjectsMcpMqRoute
+  '/projects/mcp/register-config': typeof ProjectsMcpRegisterConfigRoute
+  '/projects/mcp/vector': typeof ProjectsMcpVectorRoute
   '/projects/github/': typeof ProjectsGithubIndexRoute
   '/projects/mcp/': typeof ProjectsMcpIndexRoute
   '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
@@ -320,8 +375,14 @@ export interface FileRouteTypes {
     | '/projects/$owner/$repo'
     | '/api/database'
     | '/api/github'
+    | '/api/mq'
+    | '/api/register-config'
+    | '/api/vector'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
+    | '/projects/mcp/mq'
+    | '/projects/mcp/register-config'
+    | '/projects/mcp/vector'
     | '/projects/github/'
     | '/projects/mcp/'
     | '/projects/github/$owner/$repo'
@@ -350,8 +411,14 @@ export interface FileRouteTypes {
     | '/projects'
     | '/api/database'
     | '/api/github'
+    | '/api/mq'
+    | '/api/register-config'
+    | '/api/vector'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
+    | '/projects/mcp/mq'
+    | '/projects/mcp/register-config'
+    | '/projects/mcp/vector'
     | '/projects/github'
     | '/projects/mcp'
     | '/projects/$owner/$repo/code'
@@ -382,8 +449,14 @@ export interface FileRouteTypes {
     | '/projects/$owner/$repo'
     | '/api/(mcp)/database'
     | '/api/(mcp)/github'
+    | '/api/(mcp)/mq'
+    | '/api/(mcp)/register-config'
+    | '/api/(mcp)/vector'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
+    | '/projects/mcp/mq'
+    | '/projects/mcp/register-config'
+    | '/projects/mcp/vector'
     | '/projects/github/'
     | '/projects/mcp/'
     | '/projects/github/$owner/$repo'
@@ -411,6 +484,9 @@ export interface RootRouteChildren {
   WorkRoute: typeof WorkRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
   ApimcpGithubRoute: typeof ApimcpGithubRoute
+  ApimcpMqRoute: typeof ApimcpMqRoute
+  ApimcpRegisterConfigRoute: typeof ApimcpRegisterConfigRoute
+  ApimcpVectorRoute: typeof ApimcpVectorRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -534,6 +610,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApimcpGithubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/(mcp)/mq': {
+      id: '/api/(mcp)/mq'
+      path: '/api/mq'
+      fullPath: '/api/mq'
+      preLoaderRoute: typeof ApimcpMqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/(mcp)/register-config': {
+      id: '/api/(mcp)/register-config'
+      path: '/api/register-config'
+      fullPath: '/api/register-config'
+      preLoaderRoute: typeof ApimcpRegisterConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/(mcp)/vector': {
+      id: '/api/(mcp)/vector'
+      path: '/api/vector'
+      fullPath: '/api/vector'
+      preLoaderRoute: typeof ApimcpVectorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/$owner/$repo': {
       id: '/projects/$owner/$repo'
       path: '/$owner/$repo'
@@ -567,6 +664,27 @@ declare module '@tanstack/react-router' {
       path: '/mcp/github'
       fullPath: '/projects/mcp/github'
       preLoaderRoute: typeof ProjectsMcpGithubRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
+    '/projects/mcp/mq': {
+      id: '/projects/mcp/mq'
+      path: '/mcp/mq'
+      fullPath: '/projects/mcp/mq'
+      preLoaderRoute: typeof ProjectsMcpMqRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
+    '/projects/mcp/register-config': {
+      id: '/projects/mcp/register-config'
+      path: '/mcp/register-config'
+      fullPath: '/projects/mcp/register-config'
+      preLoaderRoute: typeof ProjectsMcpRegisterConfigRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
+    '/projects/mcp/vector': {
+      id: '/projects/mcp/vector'
+      path: '/mcp/vector'
+      fullPath: '/projects/mcp/vector'
+      preLoaderRoute: typeof ProjectsMcpVectorRouteImport
       parentRoute: typeof ProjectsRouteRoute
     }
     '/projects/$owner/$repo/': {
@@ -695,6 +813,9 @@ interface ProjectsRouteRouteChildren {
   ProjectsOwnerRepoRouteRoute: typeof ProjectsOwnerRepoRouteRouteWithChildren
   ProjectsMcpDatabaseRoute: typeof ProjectsMcpDatabaseRoute
   ProjectsMcpGithubRoute: typeof ProjectsMcpGithubRoute
+  ProjectsMcpMqRoute: typeof ProjectsMcpMqRoute
+  ProjectsMcpRegisterConfigRoute: typeof ProjectsMcpRegisterConfigRoute
+  ProjectsMcpVectorRoute: typeof ProjectsMcpVectorRoute
   ProjectsGithubIndexRoute: typeof ProjectsGithubIndexRoute
   ProjectsMcpIndexRoute: typeof ProjectsMcpIndexRoute
   ProjectsGithubOwnerRepoRouteRoute: typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
@@ -706,6 +827,9 @@ const ProjectsRouteRouteChildren: ProjectsRouteRouteChildren = {
   ProjectsOwnerRepoRouteRoute: ProjectsOwnerRepoRouteRouteWithChildren,
   ProjectsMcpDatabaseRoute: ProjectsMcpDatabaseRoute,
   ProjectsMcpGithubRoute: ProjectsMcpGithubRoute,
+  ProjectsMcpMqRoute: ProjectsMcpMqRoute,
+  ProjectsMcpRegisterConfigRoute: ProjectsMcpRegisterConfigRoute,
+  ProjectsMcpVectorRoute: ProjectsMcpVectorRoute,
   ProjectsGithubIndexRoute: ProjectsGithubIndexRoute,
   ProjectsMcpIndexRoute: ProjectsMcpIndexRoute,
   ProjectsGithubOwnerRepoRouteRoute:
@@ -730,6 +854,9 @@ const rootRouteChildren: RootRouteChildren = {
   WorkRoute: WorkRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
   ApimcpGithubRoute: ApimcpGithubRoute,
+  ApimcpMqRoute: ApimcpMqRoute,
+  ApimcpRegisterConfigRoute: ApimcpRegisterConfigRoute,
+  ApimcpVectorRoute: ApimcpVectorRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

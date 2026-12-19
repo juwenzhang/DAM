@@ -9,15 +9,5 @@
 		"tags": ["i18n", "paraglide", "tanstack-start", "react-compiler"],
 		"coverImage": "",
 		"filePath": "posts/i18n-locale-switch-without-reload.md"
-	},
-	{
-		"slug": "hello-world",
-		"title": "Hello World",
-		"description": "第一篇示例文章",
-		"date": "2026-12-18",
-		"tags": ["demo"],
-		"coverImage": "",
-		"filePath": "posts/hello-world.md",
-		"descriptionEn": "First sample article"
 	}
 ]

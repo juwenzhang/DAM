@@ -33,6 +33,16 @@ function buildSitemap(): string {
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
 		{ path: "/blog", changefreq: "weekly", priority: "0.9" },
 		{ path: "/projects/github", changefreq: "weekly", priority: "0.9" },
+		{ path: "/projects/mcp", changefreq: "weekly", priority: "0.8" },
+		{ path: "/projects/mcp/github", changefreq: "weekly", priority: "0.8" },
+		{ path: "/projects/mcp/database", changefreq: "weekly", priority: "0.8" },
+		{ path: "/projects/mcp/mq", changefreq: "weekly", priority: "0.8" },
+		{ path: "/projects/mcp/vector", changefreq: "weekly", priority: "0.8" },
+		{
+			path: "/projects/mcp/register-config",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
 		{
 			path: "/projects/material-icons",
 			changefreq: "monthly",

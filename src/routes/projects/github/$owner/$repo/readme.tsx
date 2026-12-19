@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReadmeSkeleton } from "#/components/layout/RouteStates";
-import { ReadmeArticle } from "#/features/projects/components";
-import { getProjectReadme } from "#/features/projects/server";
+import { ReadmeArticle } from "#/features/projects/components/project-components";
+import { getProjectReadme } from "#/features/projects/github-mcp/server";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";

@@ -4,13 +4,16 @@ import { useState } from "react";
 import { Ornament } from "#/components/decor";
 import { ProjectsSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
+import { LanguageChart } from "#/features/projects/components/language-chart";
 import {
 	formatMonth,
 	localizedProjectDescription,
 	ProjectCard,
-} from "#/features/projects/components";
-import { LanguageChart } from "#/features/projects/language-chart";
-import { getGithubOverview, getProjectRepos } from "#/features/projects/server";
+} from "#/features/projects/components/project-components";
+import {
+	getGithubOverview,
+	getProjectRepos,
+} from "#/features/projects/github-mcp/server";
 import { type Messages, useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";

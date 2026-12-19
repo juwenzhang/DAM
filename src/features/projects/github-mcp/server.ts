@@ -8,7 +8,7 @@ import {
 } from "#/data/projects";
 import { parseMarkdown } from "#/features/blog/markdown";
 import { m } from "#/paraglide/messages";
-import { getGithubRequestAuth } from "./github-request-auth";
+import { getGithubRequestAuth } from "./request-auth";
 
 /**
  * 作品集 GitHub 数据一律经 Server Functions 代理（CLAUDE.md 架构规则）。

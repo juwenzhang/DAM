@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { McpMarketPage } from "#/features/projects/mcp-market-page";
+import { McpMarketPage } from "#/features/projects/components/mcp/market-page";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 

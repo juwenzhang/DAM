@@ -2,12 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { FileIcon } from "#/components/file-icon";
 import { CodeSkeleton } from "#/components/layout/RouteStates";
-import { formatDateTime } from "#/features/projects/components";
+import { formatDateTime } from "#/features/projects/components/project-components";
 import {
 	getProjectCode,
 	type RepoFileView,
 	type RepoTreeItem,
-} from "#/features/projects/server";
+} from "#/features/projects/github-mcp/server";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";

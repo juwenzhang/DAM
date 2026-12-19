@@ -1,35 +1,48 @@
-import { Database, Play, Terminal } from "lucide-react";
+import { Play, Terminal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "#/components/ui/button";
+import type {
+	RemoteEngineMeta,
+	RemoteToolInfo,
+} from "#/features/projects/shared/remote-types";
 import { useLocale, useM } from "#/lib/locale";
-import {
-	DB_TOOLS,
-	DB_TYPES,
-	type DbType,
-	PORT_PLACEHOLDER,
-} from "./database-mcp-tools";
-import { CopyButton } from "./mcp-shared";
+import { CopyButton } from "./shared";
 
-/** Database MCP 页签（远程连接模式）：连接配置 + 工具清单 + 实时执行 */
-export function DatabaseMcpPanel() {
+interface RemoteMcpPanelProps {
+	subtitle: string;
+	description: string;
+	endpointPath: string;
+	engines: RemoteEngineMeta[];
+	toolsByEngine: Record<string, RemoteToolInfo[]>;
+}
+
+/** 通用远程 MCP 套件面板：引擎选择 + 连接配置 + 工具清单 + Playground */
+export function RemoteMcpPanel({
+	subtitle,
+	description,
+	endpointPath,
+	engines,
+	toolsByEngine,
+}: RemoteMcpPanelProps) {
 	const m = useM();
 	const locale = useLocale();
 	const [origin, setOrigin] = useState("");
 	useEffect(() => {
 		setOrigin(window.location.origin);
 	}, []);
-	const endpoint = origin ? `${origin}/api/database` : "/api/database";
+	const endpoint = origin ? `${origin}${endpointPath}` : endpointPath;
 
-	const [dbType, setDbType] = useState<DbType>("postgres");
+	const [engineKey, setEngineKey] = useState(engines[0]?.key ?? "");
+	const engine = engines.find((item) => item.key === engineKey) ?? engines[0];
 	const [url, setUrl] = useState("");
 	const [host, setHost] = useState("");
 	const [port, setPort] = useState("");
 	const [user, setUser] = useState("");
 	const [password, setPassword] = useState("");
+	const [apiKey, setApiKey] = useState("");
 	const [database, setDatabase] = useState("");
 	const [ssl, setSsl] = useState(false);
 
-	// Playground（无默认值/下拉框，用户自由编辑）
 	const [toolName, setToolName] = useState("");
 	const [argsText, setArgsText] = useState("");
 	const [running, setRunning] = useState(false);
@@ -39,23 +52,29 @@ export function DatabaseMcpPanel() {
 
 	const connectionString = useMemo(() => {
 		if (url.trim()) return url.trim();
-		const auth = user.trim()
-			? `${encodeURIComponent(user.trim())}${password ? `:${encodeURIComponent(password)}` : ""}@`
-			: "";
-		const safeHost = host.trim() || "db.example.com";
-		const safePort = port.trim() || PORT_PLACEHOLDER[dbType];
-		if (dbType === "redis") {
-			return `redis://${auth}${safeHost}:${safePort}/${database.trim() || "0"}`;
-		}
-		const scheme = dbType === "mysql" ? "mysql" : "postgres";
-		return `${scheme}://${auth}${safeHost}:${safePort}/${encodeURIComponent(database.trim() || "database")}`;
-	}, [dbType, host, port, user, password, database, url]);
+		const userValue = user.trim();
+		const auth =
+			userValue || password
+				? `${encodeURIComponent(userValue)}:${encodeURIComponent(password)}@`
+				: "";
+		const safeHost =
+			host.trim() || engine?.hostPlaceholder || "host.example.com";
+		const safePort = port.trim() || engine?.port || "8080";
+		const scheme =
+			ssl && engine?.secureScheme ? engine.secureScheme : engine?.scheme;
+		const suffix =
+			engine?.databaseInUrl && database.trim()
+				? `/${encodeURIComponent(database.trim())}`
+				: "";
+		return `${scheme ?? "http"}://${auth}${safeHost}:${safePort}${suffix}`;
+	}, [url, user, password, host, port, ssl, database, engine]);
 
 	const envSnippet = useMemo(() => {
-		const key = dbType === "redis" ? "REDIS_URL" : "DATABASE_URL";
 		const value = connectionString.replace(/'/g, "'\\''");
-		return `${key}='${value}'`;
-	}, [dbType, connectionString]);
+		return `${engine?.envKey ?? "REMOTE_URL"}='${value}'`;
+	}, [engine, connectionString]);
+
+	const tools = engine ? (toolsByEngine[engine.key] ?? []) : [];
 
 	const runPlayground = async () => {
 		setRunning(true);
@@ -66,9 +85,7 @@ export function DatabaseMcpPanel() {
 
 		try {
 			const name = toolName.trim();
-			if (!name) {
-				throw new Error(m.mcp_error_tool_name());
-			}
+			if (!name) throw new Error(m.mcp_error_tool_name());
 			let args: Record<string, unknown> = {};
 			if (argsText.trim()) {
 				let parsed: unknown;
@@ -89,7 +106,7 @@ export function DatabaseMcpPanel() {
 
 			const portNumber = port.trim() ? Number(port.trim()) : undefined;
 			const connection = {
-				type: dbType,
+				type: engine?.key,
 				url: url.trim() || undefined,
 				host: host.trim() || undefined,
 				port:
@@ -98,16 +115,16 @@ export function DatabaseMcpPanel() {
 						: undefined,
 				user: user.trim() || undefined,
 				password: password || undefined,
+				apiKey: apiKey.trim() || undefined,
 				database: database.trim() || undefined,
 				ssl,
 			};
 
-			const response = await fetch("/api/database", {
+			const response = await fetch(endpointPath, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ connection, tool: name, arguments: args }),
 			});
-
 			const payload = (await response.json()) as {
 				isError?: boolean;
 				content?: Array<{ type: string; text?: string }>;
@@ -134,43 +151,37 @@ export function DatabaseMcpPanel() {
 		}
 	};
 
-	const tools = DB_TOOLS[dbType];
-
 	return (
 		<div>
 			<p className="font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-				{m.mcp_db_subtitle()}
+				{subtitle}
 			</p>
 			<p className="mt-3 max-w-2xl text-sm leading-7 text-(--ink-soft)">
-				{m.mcp_db_desc_prefix()}
-				<strong className="text-(--ink)">Redis / PostgreSQL / MySQL</strong>
-				{m.mcp_db_desc_suffix()}
+				{description}
 			</p>
 
-			{/* Endpoint */}
 			<div className="mt-5">
 				<p className="island-kicker mb-2">Endpoint</p>
 				<div className="flex flex-wrap items-center gap-2 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2">
 					<code className="min-w-0 flex-1 truncate font-mono text-xs text-(--sakura)">
 						POST {endpoint}
 					</code>
-					<CopyButton text={endpoint} label={m.mcp_db_endpoint_copy_label()} />
+					<CopyButton text={endpoint} label={m.mcp_endpoint_copy_label()} />
 				</div>
 			</div>
 
-			{/* 数据库类型选择 */}
 			<div className="mt-4">
-				<p className="island-kicker mb-2">Database Type</p>
-				<fieldset className="island-shell m-0 inline-flex flex-wrap items-center gap-1 rounded-full p-1">
-					<legend className="sr-only">{m.mcp_db_type_legend()}</legend>
-					{DB_TYPES.map((item) => (
+				<p className="island-kicker mb-2">{m.mcp_remote_engine_label()}</p>
+				<fieldset className="island-shell m-0 inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl p-1">
+					<legend className="sr-only">{m.mcp_remote_engine_label()}</legend>
+					{engines.map((item) => (
 						<button
 							key={item.key}
 							type="button"
-							onClick={() => setDbType(item.key)}
-							aria-pressed={dbType === item.key}
+							onClick={() => setEngineKey(item.key)}
+							aria-pressed={engine?.key === item.key}
 							className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[0.7rem] transition-colors ${
-								dbType === item.key
+								engine?.key === item.key
 									? "border-(--chip-line) bg-(--chip-bg) text-(--sakura)"
 									: "border-transparent text-(--ink-soft) hover:text-(--ink)"
 							}`}
@@ -181,29 +192,17 @@ export function DatabaseMcpPanel() {
 				</fieldset>
 			</div>
 
-			{/* 远程连接参数（全部由用户自由填写） */}
 			<div className="mt-4 rounded-xl border border-(--line) bg-(--chip-bg) p-4">
-				<div className="mb-3 flex flex-wrap items-center gap-2">
-					<Database size={13} aria-hidden="true" className="text-(--sakura)" />
-					<p className="island-kicker m-0">{m.mcp_db_remote_connection()}</p>
-				</div>
+				<p className="island-kicker mb-3">{m.mcp_remote_connection()}</p>
 				<div className="grid gap-3 sm:grid-cols-2">
 					<label className="flex flex-col gap-1.5 sm:col-span-2">
 						<span className="font-mono text-[0.66rem] text-(--ink-soft)">
-							{m.mcp_db_url_label({
-								urlKey: dbType === "redis" ? "REDIS_URL" : "DATABASE_URL",
-							})}
+							{m.mcp_remote_url_label({ urlKey: engine?.envKey ?? "URL" })}
 						</span>
 						<input
 							value={url}
 							onChange={(event) => setUrl(event.target.value)}
-							placeholder={
-								dbType === "redis"
-									? "redis://:password@host:6379/0"
-									: dbType === "mysql"
-										? "mysql://user:pass@host:3306/db"
-										: "postgres://user:pass@host:5432/db"
-							}
+							placeholder={engine?.urlPlaceholder ?? ""}
 							className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 						/>
 					</label>
@@ -215,7 +214,7 @@ export function DatabaseMcpPanel() {
 						<input
 							value={host}
 							onChange={(event) => setHost(event.target.value)}
-							placeholder="db.example.com"
+							placeholder={engine?.hostPlaceholder ?? "host.example.com"}
 							className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 						/>
 					</label>
@@ -227,24 +226,22 @@ export function DatabaseMcpPanel() {
 						<input
 							value={port}
 							onChange={(event) => setPort(event.target.value)}
-							placeholder={PORT_PLACEHOLDER[dbType]}
+							placeholder={engine?.port ?? ""}
 							className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 						/>
 					</label>
 
-					{dbType !== "redis" && (
-						<label className="flex flex-col gap-1.5">
-							<span className="font-mono text-[0.66rem] text-(--ink-soft)">
-								User
-							</span>
-							<input
-								value={user}
-								onChange={(event) => setUser(event.target.value)}
-								placeholder="postgres"
-								className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
-							/>
-						</label>
-					)}
+					<label className="flex flex-col gap-1.5">
+						<span className="font-mono text-[0.66rem] text-(--ink-soft)">
+							User
+						</span>
+						<input
+							value={user}
+							onChange={(event) => setUser(event.target.value)}
+							placeholder="username"
+							className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
+						/>
+					</label>
 
 					<label className="flex flex-col gap-1.5">
 						<span className="font-mono text-[0.66rem] text-(--ink-soft)">
@@ -259,17 +256,35 @@ export function DatabaseMcpPanel() {
 						/>
 					</label>
 
-					<label className="flex flex-col gap-1.5">
-						<span className="font-mono text-[0.66rem] text-(--ink-soft)">
-							{dbType === "redis" ? "Redis DB Index" : "Database"}
-						</span>
-						<input
-							value={database}
-							onChange={(event) => setDatabase(event.target.value)}
-							placeholder={dbType === "redis" ? "0" : "database"}
-							className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
-						/>
-					</label>
+					{engine?.showToken && (
+						<label className="flex flex-col gap-1.5 sm:col-span-2">
+							<span className="font-mono text-[0.66rem] text-(--ink-soft)">
+								{m.mcp_remote_token_label()}
+							</span>
+							<input
+								type="password"
+								autoComplete="off"
+								value={apiKey}
+								onChange={(event) => setApiKey(event.target.value)}
+								placeholder="Token / API Key"
+								className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
+							/>
+						</label>
+					)}
+
+					{engine?.showDatabase !== false && (
+						<label className="flex flex-col gap-1.5">
+							<span className="font-mono text-[0.66rem] text-(--ink-soft)">
+								{engine?.databaseLabel ?? m.mcp_remote_database_label()}
+							</span>
+							<input
+								value={database}
+								onChange={(event) => setDatabase(event.target.value)}
+								placeholder={engine?.databasePlaceholder ?? ""}
+								className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
+							/>
+						</label>
+					)}
 				</div>
 
 				<label className="mt-4 flex items-center gap-2.5 text-xs text-(--ink-soft)">
@@ -283,7 +298,6 @@ export function DatabaseMcpPanel() {
 				</label>
 			</div>
 
-			{/* 生成的连接串 */}
 			<div className="mt-4">
 				<p className="island-kicker mb-2">{m.mcp_db_connection_string()}</p>
 				<div className="relative rounded-xl border border-(--line) bg-(--chip-bg) p-3">
@@ -299,7 +313,6 @@ export function DatabaseMcpPanel() {
 				</div>
 			</div>
 
-			{/* 工具清单（点击填入 tool 名称） */}
 			<div className="mt-6">
 				<p className="island-kicker mb-3">{m.mcp_tools_click()}</p>
 				<ul className="grid gap-2 sm:grid-cols-2">
@@ -320,7 +333,6 @@ export function DatabaseMcpPanel() {
 				</ul>
 			</div>
 
-			{/* 实时试玩（远程执行） */}
 			<div className="mt-6">
 				<p className="island-kicker mb-3">{m.mcp_playground_title()}</p>
 				<div className="rounded-xl border border-(--line) bg-(--chip-bg) p-4">
@@ -336,7 +348,7 @@ export function DatabaseMcpPanel() {
 									setOutput("");
 									setError("");
 								}}
-								placeholder={m.mcp_tool_placeholder_db()}
+								placeholder={m.mcp_remote_tool_placeholder()}
 								className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 							/>
 						</label>
@@ -349,11 +361,7 @@ export function DatabaseMcpPanel() {
 								rows={3}
 								value={argsText}
 								onChange={(event) => setArgsText(event.target.value)}
-								placeholder={
-									dbType === "redis"
-										? m.mcp_args_placeholder_redis()
-										: m.mcp_args_placeholder_sql()
-								}
+								placeholder={m.mcp_remote_args_placeholder()}
 								className="resize-y rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 							/>
 						</label>
@@ -368,7 +376,7 @@ export function DatabaseMcpPanel() {
 							className="gap-1.5"
 						>
 							<Play size={13} aria-hidden="true" />
-							{running ? m.mcp_db_running() : m.mcp_db_run()}
+							{running ? m.mcp_running() : m.mcp_db_run()}
 						</Button>
 						{elapsedMs !== null && (
 							<span className="font-mono text-[0.66rem] text-(--ink-soft)">

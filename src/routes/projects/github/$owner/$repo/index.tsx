@@ -10,15 +10,15 @@ import { useState } from "react";
 import { Ornament } from "#/components/decor";
 import { RepoOverviewSkeleton } from "#/components/layout/RouteStates";
 import { Badge } from "#/components/ui/badge";
-import { ActivityChart } from "#/features/projects/activity-chart";
-import { formatDateTime } from "#/features/projects/components";
+import { ActivityChart } from "#/features/projects/components/activity-chart";
+import { formatDateTime } from "#/features/projects/components/project-components";
 import {
 	type CommitDetail,
 	type CommitItem,
 	getProjectActivity,
 	getProjectCommit,
 	getProjectCommits,
-} from "#/features/projects/server";
+} from "#/features/projects/github-mcp/server";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";

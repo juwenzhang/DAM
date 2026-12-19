@@ -16,8 +16,10 @@
    - 详情页展示 TL;DR（description）、作者与发布时间。
 2. 作品集：项目列表、详情、技术栈、链接、截图
    - Logo / 截图统一走 ImageKit CDN + 变换参数。
-   - 项目详情包含概览（活跃度 / 提交记录）、代码浏览、README / 中文 README；作品集下提供 MCP Market 专栏（`/projects/mcp`），以套件页承载 GitHub / Database MCP Playground。
+   - 项目详情包含概览（活跃度 / 提交记录）、代码浏览、README / 中文 README；作品集下提供 MCP Market 专栏（`/projects/mcp`），以套件页承载 GitHub / Database / MQ / Vector / Register & Config 五套 MCP Playground。
    - MCP GitHub 套件使用用户自带的 GitHub Token（客户端通过 `Authorization: Bearer` 请求头配置），不消耗站点所有者 Token；未携带 Token 时回退到 GitHub 免认证公开接口。
+   - Database MCP 支持常见数据库的远程只读探索：PostgreSQL、MySQL、MariaDB、SQL Server、MongoDB、Redis、Elasticsearch、ClickHouse；仅允许公网远程主机，写操作被禁用。
+   - MQ MCP 支持 Apache Kafka、RabbitMQ、Apache Pulsar、MQTT 的远程只读探索（拓扑、堆积/状态、订阅与消息采样）；Vector MCP 支持 Qdrant、Milvus、Weaviate、ChromaDB、Neo4j（collection / schema、向量检索、图标签与只读 Cypher）；Register & Config MCP 支持 etcd、ZooKeeper、Nacos、Consul（集群、服务/实例、健康检查、KV 与配置读取）。三套工具均仅允许公网远程主机、全部只读。
 3. 工作经历 /work：全职/兼职/合同时间线
 4. 实习经历 /internship：实习时间线
 5. 聚合经历 /experience：统一时间线 + 类型筛选

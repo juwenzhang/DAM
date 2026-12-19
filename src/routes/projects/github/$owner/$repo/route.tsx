@@ -18,12 +18,12 @@ import {
 	resolveTags,
 	StarBlock,
 	TAG_BADGE_CLASS,
-} from "#/features/projects/components";
+} from "#/features/projects/components/project-components";
 import {
 	getProjectReadmeMeta,
 	getProjectRepos,
 	type ProjectRepo,
-} from "#/features/projects/server";
+} from "#/features/projects/github-mcp/server";
 import { useLocale, useM } from "#/lib/locale";
 import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";

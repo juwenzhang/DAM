@@ -1,7 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { useEffect, useRef, useState } from "react";
 import { useM } from "#/lib/locale";
-import type { ActivityPoint } from "./server";
+import type { ActivityPoint } from "../github-mcp/server";
 
 /** 仓库全历史提交活动：ECharts 折线图（按月） */
 export function ActivityChart({ points }: { points: ActivityPoint[] }) {

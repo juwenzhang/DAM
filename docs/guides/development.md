@@ -69,6 +69,9 @@ pnpm dev
   }
   ```
   或在 Claude Code CLI 中：`claude mcp add --transport http dam-github https://dam.luhanxin.com/api/github --header "Authorization: Bearer $GITHUB_TOKEN"`。
+- **Database MCP 支持的数据库**：PostgreSQL、MySQL、MariaDB、SQL Server、MongoDB、Redis、Elasticsearch、ClickHouse。连接信息由请求传入，每次调用建立独立连接；仅允许公网远程主机（拒绝本地 / 内网 IP 与域名），工具全部只读（SQL 仅允许 SELECT / WITH / SHOW / EXPLAIN 等只读语句，数据库写入被禁用）。新增驱动依赖：`mongodb`（MongoDB）、`mssql`（SQL Server）；Elasticsearch 与 ClickHouse 使用 HTTP 接口，无需额外 SDK。
+- **MQ / Vector / Register & Config MCP**：`/api/mq` 支持 Kafka / RabbitMQ / Pulsar / MQTT（新增依赖 `kafkajs`、`mqtt`，RabbitMQ / Pulsar 走管理 HTTP API）；`/api/vector` 支持 Qdrant / Milvus / Weaviate / ChromaDB / Neo4j（HTTP 接口，Neo4j 仅允许只读 Cypher）；`/api/register-config` 支持 etcd / ZooKeeper / Nacos / Consul（etcd / Nacos / Consul 走 HTTP API，ZooKeeper 仅使用只读 4lw 命令 `ruok` / `srvr` / `mntr` / `conf`）。三套与 Database MCP 一样由请求传入连接信息、每次调用独立连接、仅允许公网远程主机且全部只读。
+- **MCP 代码目录**：`src/features/projects/` 按套件拆分：`github-mcp/`、`database-mcp/`、`mq-mcp/`、`vector-mcp/`、`register-config-mcp/`，通用视图在 `components/`（MCP 公共组件在 `components/mcp/`），跨套件远程连接与路由工具在 `shared/`。
 - **组织仓库（lhx-space）token 策略**：部分组织禁止「有效期 > 366 天的 fine-grained token」访问；如遇到 403 `forbids access via a fine-grained personal access tokens if the token's lifetime is greater than 366 days`，可重新生成一个有效期 ≤ 366 天的 fine-grained token 作为 `GITHUB_ORG_TOKEN`（或使用 Classic token），与个人 `GITHUB_TOKEN` 分开配置。
 - 作品集统计只计入自有仓库（**排除 fork**），范围包括个人 `juwenzhang` 与组织 `lhx-space` 的仓库。
 - 服务端有内存缓存：仓库概览 30 分钟、仓库信息 5 分钟、活动数据 10 分钟。

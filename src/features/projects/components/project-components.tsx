@@ -5,7 +5,7 @@ import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import type { ProjectStar, ProjectStatus } from "#/data/projects";
 import { type Messages, useLocale, useM } from "#/lib/locale";
-import type { ProjectReadme, ProjectRepo } from "./server";
+import type { ProjectReadme, ProjectRepo } from "../github-mcp/server";
 
 export function formatMonth(iso: string): string {
 	if (!iso) return "—";

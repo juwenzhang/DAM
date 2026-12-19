@@ -5,8 +5,7 @@ import { z } from "zod";
 import {
 	parseGithubRequestToken,
 	runWithGithubRequestAuth,
-} from "#/features/projects/github-request-auth";
-import { getMcpToolInfo } from "#/features/projects/mcp-tools";
+} from "#/features/projects/github-mcp/request-auth";
 import {
 	getGithubOverview,
 	getProjectActivity,
@@ -15,7 +14,8 @@ import {
 	getProjectCommits,
 	getProjectReadme,
 	getProjectRepos,
-} from "#/features/projects/server";
+} from "#/features/projects/github-mcp/server";
+import { getMcpToolInfo } from "#/features/projects/github-mcp/tools";
 
 const OWNER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
 const REPO_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;

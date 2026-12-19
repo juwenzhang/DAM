@@ -1,43 +1,73 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Database, Github } from "lucide-react";
+import {
+	ArrowLeft,
+	Boxes,
+	Database,
+	Github,
+	Network,
+	RadioTower,
+} from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { useM } from "#/lib/locale";
-import { DatabaseMcpPanel } from "./database-mcp-panel";
-import { GithubMcpPanel } from "./github-mcp-panel";
+import { DatabaseMcpPanel } from "../../database-mcp/panel";
+import { GithubMcpPanel } from "../../github-mcp/panel";
+import { MqMcpPanel } from "../../mq-mcp/panel";
+import { RegisterConfigMcpPanel } from "../../register-config-mcp/panel";
+import { VectorMcpPanel } from "../../vector-mcp/panel";
 
-type SuiteKey = "github" | "database";
+type SuiteKey = "github" | "database" | "mq" | "vector" | "register-config";
 
 const SUITE_BASE =
 	"inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-xs no-underline transition-colors";
 
 export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 	const m = useM();
-	const isGithub = suite === "github";
-	const Icon = isGithub ? Github : Database;
-	const title = isGithub
-		? m.mcp_market_github_title()
-		: m.mcp_market_database_title();
-	const tagline = isGithub
-		? m.mcp_market_github_tagline()
-		: m.mcp_market_database_tagline();
-	const badge = isGithub
-		? m.mcp_market_live_badge()
-		: m.mcp_market_remote_badge();
 
 	const suites = [
 		{
 			key: "github" as const,
 			to: "/projects/mcp/github" as const,
 			label: m.mcp_market_github_title(),
+			tagline: m.mcp_market_github_tagline(),
+			badge: m.mcp_market_live_badge(),
 			icon: Github,
 		},
 		{
 			key: "database" as const,
 			to: "/projects/mcp/database" as const,
 			label: m.mcp_market_database_title(),
+			tagline: m.mcp_market_database_tagline(),
+			badge: m.mcp_market_remote_badge(),
 			icon: Database,
 		},
+		{
+			key: "mq" as const,
+			to: "/projects/mcp/mq" as const,
+			label: m.mcp_market_mq_title(),
+			tagline: m.mcp_market_mq_tagline(),
+			badge: m.mcp_market_remote_badge(),
+			icon: RadioTower,
+		},
+		{
+			key: "vector" as const,
+			to: "/projects/mcp/vector" as const,
+			label: m.mcp_market_vector_title(),
+			tagline: m.mcp_market_vector_tagline(),
+			badge: m.mcp_market_remote_badge(),
+			icon: Boxes,
+		},
+		{
+			key: "register-config" as const,
+			to: "/projects/mcp/register-config" as const,
+			label: m.mcp_market_register_config_title(),
+			tagline: m.mcp_market_register_config_tagline(),
+			badge: m.mcp_market_remote_badge(),
+			icon: Network,
+		},
 	];
+
+	const current = suites.find((item) => item.key === suite) ?? suites[0];
+	const Icon = current.icon;
 
 	return (
 		<div className="mt-6">
@@ -58,17 +88,17 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 					<div>
 						<div className="flex flex-wrap items-center gap-2">
 							<h2 className="display-title text-2xl font-bold text-(--ink)">
-								{title}
+								{current.label}
 							</h2>
 							<Badge
 								variant="outline"
 								className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] tracking-[0.1em] text-(--sakura) uppercase"
 							>
-								{badge}
+								{current.badge}
 							</Badge>
 						</div>
 						<p className="mt-1 font-mono text-[0.68rem] tracking-[0.12em] text-(--ink-soft) uppercase">
-							{tagline}
+							{current.tagline}
 						</p>
 					</div>
 				</div>
@@ -101,7 +131,11 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			</div>
 
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-8">
-				{isGithub ? <GithubMcpPanel /> : <DatabaseMcpPanel />}
+				{suite === "github" && <GithubMcpPanel />}
+				{suite === "database" && <DatabaseMcpPanel />}
+				{suite === "mq" && <MqMcpPanel />}
+				{suite === "vector" && <VectorMcpPanel />}
+				{suite === "register-config" && <RegisterConfigMcpPanel />}
 			</div>
 		</div>
 	);

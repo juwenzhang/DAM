@@ -2,7 +2,7 @@
 
 技术底座：TanStack Start + TanStack Router（file-router）+ TanStack Query + Tailwind CSS + Shadcn。
 服务端：TanStack Start Server Functions（BFF）+ 服务端路由（MCP / robots / sitemap / llms）。
-外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、数据库（PostgreSQL / MySQL / Redis 只读 MCP 工具）。
+外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
 
 ## 数据流
 
@@ -10,7 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
-  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database（服务端路由，只读工具）
+  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，远程只读工具）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
 
@@ -20,18 +20,21 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/work`、`/internship`、`/experience`、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*` 307 重定向到新路径
-  - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
+  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{github,database,mq,vector,register-config}` 套件页、`/work`、`/internship`、`/experience`、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*` 307 重定向到新路径
+  - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/features/blog/`：文章索引与 Markdown 解析、渲染
   - `content.ts`：Vite `import.meta.glob` 构建期内联 `posts-index.json` 与 `posts/*.md`
   - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
   - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
-- `src/features/projects/`：作品集数据与展示
-  - `ProjectsTabs.tsx`：作品集子路由 tab 配置（GitHub / Material Icons，后续在线工具在此扩展）
-  - `material-icons-page.tsx`：Material Icons 图标浏览、搜索、筛选与在线 SVG 链接复制
-  - `server.ts`：GitHub 仓库 / 提交 / 活动 / 语言占比 / README / 代码浏览 Server Functions（含内存缓存与降级）；站点页面使用服务端环境变量 Token，MCP 请求通过 `github-request-auth.ts` 的 AsyncLocalStorage 上下文改用客户端自带 Token 并绕过全局缓存
-  - `github-request-auth.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 并为单次 MCP 请求建立请求级 Octokit 上下文
-  - `mcp-market-page.tsx` / `mcp-suite-page.tsx` / `github-mcp-panel.tsx` / `database-mcp-panel.tsx` / `mcp-tools.ts` / `database-mcp-tools.ts` / `mcp-shared.tsx`：作品集 MCP Market（`/projects/mcp`）与套件页（`/projects/mcp/github`、`/projects/mcp/database`）
+- `src/features/projects/`：作品集数据、展示与 MCP 套件
+  - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`
+  - `components/mcp/`：`market-page.tsx`、`suite-page.tsx`、`shared.tsx`、`remote-mcp-panel.tsx`——MCP Market（`/projects/mcp`）、5 个套件页共用壳层与通用远程 Panel / Playground
+  - `github-mcp/`：`server.ts`（GitHub Server Functions、缓存与降级）、`request-auth.ts`（解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文）、`tools.ts`、`panel.tsx`
+  - `database-mcp/`：`remote.ts`（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读驱动 + SSRF 防护）、`tools.ts`、`panel.tsx`
+  - `mq-mcp/`：Kafka / RabbitMQ / Pulsar / MQTT 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
+  - `vector-mcp/`：Qdrant / Milvus / Weaviate / ChromaDB / Neo4j 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
+  - `register-config-mcp/`：etcd / ZooKeeper / Nacos / Consul 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
+  - `shared/`：`remote-types.ts`、`remote-network.ts`（SSRF 校验、URL 解析、鉴权头）、`remote-result.ts`、`remote-mcp-route.ts`（远程 MCP 端点统一限流与响应）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：工作 / 实习数据模型、时间线、筛选
 - `src/data/`：`profile.ts`、`projects.ts`、`experience.ts`、`material-icons.ts`（构建期生成的图标清单）、`material-icon-map.ts`、`posts-index.json`、`posts/*.md`

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MaterialIconsPage } from "#/features/projects/material-icons-page";
+import { MaterialIconsPage } from "#/features/projects/components/material-icons-page";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 

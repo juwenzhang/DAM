@@ -2,8 +2,8 @@ import { ExternalLink, KeyRound, Play, Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useLocale, useM } from "#/lib/locale";
-import { CopyButton } from "./mcp-shared";
-import { MCP_TOOLS } from "./mcp-tools";
+import { CopyButton } from "../components/mcp/shared";
+import { MCP_TOOLS } from "./tools";
 
 /** GitHub MCP 页签：Endpoint 配置 + 工具清单 + 完全可编辑的实时试玩 */
 export function GithubMcpPanel() {
