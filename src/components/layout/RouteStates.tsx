@@ -6,6 +6,7 @@ import {
 import { AlertTriangle, ArrowLeft, Home, RefreshCw } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "#/components/ui/button";
+import { useM } from "#/lib/locale";
 
 const SKELETON_SLOTS = [
 	"slot-0",
@@ -46,10 +47,10 @@ function Bone({
 
 function SkeletonPage({
 	children,
-	label = "页面加载中",
+	label,
 }: {
 	children: ReactNode;
-	label?: string;
+	label: string;
 }) {
 	return (
 		<div className="page-wrap pt-14 pb-24" aria-busy="true" aria-live="polite">
@@ -117,8 +118,9 @@ function CardBones({ lines = 2 }: { lines?: number }) {
 
 /** 通用页面骨架（router 默认 pendingComponent） */
 export function PageSkeleton() {
+	const m = useM();
 	return (
-		<SkeletonPage>
+		<SkeletonPage label={m.skeleton_page_loading()}>
 			<HeaderBones />
 			<StatBones />
 			<div className="mt-10 grid gap-5 md:grid-cols-2">
@@ -133,8 +135,9 @@ export function PageSkeleton() {
 
 /** 首页骨架：Hero + 跑马灯 + 统计 + 入口卡片 */
 export function HomeSkeleton() {
+	const m = useM();
 	return (
-		<SkeletonPage label="首页加载中">
+		<SkeletonPage label={m.skeleton_home_loading()}>
 			<div className="grid items-center gap-12 md:grid-cols-[1fr_auto]">
 				<div>
 					<div className="flex items-center gap-4">
@@ -185,8 +188,9 @@ export function HomeSkeleton() {
 
 /** 博客列表骨架 */
 export function BlogListSkeleton() {
+	const m = useM();
 	return (
-		<SkeletonPage label="博客列表加载中">
+		<SkeletonPage label={m.skeleton_blog_list_loading()}>
 			<HeaderBones />
 			<StatBones count={3} />
 			<div className="mt-10 space-y-5">
@@ -200,8 +204,9 @@ export function BlogListSkeleton() {
 
 /** 博客详情骨架 */
 export function BlogDetailSkeleton() {
+	const m = useM();
 	return (
-		<SkeletonPage label="文章加载中">
+		<SkeletonPage label={m.skeleton_blog_detail_loading()}>
 			<Bone className="h-3 w-28 rounded-full" />
 			<div className="mt-7 flex items-center justify-between gap-3">
 				<Bone className="h-3 w-24 rounded-full" />
@@ -231,9 +236,10 @@ export function BlogDetailSkeleton() {
 
 /** 作品集 GitHub 列表骨架（布局页头与 tabs 由父路由提供） */
 export function ProjectsSkeleton() {
+	const m = useM();
 	return (
 		<div aria-busy="true" aria-live="polite">
-			<span className="sr-only">作品集加载中</span>
+			<span className="sr-only">{m.skeleton_projects_loading()}</span>
 			<StatBones count={5} />
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-6">
 				<Bone className="h-5 w-32 rounded-lg" />
@@ -256,8 +262,9 @@ export function ProjectsSkeleton() {
 
 /** 项目详情布局骨架（头部 + 标签导航） */
 export function RepoLayoutSkeleton() {
+	const m = useM();
 	return (
-		<SkeletonPage label="项目详情加载中">
+		<SkeletonPage label={m.skeleton_repo_layout_loading()}>
 			<Bone className="h-3 w-20 rounded-full" />
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-6 md:p-8">
 				<div className="flex items-center justify-between gap-3">
@@ -292,9 +299,10 @@ export function RepoLayoutSkeleton() {
 
 /** 项目概览子路由骨架（活跃度 + 提交记录） */
 export function RepoOverviewSkeleton() {
+	const m = useM();
 	return (
 		<div aria-busy="true" aria-live="polite" className="mt-6">
-			<span className="sr-only">项目概览加载中</span>
+			<span className="sr-only">{m.skeleton_repo_overview_loading()}</span>
 			<Bone className="h-6 w-24 rounded-lg" />
 			<Bone className="mt-2 h-3 w-40 rounded-full" />
 			<div className="island-shell hud-corners mt-4 rounded-2xl p-4 md:p-5">
@@ -316,9 +324,10 @@ export function RepoOverviewSkeleton() {
 
 /** README 骨架 */
 export function ReadmeSkeleton() {
+	const m = useM();
 	return (
 		<div aria-busy="true" aria-live="polite" className="mt-6">
-			<span className="sr-only">README 加载中</span>
+			<span className="sr-only">{m.skeleton_readme_loading()}</span>
 			<div className="island-shell hud-corners rounded-2xl p-6 md:p-10">
 				<div className="border-b border-(--line) pb-4">
 					<Bone className="h-3 w-20 rounded-full" />
@@ -346,9 +355,10 @@ export function ReadmeSkeleton() {
 
 /** 代码浏览器骨架 */
 export function CodeSkeleton() {
+	const m = useM();
 	return (
 		<div aria-busy="true" aria-live="polite" className="mt-6">
-			<span className="sr-only">代码加载中</span>
+			<span className="sr-only">{m.skeleton_code_loading()}</span>
 			<div className="island-shell hud-corners overflow-hidden rounded-2xl">
 				<div className="border-b border-(--line) px-4 py-3">
 					<Bone className="h-3.5 w-48 rounded-full" />
@@ -372,8 +382,9 @@ export function CodeSkeleton() {
 /** 路由级错误兜底：loader / 渲染异常时展示，可重试或回首页 */
 export function RouteError({ error, reset }: ErrorComponentProps) {
 	const router = useRouter();
+	const m = useM();
 	const message =
-		error instanceof Error && error.message ? error.message : "未知错误";
+		error instanceof Error && error.message ? error.message : m.error_unknown();
 
 	const retry = () => {
 		reset();
@@ -389,12 +400,12 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
 				<span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
 					<AlertTriangle size={22} aria-hidden="true" />
 				</span>
-				<p className="island-kicker mt-6">Signal Interrupted</p>
+				<p className="island-kicker mt-6">{m.error_kicker()}</p>
 				<h1 className="display-title mt-3 text-2xl font-bold text-(--ink)">
-					页面加载出错了
+					{m.error_heading()}
 				</h1>
 				<p className="mt-3 text-sm leading-7 text-(--ink-soft)">
-					数据信号暂时中断，可能是网络波动或上游接口限流，稍后重试即可。
+					{m.error_body()}
 				</p>
 				<p className="mt-2 font-mono text-[0.68rem] break-all text-(--ink-soft)">
 					{message}
@@ -402,12 +413,12 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
 				<div className="mt-8 flex flex-wrap justify-center gap-3">
 					<Button onClick={retry}>
 						<RefreshCw size={14} aria-hidden="true" />
-						重试
+						{m.error_retry()}
 					</Button>
 					<Button asChild variant="outline" className="border-(--line-strong)">
 						<Link to="/">
 							<Home size={14} aria-hidden="true" />
-							返回首页
+							{m.error_back_home()}
 						</Link>
 					</Button>
 				</div>
@@ -451,36 +462,39 @@ export function NotFoundPanel({
 
 /** 根级默认 404 */
 export function RouteNotFound() {
+	const m = useM();
 	return (
 		<NotFoundPanel
-			title="这段信号不存在"
-			description="页面可能已被移动或删除，回首页看看其他信号。"
+			title={m.not_found_heading()}
+			description={m.not_found_body()}
 			backTo="/"
-			backLabel="返回首页"
+			backLabel={m.not_found_back_home()}
 		/>
 	);
 }
 
 export function BlogNotFound() {
+	const m = useM();
 	return (
 		<NotFoundPanel
-			kicker="Signal Lost"
-			title="日志不存在"
-			description="它可能已被移动或删除，回到列表看看其他信号。"
+			kicker={m.signal_lost_kicker()}
+			title={m.blog_not_found_title()}
+			description={m.blog_not_found_body()}
 			backTo="/blog"
-			backLabel="返回博客"
+			backLabel={m.blog_not_found_back()}
 		/>
 	);
 }
 
 export function ProjectNotFound() {
+	const m = useM();
 	return (
 		<NotFoundPanel
-			kicker="Signal Lost"
-			title="项目不存在"
-			description="该作品可能未收录，或 GitHub 数据暂时不可用。"
+			kicker={m.signal_lost_kicker()}
+			title={m.project_not_found_title()}
+			description={m.project_not_found_body()}
 			backTo="/projects/github"
-			backLabel="返回作品集"
+			backLabel={m.project_not_found_back()}
 		/>
 	);
 }

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Github, LayoutGrid } from "lucide-react";
+import { useM } from "#/lib/locale";
 
 /**
  * 作品集下的 tab 配置：后续新增工具只需在这里加一项，
@@ -9,29 +10,34 @@ const PROJECT_TABS = [
 	{
 		to: "/projects/github",
 		label: "GitHub",
-		hint: "开源项目与仓库",
+		hintKey: "github",
 		icon: Github,
 	},
 	{
 		to: "/projects/material-icons",
 		label: "Material Icons",
-		hint: "文件与文件夹图标",
+		hintKey: "material",
 		icon: LayoutGrid,
 	},
 ] as const;
 
 export function ProjectsTabs() {
+	const m = useM();
 	const { pathname } = useLocation();
 
 	return (
 		<nav
-			aria-label="作品集分类"
+			aria-label={m.projects_tabs_aria()}
 			className="rise-in island-shell mt-6 inline-flex max-w-full flex-wrap items-center gap-1 rounded-full p-1"
 			style={{ animationDelay: "140ms" }}
 		>
 			{PROJECT_TABS.map((tab) => {
 				const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
 				const Icon = tab.icon;
+				const hint =
+					tab.hintKey === "github"
+						? m.projects_tab_github_hint()
+						: m.projects_tab_material_icons_hint();
 
 				return (
 					<Link
@@ -39,7 +45,7 @@ export function ProjectsTabs() {
 						to={tab.to}
 						preload="intent"
 						aria-current={active ? "page" : undefined}
-						title={tab.hint}
+						title={hint}
 						className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs no-underline transition-colors ${
 							active
 								? "border-(--chip-line) bg-(--chip-bg) text-(--sakura)"

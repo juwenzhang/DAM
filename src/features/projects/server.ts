@@ -7,6 +7,7 @@ import {
 	type ProjectStatus,
 } from "#/data/projects";
 import { parseMarkdown } from "#/features/blog/markdown";
+import { m } from "#/paraglide/messages";
 
 /**
  * 作品集 GitHub 数据一律经 Server Functions 代理（CLAUDE.md 架构规则）。
@@ -69,6 +70,7 @@ export interface ProjectRepo {
 	fullName: string;
 	title: string;
 	description: string;
+	descriptionEn?: string;
 	url: string;
 	homepage: string | null;
 	language: string | null;
@@ -79,6 +81,7 @@ export interface ProjectRepo {
 	pushedAt: string;
 	status?: ProjectStatus;
 	techStack: string[];
+	techStackEn?: string[];
 	star: ProjectStar;
 }
 
@@ -117,6 +120,7 @@ function seedFallback(seed: ProjectSeed): ProjectRepo {
 		fullName,
 		title: seed.title ?? seed.repo,
 		description: seed.description ?? "",
+		descriptionEn: seed.descriptionEn,
 		url: `https://github.com/${fullName}`,
 		homepage: null,
 		language: null,
@@ -127,6 +131,7 @@ function seedFallback(seed: ProjectSeed): ProjectRepo {
 		pushedAt: "",
 		status: seed.status,
 		techStack: seed.techStack,
+		techStackEn: seed.techStackEn,
 		star: seed.star,
 	};
 }
@@ -255,7 +260,7 @@ export const getProjectCommit = createServerFn({ method: "GET" })
 						deletions: file.deletions ?? 0,
 						changes: file.changes ?? 0,
 						patch: truncated
-							? `${patch.slice(0, PATCH_MAX_CHARS)}\n…（diff 过大，已截断）`
+							? `${patch.slice(0, PATCH_MAX_CHARS)}\n${m.project_diff_truncated()}`
 							: patch,
 						truncated,
 					};

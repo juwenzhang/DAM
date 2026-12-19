@@ -1,11 +1,14 @@
 import { Play, Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "#/components/ui/button";
+import { useLocale, useM } from "#/lib/locale";
 import { CopyButton } from "./mcp-shared";
 import { MCP_TOOLS } from "./mcp-tools";
 
 /** GitHub MCP 页签：Endpoint 配置 + 工具清单 + 完全可编辑的实时试玩 */
 export function GithubMcpPanel() {
+	const m = useM();
+	const locale = useLocale();
 	const [origin, setOrigin] = useState("");
 	useEffect(() => {
 		setOrigin(window.location.origin);
@@ -44,7 +47,7 @@ export function GithubMcpPanel() {
 		try {
 			const name = toolName.trim();
 			if (!name) {
-				throw new Error("请先填写 tool 名称（可点击下方工具清单快捷填入）");
+				throw new Error(m.mcp_error_tool_name());
 			}
 			let args: Record<string, unknown> = {};
 			if (argsText.trim()) {
@@ -52,14 +55,14 @@ export function GithubMcpPanel() {
 				try {
 					parsed = JSON.parse(argsText);
 				} catch {
-					throw new Error("arguments 不是合法的 JSON");
+					throw new Error(m.mcp_error_invalid_json());
 				}
 				if (
 					typeof parsed !== "object" ||
 					parsed === null ||
 					Array.isArray(parsed)
 				) {
-					throw new Error("arguments 必须是 JSON 对象");
+					throw new Error(m.mcp_error_args_object());
 				}
 				args = parsed as Record<string, unknown>;
 			}
@@ -87,11 +90,11 @@ export function GithubMcpPanel() {
 			};
 
 			if (payload.error) {
-				throw new Error(payload.error.message ?? "MCP error");
+				throw new Error(payload.error.message ?? m.mcp_error_mcp_error());
 			}
 			const text = payload.result?.content?.[0]?.text ?? "";
 			if (payload.result?.isError) {
-				throw new Error(text || "tool returned an error");
+				throw new Error(text || m.mcp_error_tool_returned());
 			}
 
 			let pretty = text;
@@ -103,7 +106,9 @@ export function GithubMcpPanel() {
 			setOutput(pretty);
 			setElapsedMs(Math.round(performance.now() - startedAt));
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "调用失败");
+			setError(
+				cause instanceof Error ? cause.message : m.mcp_error_call_failed(),
+			);
 		} finally {
 			setRunning(false);
 		}
@@ -112,13 +117,10 @@ export function GithubMcpPanel() {
 	return (
 		<div>
 			<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-				{"MODEL CONTEXT PROTOCOL // GITHUB TOOLS"}
+				{m.mcp_github_subtitle()}
 			</p>
 			<p className="mt-3 max-w-2xl text-sm leading-7 text-(--ink-soft)">
-				本站的 GitHub
-				查询能力（仓库、提交、diff、活动、README、代码、语言统计）已 MCP
-				化。把你的 MCP 客户端（Claude Code / Cursor
-				等）指向下面的端点，配置你自己的客户端，即可直接调用这些工具；也可以在下方实时试玩。
+				{m.mcp_github_desc()}
 			</p>
 
 			{/* 接入配置 */}
@@ -129,7 +131,7 @@ export function GithubMcpPanel() {
 						<code className="min-w-0 flex-1 truncate font-mono text-xs text-(--sakura)">
 							POST {endpoint}
 						</code>
-						<CopyButton text={endpoint} label="端点地址" />
+						<CopyButton text={endpoint} label={m.mcp_endpoint_copy_label()} />
 					</div>
 				</div>
 
@@ -139,7 +141,10 @@ export function GithubMcpPanel() {
 						<code className="min-w-0 flex-1 truncate font-mono text-xs text-(--ink-soft)">
 							{claudeSnippet}
 						</code>
-						<CopyButton text={claudeSnippet} label="Claude Code 配置命令" />
+						<CopyButton
+							text={claudeSnippet}
+							label={m.mcp_github_claude_copy_label()}
+						/>
 					</div>
 				</div>
 
@@ -150,7 +155,10 @@ export function GithubMcpPanel() {
 							{jsonSnippet}
 						</pre>
 						<div className="absolute top-2 right-2">
-							<CopyButton text={jsonSnippet} label=".mcp.json 配置" />
+							<CopyButton
+								text={jsonSnippet}
+								label={m.mcp_github_json_copy_label()}
+							/>
 						</div>
 					</div>
 				</div>
@@ -158,7 +166,7 @@ export function GithubMcpPanel() {
 
 			{/* 工具清单（点击可填入 tool 名称） */}
 			<div className="mt-6">
-				<p className="island-kicker mb-3">Tools（点击填入 tool 名称）</p>
+				<p className="island-kicker mb-3">{m.mcp_tools_click()}</p>
 				<ul className="grid gap-2 sm:grid-cols-2">
 					{MCP_TOOLS.map((item) => (
 						<li key={item.name}>
@@ -169,7 +177,9 @@ export function GithubMcpPanel() {
 							>
 								<p className="font-mono text-xs text-(--sakura)">{item.name}</p>
 								<p className="mt-1 text-xs leading-5 text-(--ink-soft)">
-									{item.description}
+									{locale === "en" && item.descriptionEn
+										? item.descriptionEn
+										: item.description}
 								</p>
 							</button>
 						</li>
@@ -179,12 +189,12 @@ export function GithubMcpPanel() {
 
 			{/* 实时试玩 */}
 			<div className="mt-6">
-				<p className="island-kicker mb-3">Playground</p>
+				<p className="island-kicker mb-3">{m.mcp_playground_title()}</p>
 				<div className="rounded-xl border border-(--line) bg-(--chip-bg) p-4">
 					<div className="grid gap-3">
 						<label className="flex flex-col gap-1.5">
 							<span className="font-mono text-[0.66rem] text-(--ink-soft)">
-								Tool（可自由编辑）
+								{m.mcp_tool_label()}
 							</span>
 							<input
 								value={toolName}
@@ -193,20 +203,20 @@ export function GithubMcpPanel() {
 									setOutput("");
 									setError("");
 								}}
-								placeholder="例如 get_activity"
+								placeholder={m.mcp_tool_placeholder_github()}
 								className="rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 							/>
 						</label>
 
 						<label className="flex flex-col gap-1.5">
 							<span className="font-mono text-[0.66rem] text-(--ink-soft)">
-								Arguments（JSON 对象，可自由编辑）
+								{m.mcp_args_label()}
 							</span>
 							<textarea
 								rows={3}
 								value={argsText}
 								onChange={(event) => setArgsText(event.target.value)}
-								placeholder='例如 {"owner":"juwenzhang","repo":"searchlight"}'
+								placeholder={m.mcp_args_placeholder_github()}
 								className="resize-y rounded-lg border border-(--line) bg-(--surface) px-3 py-2 font-mono text-xs text-(--ink) outline-none placeholder:text-(--ink-soft)/50 focus:border-(--sakura)"
 							/>
 						</label>
@@ -221,7 +231,7 @@ export function GithubMcpPanel() {
 							className="gap-1.5"
 						>
 							<Play size={13} aria-hidden="true" />
-							{running ? "运行中…" : "运行 tools/call"}
+							{running ? m.mcp_running() : m.mcp_run_github()}
 						</Button>
 						{elapsedMs !== null && (
 							<span className="font-mono text-[0.66rem] text-(--ink-soft)">

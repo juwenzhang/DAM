@@ -5,9 +5,11 @@ export const PROFILE = {
 	name: "luhanxin",
 	handle: "juwenzhang",
 	school: "重庆邮电大学",
+	schoolEn: "Chongqing Univ. of Posts & Telecom.",
 	birthday: "2006-05-13",
 	/** 个人方向：不写固定坐标，程序员的坐标会变，方向更值得被看见 */
 	focus: "前端基建 / 全栈 / AI",
+	focusEn: "Frontend Infrastructure / Full-stack / AI",
 	github: "https://github.com/juwenzhang",
 	twitter: "https://x.com/luhanxin5",
 	qq: "3137536916",

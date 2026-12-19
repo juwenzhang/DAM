@@ -3,25 +3,25 @@ import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { EXPERIENCE_ENTRIES } from "#/data/experience";
 import { ExperienceTimeline } from "#/features/experience/components";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/internship")({
 	head: () =>
 		pageHead({
-			title: "实习经历 | DAM — luhanxin 的实习记录",
-			description:
-				"luhanxin 的实习经历记录：实习岗位、公司、所在部门、技术栈与项目成果。",
+			title: m.internship_meta_title(),
+			description: m.internship_meta_description(),
 			path: "/internship",
 			jsonLd: [
 				jsonLdCollectionPage({
-					name: "实习经历",
-					description:
-						"luhanxin 的实习经历记录：实习岗位、公司、所在部门、技术栈与项目成果。",
+					name: m.internship_collection_name(),
+					description: m.internship_meta_description(),
 					path: "/internship",
 				}),
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "实习经历", path: "/internship" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.internship_collection_name(), path: "/internship" },
 				]),
 			],
 		}),
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/internship")({
 });
 
 function InternshipPage() {
+	const m = useM();
 	const entries = EXPERIENCE_ENTRIES.filter(
 		(entry) => entry.type === "internship",
 	);
@@ -38,17 +39,17 @@ function InternshipPage() {
 		0,
 	);
 	const stats = [
-		["经历数", `${entries.length}`],
-		["公司数", `${companyCount}`],
-		["成果亮点", `${highlightCount}`],
+		[m.experience_stat_entries(), `${entries.length}`],
+		[m.experience_stat_companies(), `${companyCount}`],
+		[m.experience_stat_highlights(), `${highlightCount}`],
 	] as const;
 
 	return (
 		<div className="page-wrap pt-14 pb-24">
 			<PageHeader
-				kicker="Internship Log"
-				title="实习经历"
-				sub="INTERNSHIP TRANSMISSIONS"
+				kicker={m.internship_kicker()}
+				title={m.internship_title()}
+				sub={m.internship_sub()}
 			/>
 			<StatStrip items={stats} delay={140} />
 			<main className="rise-in mt-10" style={{ animationDelay: "180ms" }}>

@@ -6,30 +6,22 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { useM } from "#/lib/locale";
 
 export type ContactKind = "qq" | "wechat";
 
 const CONTACT_META: Record<
 	ContactKind,
 	{
-		label: string;
-		appName: string;
-		valueLabel: string;
 		icon: string;
 		scheme: (value: string) => string;
 	}
 > = {
 	qq: {
-		label: "QQ",
-		appName: "QQ",
-		valueLabel: "QQ 号码",
 		icon: "/icons/qq.svg",
 		scheme: (value) => `tencent://message/?uin=${value}&Site=&Menu=yes`,
 	},
 	wechat: {
-		label: "微信",
-		appName: "微信",
-		valueLabel: "微信号",
 		icon: "/icons/wechat.svg",
 		scheme: () => "weixin://",
 	},
@@ -46,9 +38,14 @@ export function ContactDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const m = useM();
 	const [copied, setCopied] = useState(false);
 	const meta = CONTACT_META[kind];
 	const isWechat = kind === "wechat";
+	const appName = isWechat ? m.contact_app_wechat() : m.contact_app_qq();
+	const valueLabel = isWechat
+		? m.contact_wechat_value_label()
+		: m.contact_qq_value_label();
 
 	const copy = async () => {
 		try {
@@ -75,16 +72,18 @@ export function ContactDialog({
 						/>
 					</span>
 					<div>
-						<DialogTitle>{meta.label} 联系</DialogTitle>
+						<DialogTitle>
+							{m.contact_dialog_title({ app: appName })}
+						</DialogTitle>
 						<DialogDescription>
-							点击下方按钮唤起 {meta.appName}，或复制{meta.valueLabel}
+							{m.contact_dialog_desc({ app: appName, valueLabel })}
 						</DialogDescription>
 					</div>
 				</div>
 
 				<div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-(--chip-line) bg-(--chip-bg) px-4 py-3">
 					<div>
-						<p className="island-kicker">{meta.valueLabel}</p>
+						<p className="island-kicker">{valueLabel}</p>
 						<p className="mt-1 font-mono text-lg text-(--ink) select-all">
 							{value}
 						</p>
@@ -99,7 +98,7 @@ export function ContactDialog({
 						) : (
 							<Copy size={14} aria-hidden="true" />
 						)}
-						{copied ? "已复制" : "复制"}
+						{copied ? m.common_copied() : m.common_copy()}
 					</button>
 				</div>
 
@@ -110,20 +109,20 @@ export function ContactDialog({
 						className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-(--sakura) px-4 py-2.5 text-sm font-semibold text-(--primary-foreground) transition-opacity hover:opacity-90"
 					>
 						<ExternalLink size={15} aria-hidden="true" />
-						唤起 {meta.appName}
+						{m.contact_open_app({ app: appName })}
 					</a>
 					<button
 						type="button"
 						onClick={() => onOpenChange(false)}
 						className="rounded-lg border border-(--line) px-4 py-2.5 text-sm text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--ink)"
 					>
-						关闭
+						{m.common_cancel()}
 					</button>
 				</div>
 
 				{isWechat && (
 					<p className="mt-3 font-mono text-[0.66rem] leading-relaxed text-(--ink-soft)">
-						提示：浏览器无法直接打开指定好友，唤起微信后请粘贴微信号搜索添加。
+						{m.contact_wechat_tip()}
 					</p>
 				)}
 			</DialogContent>

@@ -3,30 +3,36 @@ import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogListSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { BlogList } from "#/features/blog/components";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "#/features/blog/index";
 import { getPosts } from "#/features/blog/server";
+import { useLocale, useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
 export const Route = createFileRoute("/blog/")({
 	head: ({ loaderData }) => {
-		const count = loaderData?.length ?? 0;
-		const description =
-			"浏览 luhanxin 的技术博客：前端工程、React 与 TanStack、Rust、全栈开发与实验日志。共 " +
-			`${count} 篇持续更新的技术笔记与实验记录。`;
+		const locale = getLocale();
+		const posts = loaderData ?? [];
+		const description = m.blog_meta_description({ count: `${posts.length}` });
 		return pageHead({
-			title: "博客 | DAM — luhanxin 的技术笔记与实验日志",
+			title: m.blog_meta_title(),
 			description,
 			path: "/blog",
 			jsonLd: [
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "博客", path: "/blog" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.nav_blog(), path: "/blog" },
 				]),
 				jsonLdItemList(
-					"luhanxin 的技术博客",
-					(loaderData ?? []).map((post) => ({
-						name: post.title,
+					m.blog_item_list_name(),
+					posts.map((post) => ({
+						name: localizedPostTitle(post, locale),
 						path: `/blog/${post.slug}`,
-						description: post.description,
+						description: localizedPostDescription(post, locale),
 					})),
 				),
 			],
@@ -38,30 +44,32 @@ export const Route = createFileRoute("/blog/")({
 });
 
 function BlogIndex() {
+	const m = useM();
+	const locale = useLocale();
 	const posts = Route.useLoaderData();
 	const tagCount = new Set(posts.flatMap((post) => post.tags)).size;
 	const stats = [
-		["文章数", `${posts.length}`],
-		["标签数", `${tagCount}`],
-		["最近更新", posts[0]?.date ?? "—"],
+		[m.blog_stat_posts(), `${posts.length}`],
+		[m.blog_stat_tags(), `${tagCount}`],
+		[m.blog_stat_updated(), posts[0]?.date ?? "—"],
 	] as const;
 
 	return (
 		<div className="page-wrap pt-14 pb-24">
 			<PageHeader
-				kicker="Transmission Log"
-				title="博客"
+				kicker={m.blog_kicker()}
+				title={m.blog_title()}
 				sub={
 					<>
-						{posts.length} 条日志
+						{m.blog_sub_count({ count: `${posts.length}` })}
 						<span className="mx-2 text-(--sakura-deep)">/</span>
-						技术笔记与实验记录
+						{m.blog_sub_desc()}
 					</>
 				}
 			/>
 			<StatStrip items={stats} delay={140} />
 			<main className="rise-in mt-10" style={{ animationDelay: "180ms" }}>
-				<BlogList posts={posts} />
+				<BlogList posts={posts} locale={locale} />
 			</main>
 		</div>
 	);

@@ -4,22 +4,25 @@ import {
 	MATERIAL_ICONS,
 	type MaterialIconCategory,
 } from "#/data/material-icons";
+import { type Messages, useM } from "#/lib/locale";
 import { SITE_URL } from "#/lib/seo";
 
 type CategoryFilter = "all" | MaterialIconCategory;
 
 const PAGE_SIZE = 120;
 
-const CATEGORY_OPTIONS: ReadonlyArray<{
+function getCategoryOptions(m: Messages): ReadonlyArray<{
 	value: CategoryFilter;
 	label: string;
-}> = [
-	{ value: "all", label: "全部" },
-	{ value: "file", label: "文件" },
-	{ value: "folder", label: "文件夹" },
-	{ value: "light", label: "浅色" },
-	{ value: "other", label: "其他" },
-];
+}> {
+	return [
+		{ value: "all", label: m.material_icons_category_all() },
+		{ value: "file", label: m.material_icons_category_file() },
+		{ value: "folder", label: m.material_icons_category_folder() },
+		{ value: "light", label: m.material_icons_category_light() },
+		{ value: "other", label: m.material_icons_category_other() },
+	];
+}
 
 function iconUrl(name: string): string {
 	return `${SITE_URL}/material-icons/${encodeURIComponent(name)}.svg`;
@@ -48,12 +51,14 @@ async function writeClipboard(text: string): Promise<void> {
 }
 
 export function MaterialIconsPage() {
+	const m = useM();
 	const [query, setQuery] = useState("");
 	const [category, setCategory] = useState<CategoryFilter>("all");
 	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 	const [copiedKey, setCopiedKey] = useState<string | null>(null);
 	const [copyError, setCopyError] = useState(false);
 	const timerRef = useRef<number | null>(null);
+	const categoryOptions = getCategoryOptions(m);
 
 	useEffect(() => {
 		return () => {
@@ -97,21 +102,25 @@ export function MaterialIconsPage() {
 	const sampleHtml = iconHtml(iconUrl("typescript"));
 
 	const copiedMessage = (() => {
-		if (!copiedKey) return "点击卡片按钮复制 SVG 在线链接或 HTML 代码";
-		if (copiedKey === "base") return `已复制：${SITE_URL}/material-icons/`;
-		if (copiedKey === "sample-html") return `已复制 HTML：${sampleHtml}`;
+		if (!copiedKey) return m.material_icons_copy_hint();
+		if (copiedKey === "base")
+			return m.material_icons_copied_url({
+				url: `${SITE_URL}/material-icons/`,
+			});
+		if (copiedKey === "sample-html")
+			return m.material_icons_copied_html({ html: sampleHtml });
 		const separator = copiedKey.lastIndexOf(":");
 		const name = copiedKey.slice(0, separator);
 		const kind = copiedKey.slice(separator + 1);
 		return kind === "html"
-			? `已复制 HTML：${iconHtml(iconUrl(name))}`
-			: `已复制：${iconUrl(name)}`;
+			? m.material_icons_copied_html({ html: iconHtml(iconUrl(name)) })
+			: m.material_icons_copied_url({ url: iconUrl(name) });
 	})();
 
 	return (
 		<div>
 			<section
-				aria-label="图标库说明"
+				aria-label={m.material_icons_guide_aria()}
 				className="rise-in island-shell hud-corners mt-6 rounded-2xl p-5 md:p-6"
 				style={{ animationDelay: "180ms" }}
 			>
@@ -121,17 +130,17 @@ export function MaterialIconsPage() {
 							Material Icons
 						</h2>
 						<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-							{"ICON LIBRARY // FILE & FOLDER ICONS"}
+							{m.material_icons_subtitle()}
 						</p>
 						<p className="mt-3 max-w-2xl text-sm leading-7 text-(--ink-soft)">
-							共 {MATERIAL_ICONS.length} 个 Material Icon Theme
-							图标。支持复制可直接用于其他项目的 SVG 在线链接或 HTML
-							代码，并提供搜索与按类型筛选。
+							{m.material_icons_description({
+								count: `${MATERIAL_ICONS.length}`,
+							})}
 						</p>
 					</div>
 					<div className="w-full min-w-0 md:w-auto">
 						<p className="font-mono text-[0.66rem] tracking-[0.1em] text-(--ink-soft) uppercase">
-							在线链接前缀
+							{m.material_icons_url_prefix_label()}
 						</p>
 						<div className="mt-2 flex items-center gap-2 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2">
 							<code className="min-w-0 flex-1 font-mono text-[0.68rem] break-all text-(--sakura)">
@@ -140,8 +149,8 @@ export function MaterialIconsPage() {
 							<button
 								type="button"
 								onClick={() => copy(`${SITE_URL}/material-icons/`, "base")}
-								aria-label="复制图标在线链接前缀"
-								title="复制在线链接前缀"
+								aria-label={m.material_icons_copy_prefix_aria()}
+								title={m.material_icons_copy_prefix_title()}
 								className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-(--chip-line) px-2 py-1 font-mono text-[0.64rem] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)"
 							>
 								{copiedKey === "base" ? (
@@ -149,7 +158,7 @@ export function MaterialIconsPage() {
 								) : (
 									<Copy size={12} aria-hidden="true" />
 								)}
-								{copiedKey === "base" ? "已复制" : "复制"}
+								{copiedKey === "base" ? m.common_copied() : m.common_copy()}
 							</button>
 						</div>
 					</div>
@@ -157,7 +166,7 @@ export function MaterialIconsPage() {
 
 				<div className="mt-4 flex flex-wrap items-center justify-between gap-2">
 					<p className="font-mono text-[0.66rem] tracking-[0.1em] text-(--ink-soft) uppercase">
-						HTML 调用示例
+						{m.material_icons_html_example_label()}
 					</p>
 					<button
 						type="button"
@@ -169,7 +178,9 @@ export function MaterialIconsPage() {
 						) : (
 							<Code2 size={12} aria-hidden="true" />
 						)}
-						{copiedKey === "sample-html" ? "已复制 HTML" : "复制 HTML"}
+						{copiedKey === "sample-html"
+							? m.material_icons_copied_html_short()
+							: m.material_icons_copy_html()}
 					</button>
 				</div>
 				<pre className="mt-2 overflow-x-auto rounded-xl border border-(--line) bg-(--chip-bg) p-3 font-mono text-[0.66rem] leading-5 text-(--ink-soft)">
@@ -180,7 +191,7 @@ export function MaterialIconsPage() {
 					aria-live="polite"
 					className={`mt-2 font-mono text-[0.66rem] break-all ${copyError ? "text-rose-400" : "text-(--ink-soft)"}`}
 				>
-					{copyError ? "复制失败，请手动复制内容" : copiedMessage}
+					{copyError ? m.material_icons_copy_error() : copiedMessage}
 				</p>
 			</section>
 
@@ -195,19 +206,21 @@ export function MaterialIconsPage() {
 							aria-hidden="true"
 							className="shrink-0 text-(--ink-soft) transition-colors group-focus-within:text-(--sakura)"
 						/>
-						<span className="sr-only">搜索图标名称</span>
+						<span className="sr-only">{m.material_icons_search_label()}</span>
 						<input
 							type="search"
 							value={query}
 							onChange={(event) => updateQuery(event.target.value)}
-							placeholder="搜索图标名称，例如 typescript / folder"
+							placeholder={m.material_icons_search_placeholder()}
 							className="search-input w-full bg-transparent font-mono text-xs text-(--ink) placeholder:text-(--ink-soft)"
 						/>
 					</label>
 
 					<fieldset className="island-shell m-0 flex flex-wrap items-center gap-1 rounded-full p-1">
-						<legend className="sr-only">图标类型筛选</legend>
-						{CATEGORY_OPTIONS.map((option) => {
+						<legend className="sr-only">
+							{m.material_icons_filter_legend()}
+						</legend>
+						{categoryOptions.map((option) => {
 							const active = category === option.value;
 							return (
 								<button
@@ -229,17 +242,17 @@ export function MaterialIconsPage() {
 				</div>
 
 				<p className="font-mono text-[0.68rem] tracking-[0.12em] text-(--ink-soft) uppercase">
-					{filtered.length} ICONS FOUND
+					{m.material_icons_found_count({ count: `${filtered.length}` })}
 				</p>
 			</div>
 
 			{visible.length === 0 ? (
 				<div className="island-shell hud-corners mt-6 rounded-2xl p-10 text-center">
 					<p className="display-title text-lg font-bold text-(--ink)">
-						没有找到匹配的图标
+						{m.material_icons_empty_title()}
 					</p>
 					<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-						换个关键词或清除筛选条件再试试。
+						{m.material_icons_empty_body()}
 					</p>
 				</div>
 			) : (
@@ -270,8 +283,10 @@ export function MaterialIconsPage() {
 										<button
 											type="button"
 											onClick={() => copy(url, `${icon.name}:url`)}
-											title="复制 SVG 在线链接"
-											aria-label={`复制 ${icon.name} 的在线链接`}
+											title={m.material_icons_copy_link_title()}
+											aria-label={m.material_icons_copy_link_aria({
+												name: icon.name,
+											})}
 											className={`inline-flex items-center gap-0.5 rounded-md border px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap transition-colors ${
 												copiedUrl
 													? "border-(--chip-line) text-(--sakura)"
@@ -283,13 +298,15 @@ export function MaterialIconsPage() {
 											) : (
 												<Copy size={10} aria-hidden="true" />
 											)}
-											链接
+											{m.material_icons_link_label()}
 										</button>
 										<button
 											type="button"
 											onClick={() => copy(html, `${icon.name}:html`)}
-											title="复制 <img> HTML 代码"
-											aria-label={`复制 ${icon.name} 的 HTML 代码`}
+											title={m.material_icons_copy_html_title()}
+											aria-label={m.material_icons_copy_html_aria({
+												name: icon.name,
+											})}
 											className={`inline-flex items-center gap-0.5 rounded-md border px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap transition-colors ${
 												copiedHtml
 													? "border-(--chip-line) text-(--sakura)"
@@ -307,8 +324,10 @@ export function MaterialIconsPage() {
 											href={url}
 											target="_blank"
 											rel="noopener noreferrer"
-											aria-label={`在新标签页打开 ${icon.name}.svg`}
-											title="在新标签页打开 SVG"
+											aria-label={m.material_icons_open_svg_aria({
+												name: icon.name,
+											})}
+											title={m.material_icons_open_svg_title()}
 											className="inline-flex items-center gap-0.5 rounded-md border border-transparent px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap text-(--ink-soft) no-underline transition-colors hover:border-(--chip-line) hover:text-(--sakura)"
 										>
 											SVG
@@ -329,7 +348,7 @@ export function MaterialIconsPage() {
 						onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
 						className="inline-flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--chip-bg) px-5 py-2 font-mono text-xs text-(--sakura) transition-colors hover:border-(--sakura)"
 					>
-						加载更多（剩余 {remaining} 个）
+						{m.material_icons_load_more({ remaining: `${remaining}` })}
 					</button>
 				</div>
 			)}

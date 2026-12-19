@@ -47,6 +47,18 @@
 
 > 2026-12-20 完成 SEO / GEO 与路由体验优化，记录见 `docs/guides/seo-geo.md` 与 `docs/adr/ep-2-seo-geo-route-states.md`。
 
+## 阶段 5：国际化（i18n）— 进行中
+- [x] Paraglide 启用 `zh-CN` 默认 + `en`（`/en/...` URL 前缀）
+- [x] SSR middleware + TanStack Router URL rewrite + Header 语言切换
+- [x] 文案统一收敛到 `messages/zh-CN.json` 与 `messages/en.json`
+- [x] 首批迁移：Header / Footer / 主题切换 / 首页 Hero 与统计 / GitHub 活跃度 / 404
+- [ ] 剩余页面迁移：关于、博客、作品集、Material Icons、工作 / 实习 / 时间线
+- [ ] 多语言 SEO 增强：`hreflang` 与多语言 sitemap 入口
+
+验收：`/` 中文与 `/en/` 英文 SSR 正常、语言切换可用、已迁移页面无硬编码文案
+
+记录见 `docs/guides/i18n.md`。
+
 ## 后续建议
 - 线上配置真实域名 `VITE_SITE_URL=https://dam.luhanxin.com`（Vercel 环境变量 + 火山引擎 DNS 解析，见 `docs/guides/development.md`），提交 sitemap 到 Google Search Console / Bing Webmaster Tools
 - 接入 ImageKit（博客原始文件与图片素材）并保持现有 Server Functions / 内容索引结构

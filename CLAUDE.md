@@ -20,7 +20,7 @@
 - UI：Tailwind CSS + Shadcn
 - 代码质量：Biome
 - 编译器：React Compiler
-- i18n：Paraglide（当前可保留结构，按需启用）
+- i18n：Paraglide（已启用 `zh-CN` 默认 + `en`；文案统一放 `messages/*.json`，组件用 `m.*()` 读取，规范见 `docs/guides/i18n.md`）
 - 部署：Vercel
 - Markdown：gray-matter + remark/rehype，代码高亮用 Shiki / rehype-pretty-code
 - 安全：Markdown 输出必须 sanitize，防 XSS
@@ -69,6 +69,7 @@ Markdown 文章：
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
+- 国际化指南：docs/guides/i18n.md
 - 自定义域名实操记录：docs/guides/custom-domain.md
 - 视觉素材与 OG 图：docs/guides/visual-assets.md
 - 环境变量模板：.env.example

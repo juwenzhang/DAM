@@ -8,25 +8,25 @@ import {
 	type ExperienceFilterKey,
 	ExperienceTimeline,
 } from "#/features/experience/components";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/experience")({
 	head: () =>
 		pageHead({
-			title: "经历时间线 | DAM — luhanxin 的工作与实习聚合时间线",
-			description:
-				"luhanxin 的完整经历时间线：聚合工作、实习、兼职与合同经历，支持按类型筛选查看。",
+			title: m.experience_meta_title(),
+			description: m.experience_meta_description(),
 			path: "/experience",
 			jsonLd: [
 				jsonLdCollectionPage({
-					name: "经历时间线",
-					description:
-						"luhanxin 的完整经历时间线：聚合工作、实习、兼职与合同经历，支持按类型筛选查看。",
+					name: m.experience_collection_name(),
+					description: m.experience_meta_description(),
 					path: "/experience",
 				}),
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "经历时间线", path: "/experience" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.experience_collection_name(), path: "/experience" },
 				]),
 			],
 		}),
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/experience")({
 });
 
 function ExperiencePage() {
+	const m = useM();
 	const [filter, setFilter] = useState<ExperienceFilterKey>("all");
 
 	const entries =
@@ -42,17 +43,17 @@ function ExperiencePage() {
 			: EXPERIENCE_ENTRIES.filter((entry) => entry.type === filter);
 
 	const stats = [
-		["总记录", `${EXPERIENCE_ENTRIES.length}`],
+		[m.experience_stat_total(), `${EXPERIENCE_ENTRIES.length}`],
 		[
-			"全职",
+			m.experience_stat_full_time(),
 			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "full-time").length}`,
 		],
 		[
-			"实习",
+			m.experience_stat_internship(),
 			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "internship").length}`,
 		],
 		[
-			"兼职/合同",
+			m.experience_stat_part_time_contract(),
 			`${EXPERIENCE_ENTRIES.filter((e) => e.type === "part-time" || e.type === "contract").length}`,
 		],
 	] as const;
@@ -60,9 +61,9 @@ function ExperiencePage() {
 	return (
 		<div className="page-wrap pt-14 pb-24">
 			<PageHeader
-				kicker="Timeline"
-				title="经历时间线"
-				sub="ALL TRANSMISSIONS, FILTER BY TYPE"
+				kicker={m.experience_kicker()}
+				title={m.experience_title()}
+				sub={m.experience_sub()}
 			/>
 			<StatStrip items={stats} delay={140} />
 			<div className="rise-in mt-8" style={{ animationDelay: "180ms" }}>

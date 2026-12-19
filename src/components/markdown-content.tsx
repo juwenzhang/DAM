@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
 const COPY_BTN_CLASS = "code-copy-btn";
@@ -11,6 +12,7 @@ export function MarkdownContent({
 	html: string;
 	className?: string;
 }) {
+	const m = useM();
 	const containerRef = useRef<HTMLDivElement | null>(null);
 
 	useEffect(() => {
@@ -30,18 +32,18 @@ export function MarkdownContent({
 			const button = document.createElement("button");
 			button.type = "button";
 			button.className = COPY_BTN_CLASS;
-			button.setAttribute("aria-label", "复制代码");
-			button.textContent = "复制";
+			button.setAttribute("aria-label", m.markdown_copy_code_aria());
+			button.textContent = m.markdown_copy();
 
 			let resetTimer: number | undefined;
 			const onClick = async () => {
 				const code = pre.textContent ?? "";
 				try {
 					await navigator.clipboard.writeText(code);
-					button.textContent = "已复制";
+					button.textContent = m.markdown_copied();
 					window.clearTimeout(resetTimer);
 					resetTimer = window.setTimeout(() => {
-						button.textContent = "复制";
+						button.textContent = m.markdown_copy();
 					}, 1500);
 				} catch {
 					// 剪贴板不可用时忽略
@@ -90,7 +92,7 @@ export function MarkdownContent({
 			cancelled = true;
 			for (const cleanup of cleanups) cleanup();
 		};
-	}, [html]);
+	}, [html, m]);
 
 	return (
 		<div

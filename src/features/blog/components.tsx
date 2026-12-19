@@ -4,7 +4,9 @@ import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import { PROFILE } from "#/data/profile";
+import { useLocale, useM } from "#/lib/locale";
 import type { Post, PostMeta } from "./index";
+import { localizedPostDescription, localizedPostTitle } from "./index";
 
 function TagRow({ tags }: { tags: string[] }) {
 	if (tags.length === 0) return null;
@@ -24,6 +26,11 @@ function TagRow({ tags }: { tags: string[] }) {
 }
 
 export function PostCard({ post }: { post: PostMeta }) {
+	const m = useM();
+	const locale = useLocale();
+	const title = localizedPostTitle(post, locale);
+	const description = localizedPostDescription(post, locale);
+
 	return (
 		<Card className="feature-card island-shell hud-corners group rounded-2xl">
 			<Link
@@ -42,13 +49,13 @@ export function PostCard({ post }: { post: PostMeta }) {
 					<TagRow tags={post.tags} />
 				</div>
 				<h3 className="display-title mt-4 text-xl font-bold text-(--ink) transition-colors group-hover:text-(--blush)">
-					{post.title}
+					{title}
 				</h3>
 				<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-					{post.description}
+					{description}
 				</p>
 				<span className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura)">
-					读取日志
+					{m.blog_read_post()}
 					<MoveRight
 						size={14}
 						aria-hidden="true"
@@ -60,13 +67,23 @@ export function PostCard({ post }: { post: PostMeta }) {
 	);
 }
 
-export function BlogList({ posts }: { posts: PostMeta[] }) {
+export function BlogList({
+	posts,
+	locale,
+}: {
+	posts: PostMeta[];
+	locale: string;
+}) {
+	const m = useM();
+
 	if (posts.length === 0) {
 		return (
 			<div className="island-shell hud-corners rounded-2xl p-10 text-center">
-				<p className="display-title text-lg font-bold text-(--ink)">暂无日志</p>
+				<p className="display-title text-lg font-bold text-(--ink)">
+					{m.blog_empty_title()}
+				</p>
 				<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-					把 Markdown 放进 posts 目录并登记索引，文章会自动出现在这里。
+					{m.blog_empty_body()}
 				</p>
 			</div>
 		);
@@ -75,7 +92,7 @@ export function BlogList({ posts }: { posts: PostMeta[] }) {
 	return (
 		<ul className="space-y-5">
 			{posts.map((post) => (
-				<li key={post.slug}>
+				<li key={`${post.slug}-${locale}`}>
 					<PostCard post={post} />
 				</li>
 			))}
@@ -84,6 +101,11 @@ export function BlogList({ posts }: { posts: PostMeta[] }) {
 }
 
 export function PostDetail({ post }: { post: Post }) {
+	const m = useM();
+	const locale = useLocale();
+	const title = localizedPostTitle(post, locale);
+	const description = localizedPostDescription(post, locale);
+
 	return (
 		<article className="page-wrap pt-14 pb-24">
 			<Link
@@ -92,7 +114,7 @@ export function PostDetail({ post }: { post: Post }) {
 				className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline hover:text-(--sakura)"
 			>
 				<ArrowLeft size={14} aria-hidden="true" />
-				返回日志列表
+				{m.blog_back_list()}
 			</Link>
 
 			<header className="mt-6">
@@ -106,18 +128,18 @@ export function PostDetail({ post }: { post: Post }) {
 					<TagRow tags={post.tags} />
 				</div>
 				<h1 className="display-title mt-4 text-3xl leading-tight font-bold text-(--ink) md:text-5xl">
-					{post.title}
+					{title}
 				</h1>
-				{post.description && (
+				{description && (
 					<div className="mt-5 rounded-xl border border-(--line) bg-(--chip-bg) p-4">
 						<p className="island-kicker">TL;DR</p>
 						<p className="mt-2 text-base leading-8 text-(--ink-soft)">
-							{post.description}
+							{description}
 						</p>
 					</div>
 				)}
 				<p className="mt-4 font-mono text-[0.7rem] text-(--ink-soft)">
-					作者{" "}
+					{m.blog_author_label()}{" "}
 					<Link
 						to="/about"
 						preload="intent"
@@ -126,7 +148,8 @@ export function PostDetail({ post }: { post: Post }) {
 						{PROFILE.name}
 					</Link>
 					<span className="mx-1.5 text-(--sakura-deep)">{"//"}</span>
-					发布于 <time dateTime={post.date}>{post.date}</time>
+					{m.blog_published_label()}{" "}
+					<time dateTime={post.date}>{post.date}</time>
 				</p>
 				<hr className="neon-line mt-8" />
 			</header>

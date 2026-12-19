@@ -1,48 +1,54 @@
-// Locale switcher refs:
-// - Paraglide docs: https://inlang.com/m/gerre34r/library-inlang-paraglideJs
-// - Router example: https://github.com/TanStack/router/tree/main/examples/react/i18n-paraglide#switching-locale
+import { useRouter } from "@tanstack/react-router";
+import { Languages } from "lucide-react";
+import { useLocale, useM } from "#/lib/locale";
+import { cn } from "#/lib/utils";
+import { localizeHref } from "#/paraglide/runtime";
 
-import { m } from "#/paraglide/messages";
-import { getLocale, locales, setLocale } from "#/paraglide/runtime";
+/**
+ * 紧凑语言切换按钮：显示 中 / EN 并高亮当前语言。
+ * 客户端只替换 URL（不刷新整页），保留 TanStack Query 缓存与页面状态，不会重新发数据请求。
+ */
+export function LocaleSwitcher({ className }: { className?: string }) {
+	const router = useRouter();
+	const currentLocale = useLocale();
+	const m = useM();
+	const isEnglish = currentLocale === "en";
+	const nextLocale = isEnglish ? "zh-CN" : "en";
+	const switchLabel = isEnglish
+		? m.locale_switch_to_zh()
+		: m.locale_switch_to_en();
 
-export default function ParaglideLocaleSwitcher() {
-	const currentLocale = getLocale();
+	const switchLocale = () => {
+		const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+		const nextHref = localizeHref(currentHref, { locale: nextLocale });
+		if (nextHref === currentHref) return;
+
+		router.history.replace(nextHref, router.history.location.state);
+		// 立即同步浏览器地址栏，保证接下来的渲染里 getLocale() 已读到新 locale
+		router.history.flush();
+	};
 
 	return (
-		<nav
-			style={{
-				display: "flex",
-				gap: "0.5rem",
-				alignItems: "center",
-				color: "inherit",
-			}}
-			aria-label={m.language_label()}
+		<button
+			type="button"
+			onClick={switchLocale}
+			aria-label={switchLabel}
+			title={switchLabel}
+			className={cn(
+				"inline-flex h-9 items-center gap-1 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-2 font-mono text-[0.66rem] tracking-[0.06em] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)",
+				className,
+			)}
 		>
-			<span style={{ opacity: 0.85 }}>
-				{m.current_locale({ locale: currentLocale })}
+			<Languages size={13} aria-hidden="true" />
+			<span className={isEnglish ? "opacity-45" : "text-(--sakura)"}>
+				{m.locale_zh()}
 			</span>
-			<div style={{ display: "flex", gap: "0.25rem" }}>
-				{locales.map((locale) => (
-					<button
-						key={locale}
-						type="button"
-						onClick={() => setLocale(locale)}
-						aria-pressed={locale === currentLocale}
-						style={{
-							cursor: "pointer",
-							padding: "0.35rem 0.75rem",
-							borderRadius: "999px",
-							border: "1px solid #d1d5db",
-							background: locale === currentLocale ? "#0f172a" : "transparent",
-							color: locale === currentLocale ? "#f8fafc" : "inherit",
-							fontWeight: locale === currentLocale ? 700 : 500,
-							letterSpacing: "0.01em",
-						}}
-					>
-						{locale.toUpperCase()}
-					</button>
-				))}
-			</div>
-		</nav>
+			<span className="opacity-30" aria-hidden="true">
+				/
+			</span>
+			<span className={isEnglish ? "text-(--sakura)" : "opacity-45"}>
+				{m.locale_en()}
+			</span>
+		</button>
 	);
 }

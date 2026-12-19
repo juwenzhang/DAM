@@ -1,9 +1,11 @@
 import type { EChartsOption } from "echarts";
 import { useEffect, useRef, useState } from "react";
+import { useM } from "#/lib/locale";
 import type { ActivityPoint } from "./server";
 
 /** 仓库全历史提交活动：ECharts 折线图（按月） */
 export function ActivityChart({ points }: { points: ActivityPoint[] }) {
+	const m = useM();
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const [failed, setFailed] = useState(false);
 
@@ -37,7 +39,8 @@ export function ActivityChart({ points }: { points: ActivityPoint[] }) {
 						backgroundColor: "rgba(20,16,28,0.92)",
 						borderColor: sakura,
 						textStyle: { color: "#f3e7e3", fontSize: 12 },
-						valueFormatter: (value) => `${value} commits`,
+						valueFormatter: (value) =>
+							m.projects_activity_commits_tooltip({ count: `${value}` }),
 					},
 					xAxis: {
 						type: "category",
@@ -91,19 +94,21 @@ export function ActivityChart({ points }: { points: ActivityPoint[] }) {
 			observer?.disconnect();
 			chart?.dispose();
 		};
-	}, [points]);
+	}, [points, m]);
 
 	if (points.length === 0) {
 		return (
 			<p className="font-mono text-xs text-(--ink-soft)">
-				暂无活动数据（可能被 GitHub 限流或该仓库没有提交）
+				{m.projects_activity_empty()}
 			</p>
 		);
 	}
 
 	if (failed) {
 		return (
-			<p className="font-mono text-xs text-(--ink-soft)">活动图加载失败</p>
+			<p className="font-mono text-xs text-(--ink-soft)">
+				{m.projects_activity_failed()}
+			</p>
 		);
 	}
 

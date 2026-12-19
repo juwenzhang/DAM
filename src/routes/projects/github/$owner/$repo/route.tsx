@@ -14,6 +14,7 @@ import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import {
 	formatMonth,
+	localizedProjectDescription,
 	resolveTags,
 	StarBlock,
 	TAG_BADGE_CLASS,
@@ -23,7 +24,10 @@ import {
 	getProjectRepos,
 	type ProjectRepo,
 } from "#/features/projects/server";
+import { useLocale, useM } from "#/lib/locale";
 import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
 export const Route = createFileRoute("/projects/github/$owner/$repo")({
 	loader: async ({ params }) => {
@@ -43,19 +47,24 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 		const repo = loaderData?.repo;
 		if (!repo) {
 			return pageHead({
-				title: "项目不存在 | DAM",
-				description: "该作品可能未收录，或 GitHub 数据暂时不可用。",
+				title: m.project_repo_not_found_title(),
+				description: m.project_not_found_body(),
 				path: `/projects/github/${params.owner}/${params.repo}`,
 				noIndex: true,
 				canonical: false,
 			});
 		}
-		const stack = resolveTags(repo);
+		const locale = getLocale();
+		const description = localizedProjectDescription(repo, locale);
+		const stack = resolveTags(repo, locale);
 		return pageHead({
-			title: `${repo.title} | 作品集 | DAM`,
+			title: m.project_repo_meta_title({ title: repo.title }),
 			description:
-				repo.description ||
-				`${repo.title}（${repo.fullName}）项目详情：技术栈、活跃度、提交记录与 README 文档。`,
+				description ||
+				m.project_repo_meta_description({
+					title: repo.title,
+					fullName: repo.fullName,
+				}),
 			path: `/projects/github/${params.owner}/${params.repo}`,
 			// canonical 由各子路由分别输出，避免父布局与子路由出现多个 canonical
 			canonical: false,
@@ -63,7 +72,9 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 				jsonLdSoftwareSourceCode({
 					title: repo.title,
 					fullName: repo.fullName,
-					description: repo.description || `${repo.title} 开源项目`,
+					description:
+						description ||
+						m.project_repo_open_source_desc({ title: repo.title }),
 					url: repo.url,
 					language: repo.language,
 					keywords: stack,
@@ -80,7 +91,10 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 });
 
 function RepoHeader({ repo }: { repo: ProjectRepo }) {
-	const stack = resolveTags(repo);
+	const m = useM();
+	const locale = useLocale();
+	const stack = resolveTags(repo, locale);
+	const description = localizedProjectDescription(repo, locale);
 
 	return (
 		<Card className="feature-card island-shell hud-corners mt-6 rounded-2xl">
@@ -108,7 +122,7 @@ function RepoHeader({ repo }: { repo: ProjectRepo }) {
 					{repo.fullName}
 				</p>
 				<p className="mt-4 text-sm leading-7 text-(--ink-soft) md:text-base">
-					{repo.description || "暂无简介"}
+					{description || m.common_no_description()}
 				</p>
 
 				<StarBlock star={repo.star} />
@@ -138,6 +152,7 @@ const TAB_BASE =
 	"inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[0.7rem] no-underline transition-colors";
 
 function RepoLayout() {
+	const m = useM();
 	const { repo, readmeMeta } = Route.useLoaderData();
 	const { owner, repo: repoName } = Route.useParams();
 	const location = useLocation();
@@ -157,14 +172,14 @@ function RepoLayout() {
 				className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline transition-colors hover:text-(--sakura)"
 			>
 				<ArrowLeft size={13} aria-hidden="true" />
-				全部作品
+				{m.project_all_back()}
 			</Link>
 
 			<RepoHeader repo={repo} />
 
 			<nav
 				className="island-shell mt-6 inline-flex flex-wrap items-center gap-1 rounded-full p-1"
-				aria-label="项目详情导航"
+				aria-label={m.project_detail_nav_aria()}
 			>
 				<Link
 					to="/projects/github/$owner/$repo"
@@ -176,7 +191,7 @@ function RepoLayout() {
 							: "border-transparent text-(--ink-soft) hover:text-(--ink)"
 					}`}
 				>
-					概览
+					{m.project_tab_overview()}
 				</Link>
 				<Link
 					to="/projects/github/$owner/$repo/code"
@@ -188,7 +203,7 @@ function RepoLayout() {
 							: "border-transparent text-(--ink-soft) hover:text-(--ink)"
 					}`}
 				>
-					代码
+					{m.project_tab_code()}
 				</Link>
 				{readmeMeta.defaultFile && (
 					<Link

@@ -4,44 +4,61 @@ import { useState } from "react";
 import { Ornament } from "#/components/decor";
 import { ProjectsSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { formatMonth, ProjectCard } from "#/features/projects/components";
+import {
+	formatMonth,
+	localizedProjectDescription,
+	ProjectCard,
+} from "#/features/projects/components";
 import { LanguageChart } from "#/features/projects/language-chart";
 import { McpFloating } from "#/features/projects/mcp-floating";
 import { getGithubOverview, getProjectRepos } from "#/features/projects/server";
+import { type Messages, useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
 type SortBy = "active" | "created" | "stars";
 
-const SORT_LABEL: Record<SortBy, string> = {
-	active: "SORTED BY ACTIVITY",
-	created: "SORTED BY CREATED",
-	stars: "SORTED BY STARS",
-};
+function getSortLabel(sortBy: SortBy, t: Messages): string {
+	switch (sortBy) {
+		case "active":
+			return t.projects_sort_label_active();
+		case "created":
+			return t.projects_sort_label_created();
+		case "stars":
+			return t.projects_sort_label_stars();
+	}
+}
 
 export const Route = createFileRoute("/projects/github/")({
 	head: ({ loaderData }) => {
+		const locale = getLocale();
 		const repos = loaderData?.repos ?? [];
 		const repoCount = loaderData?.overview.repoCount ?? repos.length;
+		const separator = locale === "en" ? ", " : "、";
 		const names = repos
 			.slice(0, 4)
 			.map((repo) => repo.title)
-			.join("、");
+			.join(separator);
 		return pageHead({
-			title: "GitHub 作品集 | DAM — luhanxin 的开源项目与作品",
-			description: `浏览 luhanxin 的个人与组织开源项目（共 ${repoCount} 个仓库${names ? `，包括 ${names}` : ""}）：技术栈、活跃度、提交记录与 README 文档。`,
+			title: m.projects_github_meta_title(),
+			description: m.projects_github_meta_description({
+				count: `${repoCount}`,
+				names: names ? `, ${names}` : "",
+			}),
 			path: "/projects/github",
 			jsonLd: [
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "作品集", path: "/projects" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.nav_projects(), path: "/projects" },
 					{ name: "GitHub", path: "/projects/github" },
 				]),
 				jsonLdItemList(
-					"luhanxin 的开源作品集",
+					m.projects_item_list_name(),
 					repos.map((repo) => ({
 						name: repo.title,
 						path: `/projects/github/${repo.owner}/${repo.repo}`,
-						description: repo.description,
+						description: localizedProjectDescription(repo, locale),
 					})),
 				),
 			],
@@ -59,6 +76,7 @@ export const Route = createFileRoute("/projects/github/")({
 });
 
 function ProjectsPage() {
+	const m = useM();
 	const { repos, overview } = Route.useLoaderData();
 	const [sortBy, setSortBy] = useState<SortBy>("active");
 
@@ -79,24 +97,30 @@ function ProjectsPage() {
 		.pop();
 
 	const stats = [
-		["作品集", `${repos.length}`],
-		["全部仓库", `${overview.repoCount}`],
-		["总 Stars", `${overview.totalStars}`],
-		["语言", `${overview.languageStats.length}`],
-		["最近活跃", latestActive ? formatMonth(latestActive) : "—"],
+		[m.projects_stat_collection(), `${repos.length}`],
+		[m.projects_stat_all_repos(), `${overview.repoCount}`],
+		[m.projects_stat_total_stars(), `${overview.totalStars}`],
+		[m.projects_stat_languages(), `${overview.languageStats.length}`],
+		[
+			m.projects_stat_latest_active(),
+			latestActive ? formatMonth(latestActive) : "—",
+		],
 	] as const;
 
 	return (
 		<>
 			<StatStrip items={stats} delay={140} />
 
-			<section aria-label="语言使用占比" className="rise-in mt-6">
+			<section
+				aria-label={m.projects_language_usage_title()}
+				className="rise-in mt-6"
+			>
 				<div className="island-shell hud-corners rounded-2xl p-5 md:p-6">
 					<h2 className="display-title text-xl font-bold text-(--ink)">
-						语言使用占比
+						{m.projects_language_usage_title()}
 					</h2>
 					<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-						{"LANGUAGE USAGE // ALL REPOSITORIES"}
+						{m.projects_language_usage_sub()}
 					</p>
 					<div className="mt-4">
 						<LanguageChart stats={overview.languageStats} />
@@ -113,10 +137,10 @@ function ProjectsPage() {
 				style={{ animationDelay: "180ms" }}
 			>
 				<p className="font-mono text-[0.7rem] tracking-[0.16em] text-(--ink-soft) uppercase">
-					{SORT_LABEL[sortBy]}
+					{getSortLabel(sortBy, m)}
 				</p>
 				<fieldset className="island-shell m-0 flex items-center gap-1 rounded-full p-1">
-					<legend className="sr-only">排序方式</legend>
+					<legend className="sr-only">{m.projects_sort_legend()}</legend>
 					<button
 						type="button"
 						onClick={() => setSortBy("active")}
@@ -128,7 +152,7 @@ function ProjectsPage() {
 						}`}
 					>
 						<Activity size={13} aria-hidden="true" />
-						活跃度
+						{m.projects_sort_active()}
 					</button>
 					<button
 						type="button"
@@ -141,7 +165,7 @@ function ProjectsPage() {
 						}`}
 					>
 						<CalendarDays size={13} aria-hidden="true" />
-						创建时间
+						{m.projects_sort_created()}
 					</button>
 					<button
 						type="button"
@@ -154,7 +178,7 @@ function ProjectsPage() {
 						}`}
 					>
 						<Star size={13} aria-hidden="true" />
-						Stars
+						{m.projects_sort_stars()}
 					</button>
 				</fieldset>
 			</div>

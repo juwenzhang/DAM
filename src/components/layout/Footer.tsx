@@ -1,16 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { PawPrint } from "lucide-react";
 import { PROFILE } from "#/data/profile";
-import { SITE_COPY } from "#/data/site-copy";
+import { type Messages, useM } from "#/lib/locale";
 
-const footerLinks = [
-	{ href: "/blog", label: "博客" },
-	{ href: "/projects", label: "作品集" },
-	{ href: "/about", label: "关于" },
-] as const;
+function getFooterLinks(m: Messages) {
+	return [
+		{ href: "/blog", label: m.nav_blog() },
+		{ href: "/projects", label: m.nav_projects() },
+		{ href: "/about", label: m.nav_about() },
+	] as const;
+}
 
 export function Footer() {
+	const m = useM();
 	const year = new Date().getFullYear();
+	const footerLinks = getFooterLinks(m);
 
 	return (
 		<footer className="site-footer mt-20">
@@ -29,13 +33,13 @@ export function Footer() {
 							</p>
 							{/* 签名文案 */}
 							<p className="mt-1 text-sm text-(--ink-soft)">
-								{SITE_COPY.footer.tagline}
+								{m.footer_tagline()}
 							</p>
 						</div>
 					</div>
 
 					{/* 关键链接 */}
-					<nav aria-label="页脚导航">
+					<nav aria-label={m.footer_nav_label()}>
 						<ul className="flex flex-wrap items-center gap-5 text-sm">
 							{footerLinks.map(({ href, label }) => (
 								<li key={href}>
@@ -57,12 +61,12 @@ export function Footer() {
 					<p>
 						© {year} {PROFILE.name}
 						{" // "}
-						{SITE_COPY.footer.copyrightNote}
+						{m.footer_copyright_note()}
 					</p>
 					<p>
-						{SITE_COPY.footer.curiosity}
+						{m.footer_curiosity()}
 						<span className="mx-2 text-(--sakura-deep)">{"//"}</span>
-						{SITE_COPY.footer.weather}
+						{m.footer_weather()}
 					</p>
 				</div>
 			</div>

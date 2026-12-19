@@ -1,7 +1,9 @@
 export interface PostMeta {
 	slug: string;
 	title: string;
+	titleEn?: string;
 	description: string;
+	descriptionEn?: string;
 	date: string;
 	tags: string[];
 	coverImage: string;
@@ -10,4 +12,17 @@ export interface PostMeta {
 
 export interface Post extends PostMeta {
 	html: string;
+}
+
+export function localizedPostTitle(post: PostMeta, locale: string): string {
+	return locale === "en" && post.titleEn ? post.titleEn : post.title;
+}
+
+export function localizedPostDescription(
+	post: PostMeta,
+	locale: string,
+): string {
+	return locale === "en" && post.descriptionEn
+		? post.descriptionEn
+		: post.description;
 }

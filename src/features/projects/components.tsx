@@ -3,7 +3,8 @@ import { ArrowRight, ExternalLink, GitFork, Star } from "lucide-react";
 import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
-import { PROJECT_STATUS_LABEL, type ProjectStar } from "#/data/projects";
+import type { ProjectStar, ProjectStatus } from "#/data/projects";
+import { type Messages, useLocale, useM } from "#/lib/locale";
 import type { ProjectReadme, ProjectRepo } from "./server";
 
 export function formatMonth(iso: string): string {
@@ -25,20 +26,37 @@ export function hasStarContent(star: ProjectStar): boolean {
 	return Boolean(star.situation || star.task || star.action || star.result);
 }
 
-const STAR_ROWS: ReadonlyArray<readonly [keyof ProjectStar, string]> = [
-	["situation", "S · 背景"],
-	["task", "T · 做了什么"],
-	["action", "A · 技术动作"],
-	["result", "R · 结果"],
-];
+function getStarRows(
+	m: Messages,
+): ReadonlyArray<readonly [keyof ProjectStar, string]> {
+	return [
+		["situation", m.projects_star_situation()],
+		["task", m.projects_star_task()],
+		["action", m.projects_star_action()],
+		["result", m.projects_star_result()],
+	];
+}
+
+function getStatusLabel(status: ProjectStatus, m: Messages): string {
+	switch (status) {
+		case "building":
+			return m.projects_status_building();
+		case "maintaining":
+			return m.projects_status_maintaining();
+		case "archived":
+			return m.projects_status_archived();
+	}
+}
 
 /** STAR 法则区块：任一字段非空时渲染 */
 export function StarBlock({ star }: { star: ProjectStar }) {
+	const m = useM();
 	if (!hasStarContent(star)) return null;
+	const starRows = getStarRows(m);
 
 	return (
 		<dl className="mt-4 space-y-2 rounded-xl border border-(--line) bg-(--chip-bg) p-3">
-			{STAR_ROWS.map(([key, label]) =>
+			{starRows.map(([key, label]) =>
 				star[key] ? (
 					<div key={key} className="grid grid-cols-[5.5rem_1fr] gap-2 text-xs">
 						<dt className="font-mono text-[0.66rem] tracking-[0.1em] text-(--sakura-deep) uppercase">
@@ -57,10 +75,23 @@ export function StarBlock({ star }: { star: ProjectStar }) {
  * 没有 topics 时回退到 src/data/projects.ts 配置的默认 tag（techStack）；
  * 两者都没有时用主语言兜底。
  */
-export function resolveTags(project: ProjectRepo): string[] {
+export function resolveTags(project: ProjectRepo, locale: string): string[] {
 	if (project.topics.length > 0) return project.topics;
-	if (project.techStack.length > 0) return project.techStack;
+	const techStack =
+		locale === "en" && project.techStackEn?.length
+			? project.techStackEn
+			: project.techStack;
+	if (techStack.length > 0) return techStack;
 	return project.language ? [project.language] : [];
+}
+
+export function localizedProjectDescription(
+	project: ProjectRepo,
+	locale: string,
+): string {
+	return locale === "en" && project.descriptionEn
+		? project.descriptionEn
+		: project.description;
 }
 
 /** 标签徽章通用样式（含 hover 高亮） */
@@ -68,7 +99,10 @@ export const TAG_BADGE_CLASS =
 	"border-(--line) font-mono text-[0.7rem] text-(--ink-soft) transition-all duration-150 hover:border-(--sakura) hover:bg-(--chip-bg) hover:text-(--sakura) hover:shadow-[0_0_12px_rgba(232,180,196,0.25)]";
 
 export function ProjectCard({ project }: { project: ProjectRepo }) {
-	const stack = resolveTags(project);
+	const m = useM();
+	const locale = useLocale();
+	const stack = resolveTags(project, locale);
+	const description = localizedProjectDescription(project, locale);
 
 	return (
 		<Card className="feature-card island-shell hud-corners group rounded-2xl">
@@ -82,7 +116,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 							variant="outline"
 							className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.7rem] tracking-[0.12em] text-(--sakura) uppercase"
 						>
-							{PROJECT_STATUS_LABEL[project.status]}
+							{getStatusLabel(project.status, m)}
 						</Badge>
 					)}
 				</div>
@@ -102,7 +136,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 				</p>
 
 				<p className="mt-3 flex-1 text-sm leading-7 text-(--ink-soft)">
-					{project.description || "暂无简介"}
+					{description || m.common_no_description()}
 				</p>
 
 				<StarBlock star={project.star} />
@@ -131,7 +165,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 						className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura) no-underline transition-colors hover:text-(--blush)"
 					>
 						<ArrowRight size={13} aria-hidden="true" />
-						查看详情
+						{m.projects_view_details()}
 					</Link>
 					<a
 						href={project.url}

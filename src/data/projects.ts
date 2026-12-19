@@ -4,13 +4,13 @@
  * STAR 文案留空时不渲染；后续通过编辑页或手动填写补齐。
  */
 
-export const PROJECT_STATUS_LABEL = {
-	building: "构建中",
-	maintaining: "维护中",
-	archived: "已归档",
-} as const;
+export const PROJECT_STATUSES = [
+	"building",
+	"maintaining",
+	"archived",
+] as const;
 
-export type ProjectStatus = keyof typeof PROJECT_STATUS_LABEL;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export interface ProjectStar {
 	situation: string; // S：背景
@@ -26,8 +26,10 @@ export interface ProjectSeed {
 	title?: string;
 	/** GitHub description 为空时的兜底文案 */
 	description?: string;
+	descriptionEn?: string;
 	status?: ProjectStatus;
 	techStack: string[];
+	techStackEn?: string[];
 	star: ProjectStar;
 	featured?: boolean;
 }
@@ -46,6 +48,8 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 		title: "DAM · Personal Dev Hub",
 		description:
 			"个人数字枢纽：博客 / 作品集 / 工作与实习经历 / 数据看板，基于 TanStack Start 与 Headless DAM 构建",
+		descriptionEn:
+			"Personal dev hub: blog, projects, work and internship experience, and a stats dashboard, built with TanStack Start and Headless DAM.",
 		status: "maintaining",
 		techStack: [
 			"TanStack Start",
@@ -66,6 +70,7 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 		owner: "juwenzhang",
 		repo: "rag-workbench",
 		description: "RAG 工作台",
+		descriptionEn: "RAG workbench",
 		techStack: ["TypeScript", "RAG", "LLM"],
 		star: emptyStar(),
 	},
@@ -73,24 +78,28 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 		owner: "juwenzhang",
 		repo: "community_platform",
 		techStack: ["TypeScript", "社区平台"],
+		techStackEn: ["TypeScript", "Community platform"],
 		star: emptyStar(),
 	},
 	{
 		owner: "juwenzhang",
 		repo: "searchlight",
 		techStack: ["Rust", "WASM", "全文检索"],
+		techStackEn: ["Rust", "WASM", "Full-text search"],
 		star: emptyStar(),
 	},
 	{
 		owner: "juwenzhang",
 		repo: "lyric-render",
 		techStack: ["TypeScript", "歌词解析", "React/Vue"],
+		techStackEn: ["TypeScript", "Lyrics parser", "React/Vue"],
 		star: emptyStar(),
 	},
 	{
 		owner: "juwenzhang",
 		repo: "error-monitor-sdk",
 		techStack: ["TypeScript", "SDK", "监控"],
+		techStackEn: ["TypeScript", "SDK", "Monitoring"],
 		star: emptyStar(),
 	},
 	{
@@ -121,6 +130,7 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 		owner: "lhx-space",
 		repo: "infra-docs",
 		techStack: ["TypeScript", "协同文档"],
+		techStackEn: ["TypeScript", "Collaborative docs"],
 		star: emptyStar(),
 	},
 	{
@@ -140,6 +150,8 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 		repo: "lhx-spec-hub",
 		description:
 			"聚合多个仓库的 OpenSpec 规范内容，生成可跨仓库搜索的文档站（rspress / vitepress）",
+		descriptionEn:
+			"Aggregates OpenSpec specs across repositories into a cross-repo searchable docs site (rspress / vitepress)",
 		techStack: ["TypeScript", "OpenSpec", "rspress", "vitepress"],
 		star: emptyStar(),
 	},

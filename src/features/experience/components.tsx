@@ -2,22 +2,38 @@ import { ExternalLink } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import {
-	EXPERIENCE_TYPE_LABEL,
 	type ExperienceEntry,
 	type ExperienceType,
 	formatDateRange,
+	localizeExperienceEntry,
 } from "#/data/experience";
+import { type Messages, useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
 export type ExperienceFilterKey = ExperienceType | "all";
 
-const FILTER_OPTIONS: Array<{ key: ExperienceFilterKey; label: string }> = [
-	{ key: "all", label: "全部" },
-	{ key: "full-time", label: "全职" },
-	{ key: "internship", label: "实习" },
-	{ key: "part-time", label: "兼职" },
-	{ key: "contract", label: "合同" },
-];
+function getTypeLabel(type: ExperienceType, m: Messages): string {
+	switch (type) {
+		case "full-time":
+			return m.experience_type_full_time();
+		case "internship":
+			return m.experience_type_internship();
+		case "part-time":
+			return m.experience_type_part_time();
+		case "contract":
+			return m.experience_type_contract();
+	}
+}
+
+function getFilterOptions(m: Messages) {
+	return [
+		{ key: "all", label: m.experience_type_all() },
+		{ key: "full-time", label: m.experience_type_full_time() },
+		{ key: "internship", label: m.experience_type_internship() },
+		{ key: "part-time", label: m.experience_type_part_time() },
+		{ key: "contract", label: m.experience_type_contract() },
+	] as const;
+}
 
 export function ExperienceFilter({
 	active,
@@ -26,10 +42,13 @@ export function ExperienceFilter({
 	active: ExperienceFilterKey;
 	onChange: (key: ExperienceFilterKey) => void;
 }) {
+	const m = useM();
+	const filterOptions = getFilterOptions(m);
+
 	return (
 		<fieldset className="flex flex-wrap gap-2 border-0 p-0">
-			<legend className="sr-only">经历类型筛选</legend>
-			{FILTER_OPTIONS.map(({ key, label }) => (
+			<legend className="sr-only">{m.experience_filter_legend()}</legend>
+			{filterOptions.map(({ key, label }) => (
 				<button
 					key={key}
 					type="button"
@@ -50,14 +69,18 @@ export function ExperienceFilter({
 }
 
 export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
+	const m = useM();
+	const locale = useLocale();
+	const localized = localizeExperienceEntry(entry, locale);
+
 	return (
 		<Card className="feature-card island-shell hud-corners rounded-2xl">
 			<div className="flex flex-col gap-5 p-6 md:flex-row md:p-7">
 				<div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-(--chip-line) bg-(--chip-bg)">
-					{entry.companyLogo ? (
+					{localized.companyLogo ? (
 						<img
-							src={entry.companyLogo}
-							alt={`${entry.company} logo`}
+							src={localized.companyLogo}
+							alt={`${localized.company} logo`}
 							className="h-full w-full object-cover"
 						/>
 					) : (
@@ -65,7 +88,7 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 							className="display-title text-lg font-bold text-(--sakura)"
 							aria-hidden="true"
 						>
-							{entry.company.slice(0, 1)}
+							{localized.company.slice(0, 1)}
 						</span>
 					)}
 				</div>
@@ -74,32 +97,32 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 					<div className="flex flex-wrap items-start justify-between gap-3">
 						<div>
 							<h3 className="display-title text-lg font-bold text-(--ink)">
-								{entry.role}
+								{localized.role}
 							</h3>
 							<p className="mt-1 font-mono text-xs text-(--ink-soft)">
-								{entry.company}
-								{entry.department && ` · ${entry.department}`}
-								{entry.location && ` · ${entry.location}`}
+								{localized.company}
+								{localized.department && ` · ${localized.department}`}
+								{localized.location && ` · ${localized.location}`}
 							</p>
 						</div>
 						<Badge
 							variant="outline"
 							className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.7rem] tracking-[0.12em] text-(--sakura) uppercase"
 						>
-							{EXPERIENCE_TYPE_LABEL[entry.type]}
+							{getTypeLabel(localized.type, m)}
 						</Badge>
 					</div>
 
 					<p className="mt-3 font-mono text-xs text-(--sakura)">
-						{formatDateRange(entry)}
+						{formatDateRange(localized, m.common_present())}
 					</p>
 					<p className="mt-3 text-sm leading-7 text-(--ink-soft)">
-						{entry.summary}
+						{localized.summary}
 					</p>
 
-					{entry.highlights.length > 0 && (
+					{localized.highlights.length > 0 && (
 						<ul className="mt-4 space-y-1.5">
-							{entry.highlights.map((highlight) => (
+							{localized.highlights.map((highlight) => (
 								<li
 									key={highlight}
 									className="flex gap-2 text-sm leading-7 text-(--ink-soft)"
@@ -114,7 +137,7 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 					)}
 
 					<div className="mt-5 flex flex-wrap items-center gap-2 border-t border-(--line) pt-4">
-						{entry.techStack.map((tech) => (
+						{localized.techStack.map((tech) => (
 							<Badge
 								key={tech}
 								variant="outline"
@@ -123,7 +146,7 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 								{tech}
 							</Badge>
 						))}
-						{entry.links.map((link) => (
+						{localized.links.map((link) => (
 							<a
 								key={link.url}
 								href={link.url}
@@ -143,13 +166,14 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 }
 
 function ExperienceEmpty() {
+	const m = useM();
 	return (
 		<div className="island-shell hud-corners rounded-2xl p-10 text-center">
 			<p className="display-title text-lg font-bold text-(--ink)">
-				该类型下暂无经历
+				{m.experience_empty_title()}
 			</p>
 			<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-				换一个筛选条件，或去 src/data/experience.ts 补充数据。
+				{m.experience_empty_body()}
 			</p>
 		</div>
 	);

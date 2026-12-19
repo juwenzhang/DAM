@@ -10,70 +10,69 @@ import {
 import { HomeSkeleton } from "#/components/layout/RouteStates";
 import { MaterialIcon } from "#/components/material-icon";
 import { Button } from "#/components/ui/button";
-import { SITE_COPY } from "#/data/site-copy";
+import { PROFILE } from "#/data/profile";
 import { PostCard } from "#/features/blog/components";
 import { getPosts } from "#/features/blog/server";
 import {
 	ContributionsHeatmap,
 	GithubStatsStrip,
 } from "#/features/github/components";
-import {
-	jsonLdPerson,
-	jsonLdWebsite,
-	pageHead,
-	SITE_DESCRIPTION,
-} from "#/lib/seo";
+import { type Messages, useLocale, useM } from "#/lib/locale";
+import { jsonLdPerson, jsonLdWebsite, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
-const modules = [
-	{
-		href: "/blog",
-		label: "博客",
-		desc: "技术笔记与实验日志",
-		icon: "folder-content",
-		code: "01",
-	},
-	{
-		href: "/projects",
-		label: "作品集",
-		desc: "从实验室到枢纽，做过的东西",
-		icon: "folder-project",
-		code: "02",
-	},
-	{
-		href: "/work",
-		label: "工作经历",
-		desc: "全职 / 兼职 / 合同记录",
-		icon: "folder-client",
-		code: "03",
-	},
-	{
-		href: "/internship",
-		label: "实习经历",
-		desc: "实习旅程的起点",
-		icon: "folder-class",
-		code: "04",
-	},
-	{
-		href: "/experience",
-		label: "经历时间线",
-		desc: "聚合所有经历，按类型筛选",
-		icon: "folder-event",
-		code: "05",
-	},
-	{
-		href: "/about",
-		label: "关于",
-		desc: "学校 / 邮箱 / 掘金 / 技术栈",
-		icon: "folder-home",
-		code: "06",
-	},
-];
+function getModules(m: Messages) {
+	return [
+		{
+			href: "/blog",
+			label: m.home_module_blog_label(),
+			desc: m.home_module_blog_desc(),
+			icon: "folder-content",
+			code: "01",
+		},
+		{
+			href: "/projects",
+			label: m.home_module_projects_label(),
+			desc: m.home_module_projects_desc(),
+			icon: "folder-project",
+			code: "02",
+		},
+		{
+			href: "/work",
+			label: m.home_module_work_label(),
+			desc: m.home_module_work_desc(),
+			icon: "folder-client",
+			code: "03",
+		},
+		{
+			href: "/internship",
+			label: m.home_module_internship_label(),
+			desc: m.home_module_internship_desc(),
+			icon: "folder-class",
+			code: "04",
+		},
+		{
+			href: "/experience",
+			label: m.home_module_experience_label(),
+			desc: m.home_module_experience_desc(),
+			icon: "folder-event",
+			code: "05",
+		},
+		{
+			href: "/about",
+			label: m.home_module_about_label(),
+			desc: m.home_module_about_desc(),
+			icon: "folder-home",
+			code: "06",
+		},
+	];
+}
 
 export const Route = createFileRoute("/")({
 	head: () =>
 		pageHead({
-			title: "DAM — luhanxin 的个人开发枢纽",
-			description: SITE_DESCRIPTION,
+			title: m.site_title(),
+			description: m.site_description(),
 			path: "/",
 			jsonLd: [jsonLdWebsite(), jsonLdPerson()],
 		}),
@@ -85,7 +84,10 @@ export const Route = createFileRoute("/")({
 function Home() {
 	const posts = Route.useLoaderData();
 	const latest = posts[0];
-	const { hero } = SITE_COPY;
+	const locale = useLocale();
+	const m = useM();
+	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
+	const modules = getModules(m);
 
 	return (
 		<div className="page-wrap pt-14 pb-20 md:pt-20">
@@ -95,22 +97,22 @@ function Home() {
 				<Petals />
 				<div>
 					<div className="flex items-center gap-4">
-						<p className="island-kicker">{hero.kicker}</p>
+						<p className="island-kicker">{m.hero_kicker()}</p>
 						<span className="inline-flex items-center gap-2 font-mono text-[0.72rem] tracking-[0.18em] text-(--ember)">
 							<span className="status-dot" />
-							{hero.status}
+							{m.hero_status()}
 						</span>
 					</div>
 					<h1 className="display-title neon-text mt-5 text-4xl leading-tight font-bold tracking-tight md:text-6xl">
-						{hero.title}
+						{m.hero_title({ name: PROFILE.name })}
 					</h1>
 					<p className="mt-5 max-w-xl text-base leading-8 text-(--ink-soft) md:text-lg">
-						{hero.description}
+						{m.hero_description({ focus })}
 					</p>
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row">
 						<Button asChild size="lg">
 							<Link to="/blog">
-								{hero.primaryCta}
+								{m.hero_primary_cta()}
 								<ArrowRight aria-hidden="true" />
 							</Link>
 						</Button>
@@ -121,12 +123,12 @@ function Home() {
 							className="border-(--line-strong) bg-transparent text-(--ink) hover:bg-(--chip-bg) hover:text-(--blush)"
 						>
 							<a
-								href="https://github.com/juwenzhang"
+								href={PROFILE.github}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
 								<Github aria-hidden="true" />
-								{hero.secondaryCta}
+								{m.hero_secondary_cta()}
 							</a>
 						</Button>
 					</div>
@@ -138,7 +140,7 @@ function Home() {
 							<div className="relative overflow-hidden rounded-xl bg-(--void-deep)">
 								<img
 									src="/bg1.jpg"
-									alt="推开房门走向阳光花园的插画"
+									alt={m.hero_door_alt()}
 									width={825}
 									height={606}
 									fetchPriority="high"
@@ -161,9 +163,9 @@ function Home() {
 								/>
 								<div className="pointer-events-none absolute inset-0 ring-1 ring-(--sakura)/20 ring-inset" />
 								<figcaption className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 font-sans text-[0.62rem] tracking-[0.18em] text-(--blush)">
-									<span>{hero.figures.door.caption}</span>
+									<span>{m.hero_door_caption()}</span>
 									<span className="font-mono text-[0.58rem] text-(--ink-soft)">
-										{hero.figures.door.label}
+										{m.hero_door_label()}
 									</span>
 								</figcaption>
 							</div>
@@ -182,7 +184,7 @@ function Home() {
 								<div className="relative overflow-hidden rounded-lg bg-(--void-deep)">
 									<img
 										src="/bg2.jpg"
-										alt="阳光洒落的石阶上，少年望着捧花的少女"
+										alt={m.hero_steps_alt()}
 										width={1023}
 										height={1464}
 										loading="lazy"
@@ -198,9 +200,9 @@ function Home() {
 									/>
 									<div className="pointer-events-none absolute inset-0 ring-1 ring-(--sakura)/20 ring-inset" />
 									<figcaption className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1 font-sans text-[0.54rem] tracking-[0.14em] text-(--blush)">
-										<span>{hero.figures.steps.caption}</span>
+										<span>{m.hero_steps_caption()}</span>
 										<span className="font-mono text-[0.48rem] text-(--ink-soft)">
-											{hero.figures.steps.label}
+											{m.hero_steps_label()}
 										</span>
 									</figcaption>
 								</div>
@@ -214,7 +216,7 @@ function Home() {
 							<div className="avatar-ring h-11 w-11">
 								<img
 									src="/avatar.png"
-									alt="luhanxin 的头像"
+									alt={m.hero_avatar_alt({ name: PROFILE.name })}
 									width={400}
 									height={400}
 									decoding="async"
@@ -223,9 +225,9 @@ function Home() {
 							</div>
 						</div>
 						<p className="font-mono text-[0.68rem] tracking-[0.12em] text-(--ink-soft)">
-							{hero.avatar.handle}
+							{PROFILE.handle}
 							<span className="mx-1.5 text-(--sakura-deep)">/</span>
-							{hero.avatar.note}
+							{m.hero_avatar_note()}
 						</p>
 					</div>
 				</div>
@@ -241,7 +243,7 @@ function Home() {
 			<section className="rise-in mt-16" style={{ animationDelay: "200ms" }}>
 				<div className="flex items-end justify-between gap-4">
 					<h2 className="display-title text-2xl font-bold text-(--ink)">
-						入口
+						{m.home_modules_title()}
 					</h2>
 					<hr className="neon-line mb-3 hidden flex-1 md:block" />
 				</div>
@@ -292,14 +294,14 @@ function Home() {
 				<section className="rise-in mt-16" style={{ animationDelay: "280ms" }}>
 					<div className="flex items-end justify-between gap-4">
 						<h2 className="display-title text-2xl font-bold text-(--ink)">
-							最新日志
+							{m.home_latest_title()}
 						</h2>
 						<Link
 							to="/blog"
 							preload="intent"
 							className="inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura) no-underline"
 						>
-							全部日志
+							{m.home_latest_all()}
 							<MoveRight size={14} aria-hidden="true" />
 						</Link>
 					</div>

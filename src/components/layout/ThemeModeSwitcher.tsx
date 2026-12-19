@@ -1,16 +1,21 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
-const THEME_MODES = [
-	{ key: "dark", label: "暗色", icon: Moon },
-	{ key: "light", label: "光色", icon: Sun },
-	{ key: "system", label: "系统", icon: Monitor },
-] as const;
+function getThemeModes(m: Messages) {
+	return [
+		{ key: "dark", label: m.theme_dark(), icon: Moon },
+		{ key: "light", label: m.theme_light(), icon: Sun },
+		{ key: "system", label: m.theme_system(), icon: Monitor },
+	] as const;
+}
 
 /** 全局主题切换：固定悬浮在左下角，不占用 Header 空间 */
 export function ThemeModeSwitcher() {
+	const m = useM();
 	const [mode, setMode] = useState<string>("system");
+	const themeModes = getThemeModes(m);
 
 	useEffect(() => {
 		const saved = document.documentElement.getAttribute("data-theme");
@@ -30,8 +35,8 @@ export function ThemeModeSwitcher() {
 	return (
 		<div className="fixed bottom-16 left-20 z-50 print:hidden">
 			<fieldset className="island-shell m-0 flex items-center gap-1 rounded-full p-1">
-				<legend className="sr-only">主题模式</legend>
-				{THEME_MODES.map(({ key, label, icon: Icon }) => (
+				<legend className="sr-only">{m.theme_mode_label()}</legend>
+				{themeModes.map(({ key, label, icon: Icon }) => (
 					<button
 						key={key}
 						type="button"

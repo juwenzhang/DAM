@@ -3,25 +3,25 @@ import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { EXPERIENCE_ENTRIES } from "#/data/experience";
 import { ExperienceTimeline } from "#/features/experience/components";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/work")({
 	head: () =>
 		pageHead({
-			title: "工作经历 | DAM — luhanxin 的全职、兼职与合同经历",
-			description:
-				"luhanxin 的工作经历记录：全职、兼职与合同岗位，包含公司、角色、部门、技术栈与核心成果亮点。",
+			title: m.work_meta_title(),
+			description: m.work_meta_description(),
 			path: "/work",
 			jsonLd: [
 				jsonLdCollectionPage({
-					name: "工作经历",
-					description:
-						"luhanxin 的工作经历记录：全职、兼职与合同岗位，包含公司、角色、部门、技术栈与核心成果亮点。",
+					name: m.work_collection_name(),
+					description: m.work_meta_description(),
 					path: "/work",
 				}),
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "工作经历", path: "/work" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.work_collection_name(), path: "/work" },
 				]),
 			],
 		}),
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/work")({
 });
 
 function WorkPage() {
+	const m = useM();
 	const entries = EXPERIENCE_ENTRIES.filter(
 		(entry) =>
 			entry.type === "full-time" ||
@@ -41,17 +42,17 @@ function WorkPage() {
 		0,
 	);
 	const stats = [
-		["经历数", `${entries.length}`],
-		["公司数", `${companyCount}`],
-		["成果亮点", `${highlightCount}`],
+		[m.experience_stat_entries(), `${entries.length}`],
+		[m.experience_stat_companies(), `${companyCount}`],
+		[m.experience_stat_highlights(), `${highlightCount}`],
 	] as const;
 
 	return (
 		<div className="page-wrap pt-14 pb-24">
 			<PageHeader
-				kicker="Work Log"
-				title="工作经历"
-				sub="FULL-TIME · PART-TIME · CONTRACT"
+				kicker={m.work_kicker()}
+				title={m.work_title()}
+				sub={m.work_sub()}
 			/>
 			<StatStrip items={stats} delay={140} />
 			<main className="rise-in mt-10" style={{ animationDelay: "180ms" }}>

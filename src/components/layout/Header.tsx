@@ -1,24 +1,28 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Github, Menu, Twitter, X } from "lucide-react";
 import { useState } from "react";
+import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
 	ContactDialog,
 	type ContactKind,
 } from "#/components/layout/ContactDialog";
 import { Button } from "#/components/ui/button";
 import { PROFILE } from "#/data/profile";
+import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
-const navItems = [
-	{ href: "/", label: "首页" },
-	{ href: "/blog", label: "博客" },
-	{ href: "/projects", label: "作品集" },
-	{ href: "/work", label: "工作" },
-	{ href: "/internship", label: "实习" },
-	{ href: "/experience", label: "时间线" },
-	{ href: "/about", label: "关于" },
-	// 后续阶段再启用: { href: '/stats', label: '统计看板' },
-] as const;
+function getNavItems(m: Messages) {
+	return [
+		{ href: "/", label: m.nav_home() },
+		{ href: "/blog", label: m.nav_blog() },
+		{ href: "/projects", label: m.nav_projects() },
+		{ href: "/work", label: m.nav_work() },
+		{ href: "/internship", label: m.nav_internship() },
+		{ href: "/experience", label: m.nav_experience() },
+		{ href: "/about", label: m.nav_about() },
+		// 后续阶段再启用: { href: '/stats', label: m.nav_stats() },
+	] as const;
+}
 
 /** 用 CSS mask 渲染单色品牌图标，颜色跟随 currentColor */
 function MaskIcon({ src }: { src: string }) {
@@ -36,6 +40,7 @@ function MaskIcon({ src }: { src: string }) {
 
 /** 社交联系方式：X / GitHub / 掘金 / QQ / 微信 */
 function SocialLinks({ className }: { className?: string }) {
+	const m = useM();
 	const [contact, setContact] = useState<{
 		kind: ContactKind;
 		value: string;
@@ -68,8 +73,8 @@ function SocialLinks({ className }: { className?: string }) {
 					href={PROFILE.juejin}
 					target="_blank"
 					rel="noopener noreferrer"
-					aria-label="掘金"
-					title="稀土掘金"
+					aria-label={m.social_juejin_label()}
+					title={m.social_juejin_title()}
 					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
 					<MaskIcon src="/icons/juejin.svg" />
@@ -78,8 +83,8 @@ function SocialLinks({ className }: { className?: string }) {
 					<button
 						type="button"
 						onClick={() => setContact({ kind: "qq", value: PROFILE.qq })}
-						aria-label={`QQ：${PROFILE.qq}`}
-						title={`QQ：${PROFILE.qq}`}
+						aria-label={m.social_qq_label({ value: PROFILE.qq })}
+						title={m.social_qq_label({ value: PROFILE.qq })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
 						<MaskIcon src="/icons/qq.svg" />
@@ -91,8 +96,8 @@ function SocialLinks({ className }: { className?: string }) {
 						onClick={() =>
 							setContact({ kind: "wechat", value: PROFILE.wechat })
 						}
-						aria-label={`微信：${PROFILE.wechat}`}
-						title={`微信：${PROFILE.wechat}`}
+						aria-label={m.social_wechat_label({ value: PROFILE.wechat })}
+						title={m.social_wechat_label({ value: PROFILE.wechat })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
 						<MaskIcon src="/icons/wechat.svg" />
@@ -112,8 +117,10 @@ function SocialLinks({ className }: { className?: string }) {
 }
 
 export function Header() {
+	const m = useM();
 	const location = useLocation();
 	const [menuOpen, setMenuOpen] = useState(false);
+	const navItems = getNavItems(m);
 
 	const isActive = (href: string) =>
 		href === "/"
@@ -127,7 +134,7 @@ export function Header() {
 					to="/"
 					preload="intent"
 					className="flex items-center gap-3 no-underline"
-					aria-label="首页"
+					aria-label={m.header_home_label()}
 					onClick={() => setMenuOpen(false)}
 				>
 					<span className="avatar-ring h-9 w-9 shrink-0">
@@ -142,12 +149,15 @@ export function Header() {
 							DAM
 						</span>
 						<span className="font-mono text-[0.66rem] uppercase tracking-[0.24em] text-(--sakura-deep)">
-							Dev Hub
+							{m.header_brand_sub()}
 						</span>
 					</span>
 				</Link>
 
-				<nav className="hidden md:flex items-center gap-7" aria-label="主导航">
+				<nav
+					className="hidden md:flex items-center gap-5 lg:gap-7"
+					aria-label={m.header_main_nav()}
+				>
 					{navItems.map(({ href, label }) => (
 						<Link
 							key={href}
@@ -161,12 +171,13 @@ export function Header() {
 				</nav>
 
 				<div className="flex items-center gap-1.5">
+					<LocaleSwitcher className="hidden sm:inline-flex" />
 					<SocialLinks className="hidden sm:flex" />
 					<Button
 						variant="ghost"
 						size="icon"
 						className="md:hidden text-(--ink) hover:bg-(--chip-bg) hover:text-(--sakura)"
-						aria-label={menuOpen ? "关闭菜单" : "打开菜单"}
+						aria-label={menuOpen ? m.header_close_menu() : m.header_open_menu()}
 						aria-expanded={menuOpen}
 						onClick={() => setMenuOpen((open) => !open)}
 					>
@@ -178,7 +189,7 @@ export function Header() {
 			{menuOpen && (
 				<nav
 					className="md:hidden border-t border-(--line) py-3"
-					aria-label="移动端导航"
+					aria-label={m.header_mobile_nav()}
 				>
 					<ul className="page-wrap flex flex-col gap-1">
 						{navItems.map(({ href, label }) => (
@@ -194,8 +205,9 @@ export function Header() {
 							</li>
 						))}
 					</ul>
-					<div className="page-wrap mt-3 border-t border-(--line) pt-3 sm:hidden">
+					<div className="page-wrap mt-3 flex items-center justify-between gap-3 border-t border-(--line) pt-3 sm:hidden">
 						<SocialLinks />
+						<LocaleSwitcher />
 					</div>
 				</nav>
 			)}

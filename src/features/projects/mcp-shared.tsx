@@ -1,7 +1,9 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { useM } from "#/lib/locale";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
+	const m = useM();
 	const [copied, setCopied] = useState(false);
 
 	const copy = async () => {
@@ -18,7 +20,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 		<button
 			type="button"
 			onClick={copy}
-			aria-label={`复制${label}`}
+			aria-label={m.mcp_copy_aria({ label })}
 			className="inline-flex items-center gap-1.5 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-2.5 py-1.5 font-mono text-[0.66rem] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)"
 		>
 			{copied ? (
@@ -26,7 +28,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 			) : (
 				<Copy size={12} aria-hidden="true" />
 			)}
-			{copied ? "已复制" : "复制"}
+			{copied ? m.common_copied() : m.common_copy()}
 		</button>
 	);
 }

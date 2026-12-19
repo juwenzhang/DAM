@@ -1,5 +1,6 @@
 import type { EChartsOption } from "echarts";
 import { useEffect, useRef, useState } from "react";
+import { useM } from "#/lib/locale";
 import type { LanguageStat } from "./server";
 
 const MAX_BARS = 10;
@@ -72,6 +73,7 @@ function formatBytes(bytes: number): string {
 
 /** 全部仓库语言使用占比：ECharts 竖向柱状图（每根柱子不同颜色） */
 export function LanguageChart({ stats }: { stats: LanguageStat[] }) {
+	const m = useM();
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const [failed, setFailed] = useState(false);
 
@@ -99,7 +101,7 @@ export function LanguageChart({ stats }: { stats: LanguageStat[] }) {
 				const bars = [...top];
 				if (rest.length > 0) {
 					bars.push({
-						language: "其他",
+						language: m.projects_language_other(),
 						bytes: rest.reduce((sum, item) => sum + item.bytes, 0),
 						percentage: rest.reduce((sum, item) => sum + item.percentage, 0),
 					});
@@ -194,19 +196,21 @@ export function LanguageChart({ stats }: { stats: LanguageStat[] }) {
 			observer?.disconnect();
 			chart?.dispose();
 		};
-	}, [stats]);
+	}, [stats, m]);
 
 	if (stats.length === 0) {
 		return (
 			<p className="font-mono text-xs text-(--ink-soft)">
-				暂无语言数据（可能被 GitHub 限流，配置 GITHUB_TOKEN 后可拉取全部仓库）
+				{m.projects_language_empty()}
 			</p>
 		);
 	}
 
 	if (failed) {
 		return (
-			<p className="font-mono text-xs text-(--ink-soft)">语言图表加载失败</p>
+			<p className="font-mono text-xs text-(--ink-soft)">
+				{m.projects_language_failed()}
+			</p>
 		);
 	}
 

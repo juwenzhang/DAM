@@ -1,9 +1,11 @@
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
 /** 回到顶部：全局右下角悬浮，滚动离开顶部后出现 */
 export function BackToTop() {
+	const m = useM();
 	const [visible, setVisible] = useState(false);
 
 	useEffect(() => {
@@ -17,8 +19,8 @@ export function BackToTop() {
 		<button
 			type="button"
 			onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-			aria-label="回到顶部"
-			title="回到顶部"
+			aria-label={m.back_to_top()}
+			title={m.back_to_top()}
 			aria-hidden={!visible}
 			tabIndex={visible ? 0 : -1}
 			className={cn(

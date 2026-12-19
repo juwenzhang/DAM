@@ -1,5 +1,7 @@
 import type { AnyRouteMatch } from "@tanstack/react-router";
 import { PROFILE } from "#/data/profile";
+import { m } from "#/paraglide/messages";
+import { getLocale, localizeUrl } from "#/paraglide/runtime";
 
 /**
  * 全站 SEO / GEO 工具：
@@ -19,7 +21,6 @@ export const SITE_LOCALE = "zh_CN";
 export const SITE_DESCRIPTION =
 	"luhanxin（juwenzhang）的个人数字枢纽：技术博客、开源作品集、工作与实习经历，专注前端 / 全栈开发。";
 export const DEFAULT_OG_IMAGE = "/og.png";
-export const DEFAULT_OG_IMAGE_ALT = "DAM — luhanxin 的个人开发枢纽";
 
 export function absoluteUrl(path: string): string {
 	if (/^https?:\/\//i.test(path)) return path;
@@ -70,15 +71,17 @@ export function pageHead({
 	description,
 	path,
 	image = DEFAULT_OG_IMAGE,
-	imageAlt = DEFAULT_OG_IMAGE_ALT,
+	imageAlt = m.seo_og_image_alt(),
 	type = "website",
 	noIndex = false,
 	article,
 	jsonLd = [],
 	canonical = true,
 }: PageHeadOptions): RouteHead {
-	const url = absoluteUrl(path);
+	const locale = getLocale();
+	const url = localizeUrl(absoluteUrl(path), { locale }).href;
 	const imageUrl = absoluteUrl(image);
+	const ogLocale = locale === "en" ? "en_US" : SITE_LOCALE;
 
 	const meta: NonNullable<AnyRouteMatch["meta"]> = [
 		{ title },
@@ -93,7 +96,7 @@ export function pageHead({
 		// Open Graph：Facebook / LinkedIn / Discord / Slack / 微信等分享卡片
 		{ property: "og:type", content: type },
 		{ property: "og:site_name", content: SITE_NAME },
-		{ property: "og:locale", content: SITE_LOCALE },
+		{ property: "og:locale", content: ogLocale },
 		{ property: "og:title", content: title },
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
@@ -147,6 +150,9 @@ export function pageHead({
 /* ── 结构化数据（Schema.org JSON-LD） ── */
 
 export function jsonLdPerson(): JsonLd {
+	const locale = getLocale();
+	const school = locale === "en" ? PROFILE.schoolEn : PROFILE.school;
+	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
 	return {
 		"@context": "https://schema.org",
 		"@type": "Person",
@@ -155,12 +161,12 @@ export function jsonLdPerson(): JsonLd {
 		alternateName: PROFILE.handle,
 		url: absoluteUrl("/about"),
 		image: absoluteUrl("/avatar.png"),
-		jobTitle: "前端 / 全栈开发者",
-		description: `${PROFILE.school}学生，专注${PROFILE.focus}开发。`,
+		jobTitle: m.seo_person_job_title(),
+		description: m.seo_person_description({ school, focus }),
 		email: `mailto:${PROFILE.emails[0]}`,
 		alumniOf: {
 			"@type": "CollegeOrUniversity",
-			name: PROFILE.school,
+			name: school,
 		},
 		sameAs: [PROFILE.github, PROFILE.twitter, PROFILE.juejin],
 		knowsAbout: [...PROFILE.techStack],
@@ -175,8 +181,8 @@ export function jsonLdWebsite(): JsonLd {
 		name: SITE_NAME,
 		alternateName: "luhanxin Personal Dev Hub",
 		url: SITE_URL,
-		description: SITE_DESCRIPTION,
-		inLanguage: "zh-CN",
+		description: m.site_description(),
+		inLanguage: getLocale(),
 		author: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
@@ -202,7 +208,7 @@ export function jsonLdCollectionPage(opts: {
 		name: opts.name,
 		description: opts.description,
 		url: absoluteUrl(opts.path),
-		inLanguage: "zh-CN",
+		inLanguage: getLocale() === "en" ? "en" : "zh-CN",
 		isPartOf: {
 			"@type": "WebSite",
 			"@id": `${SITE_URL}/#website`,
@@ -222,9 +228,12 @@ export function jsonLdProfilePage(): JsonLd {
 		"@context": "https://schema.org",
 		"@type": "ProfilePage",
 		url: absoluteUrl("/about"),
-		name: `${PROFILE.name} 的个人简介`,
-		description: `${PROFILE.name}（${PROFILE.handle}）的个人介绍、联系方式与技术栈。`,
-		inLanguage: "zh-CN",
+		name: m.seo_profile_title({ name: PROFILE.name }),
+		description: m.seo_profile_description({
+			name: PROFILE.name,
+			handle: PROFILE.handle,
+		}),
+		inLanguage: getLocale() === "en" ? "en" : "zh-CN",
 		isPartOf: {
 			"@type": "WebSite",
 			"@id": `${SITE_URL}/#website`,
@@ -269,7 +278,7 @@ export function jsonLdBlogPosting(post: {
 		description: post.description,
 		datePublished: post.date,
 		dateModified: post.date,
-		inLanguage: "zh-CN",
+		inLanguage: getLocale() === "en" ? "en" : "zh-CN",
 		url: absoluteUrl(`/blog/${post.slug}`),
 		mainEntityOfPage: {
 			"@type": "WebPage",

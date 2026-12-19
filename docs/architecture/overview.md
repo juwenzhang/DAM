@@ -38,7 +38,9 @@
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）
 - `src/router.tsx`：路由实例与全局 loading / error / 404 / 预加载默认配置
 - `src/components/decor/`：本地装饰素材（见 `docs/guides/visual-assets.md`）
-- `src/paraglide/`：Paraglide 生成的 i18n 产物（当前按需保留结构）
+- `src/server.ts`：TanStack Start 自定义服务端入口，接入 Paraglide SSR middleware
+- `messages/`：多语言文案源文件（`zh-CN.json` / `en.json`）
+- `src/paraglide/`：Paraglide 生成的 i18n 产物（不要手改）
 
 ## 渲染与路由体验
 
@@ -58,3 +60,10 @@
 - 站点公开地址：`VITE_SITE_URL`（生产域名 `https://dam.luhanxin.com`，未配置时代码回退该地址）。
 
 详细约定与检查清单见 `docs/guides/seo-geo.md`；决策见 `docs/adr/ep-2-seo-geo-route-states.md`。
+
+## 国际化（i18n）
+
+- Paraglide：`baseLocale = zh-CN`（无前缀），`en` 使用 `/en/...` URL 前缀。
+- `src/server.ts` 通过 `paraglideMiddleware` 注入请求级 locale；`src/router.tsx` 使用 `deLocalizeUrl` / `localizeUrl` 做路由 rewrite，路由表保持无前缀路径。
+- 文案统一维护在 `messages/zh-CN.json` 与 `messages/en.json`，组件只通过 `m.*()` 读取；新增规范与迁移进度见 `docs/guides/i18n.md`。
+- `pageHead()` 会按当前 locale 输出 canonical / `og:url` / `og:locale`。

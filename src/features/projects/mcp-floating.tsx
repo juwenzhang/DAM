@@ -7,6 +7,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { DatabaseMcpPanel } from "./database-mcp-panel";
 import { GithubMcpPanel } from "./github-mcp-panel";
@@ -15,6 +16,7 @@ const FAB_POSITION_KEY = "dam-mcp-fab-pos";
 
 /** Projects 页悬浮 MCP 入口：可拖动悬浮机器人，点击弹出 Dialog（顶部 Tab 切换 MCP 类型组） */
 export function McpFloating() {
+	const m = useM();
 	const [open, setOpen] = useState(false);
 	const [tab, setTab] = useState<"github" | "database">("github");
 
@@ -133,8 +135,8 @@ export function McpFloating() {
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerEnd}
 				onPointerCancel={onPointerEnd}
-				aria-label="打开 MCP Playground（可拖动）"
-				title="MCP Playground — 可拖动，点击体验 GitHub MCP 工具"
+				aria-label={m.mcp_fab_aria()}
+				title={m.mcp_fab_title()}
 				style={{
 					...(position
 						? {
@@ -164,7 +166,7 @@ export function McpFloating() {
 				<DialogContent className="max-h-[85vh] w-[min(94vw,760px)] overflow-y-auto">
 					<div className="flex flex-wrap items-center gap-3 pr-8">
 						<DialogTitle className="display-title text-xl font-bold text-(--ink)">
-							MCP Playground
+							{m.mcp_dialog_title()}
 						</DialogTitle>
 						<Badge
 							variant="outline"
@@ -174,15 +176,13 @@ export function McpFloating() {
 						</Badge>
 					</div>
 					<DialogDescription className="mt-2 text-sm leading-7 text-(--ink-soft)">
-						选择下方 MCP 类型组：GitHub（本站托管的 HTTP MCP
-						端点，可实时试玩）或 Database（远程连接模式，支持 Redis / PostgreSQL
-						/ MySQL 的配置与工具清单）。
+						{m.mcp_dialog_desc()}
 					</DialogDescription>
 
 					{/* 顶部 Tab 栏：切换 MCP 类型组 */}
 					<div
 						role="tablist"
-						aria-label="MCP 类型组"
+						aria-label={m.mcp_tabs_aria()}
 						className="island-shell mt-4 inline-flex items-center gap-1 rounded-full p-1"
 					>
 						{(

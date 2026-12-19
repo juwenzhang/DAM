@@ -4,8 +4,14 @@ import {
 	BlogNotFound,
 } from "#/components/layout/RouteStates";
 import { PostDetail } from "#/features/blog/components";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "#/features/blog/index";
 import { getPostBySlug } from "#/features/blog/server";
 import { jsonLdBlogPosting, jsonLdBreadcrumb, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
 export const Route = createFileRoute("/blog/$slug")({
 	loader: async ({ params }) => {
@@ -16,34 +22,41 @@ export const Route = createFileRoute("/blog/$slug")({
 	head: ({ loaderData, params }) => {
 		if (!loaderData) {
 			return pageHead({
-				title: "日志不存在 | DAM",
-				description: "这篇日志可能已被移动或删除。",
+				title: m.blog_post_not_found_title(),
+				description: m.blog_post_not_found_description(),
 				path: `/blog/${params.slug}`,
 				noIndex: true,
 				canonical: false,
 			});
 		}
+		const locale = getLocale();
 		const post = loaderData;
+		const title = localizedPostTitle(post, locale);
+		const description =
+			localizedPostDescription(post, locale) ||
+			m.blog_post_fallback_description({ title });
 		return pageHead({
-			title: `${post.title} | DAM`,
-			description:
-				post.description ||
-				`luhanxin 的技术日志「${post.title}」，记录前端与全栈开发实践。`,
+			title: `${title} | DAM`,
+			description,
 			path: `/blog/${post.slug}`,
 			type: "article",
 			image: post.coverImage || undefined,
-			imageAlt: post.title,
+			imageAlt: title,
 			article: {
 				publishedTime: post.date,
 				modifiedTime: post.date,
-				section: "技术博客",
+				section: m.blog_post_section(),
 			},
 			jsonLd: [
-				jsonLdBlogPosting(post),
+				jsonLdBlogPosting({
+					...post,
+					title,
+					description,
+				}),
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "博客", path: "/blog" },
-					{ name: post.title, path: `/blog/${post.slug}` },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.nav_blog(), path: "/blog" },
+					{ name: title, path: `/blog/${post.slug}` },
 				]),
 			],
 		});

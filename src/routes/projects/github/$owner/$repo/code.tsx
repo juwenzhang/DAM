@@ -8,7 +8,9 @@ import {
 	type RepoFileView,
 	type RepoTreeItem,
 } from "#/features/projects/server";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/github/$owner/$repo/code")({
 	validateSearch: (search: Record<string, unknown>): { path?: string } => {
@@ -25,20 +27,23 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/code")({
 		}),
 	head: ({ params }) =>
 		pageHead({
-			title: `${params.repo} 代码浏览 | GitHub 作品集 | DAM`,
-			description: `在线浏览 ${params.owner}/${params.repo} 的目录结构、文件内容与最近提交记录。`,
+			title: m.code_meta_title({ repo: params.repo }),
+			description: m.code_meta_description({
+				owner: params.owner,
+				repo: params.repo,
+			}),
 			path: `/projects/github/${params.owner}/${params.repo}/code`,
 			jsonLd: [
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "作品集", path: "/projects" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.nav_projects(), path: "/projects" },
 					{ name: "GitHub", path: "/projects/github" },
 					{
 						name: params.repo,
 						path: `/projects/github/${params.owner}/${params.repo}`,
 					},
 					{
-						name: "代码浏览",
+						name: m.code_breadcrumb(),
 						path: `/projects/github/${params.owner}/${params.repo}/code`,
 					},
 				]),
@@ -61,10 +66,12 @@ function DirList({
 	items: RepoTreeItem[];
 	onOpen: (path: string) => void;
 }) {
+	const m = useM();
+
 	if (items.length === 0) {
 		return (
 			<p className="p-6 text-center font-mono text-xs text-(--ink-soft)">
-				空目录
+				{m.code_empty_dir()}
 			</p>
 		);
 	}
@@ -72,9 +79,9 @@ function DirList({
 	return (
 		<div>
 			<div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-4 border-b border-(--line) bg-(--chip-bg) px-4 py-2 font-mono text-[0.64rem] tracking-[0.12em] text-(--ink-soft) uppercase sm:grid">
-				<span>名称</span>
-				<span>最近提交</span>
-				<span>时间</span>
+				<span>{m.code_col_name()}</span>
+				<span>{m.code_col_last_commit()}</span>
+				<span>{m.code_col_time()}</span>
 			</div>
 			<ul>
 				{items.map((item) => (
@@ -116,6 +123,7 @@ function FileView({
 	owner: string;
 	repo: string;
 }) {
+	const m = useM();
 	const githubUrl = `https://github.com/${owner}/${repo}/blob/HEAD/${view.path}`;
 
 	return (
@@ -132,18 +140,18 @@ function FileView({
 					rel="noopener noreferrer"
 					className="inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
 				>
-					在 GitHub 查看
+					{m.code_view_github()}
 					<ExternalLink size={12} aria-hidden="true" />
 				</a>
 			</div>
 
 			{view.binary ? (
 				<p className="p-6 text-center font-mono text-xs text-(--ink-soft)">
-					二进制文件，不支持预览
+					{m.code_binary_unsupported()}
 				</p>
 			) : view.truncated ? (
 				<p className="p-6 text-center font-mono text-xs text-(--ink-soft)">
-					文件过大（超过 300KB），不支持预览
+					{m.code_too_large()}
 				</p>
 			) : view.html ? (
 				<div
@@ -153,7 +161,7 @@ function FileView({
 				/>
 			) : (
 				<p className="p-6 text-center font-mono text-xs text-(--ink-soft)">
-					无法预览该文件
+					{m.code_cannot_preview()}
 				</p>
 			)}
 		</div>
@@ -161,6 +169,7 @@ function FileView({
 }
 
 function CodePage() {
+	const m = useM();
 	const view = Route.useLoaderData();
 	const { owner, repo: repoName } = Route.useParams();
 	const navigate = useNavigate();
@@ -176,7 +185,7 @@ function CodePage() {
 	const segments = (view?.path ?? "").split("/").filter(Boolean);
 
 	return (
-		<section aria-label="代码浏览" className="mt-6">
+		<section aria-label={m.code_breadcrumb()} className="mt-6">
 			<div className="island-shell hud-corners overflow-hidden rounded-2xl">
 				<div className="flex items-center gap-1 overflow-x-auto border-b border-(--line) px-4 py-3 font-mono text-xs whitespace-nowrap">
 					<button
@@ -210,7 +219,7 @@ function CodePage() {
 
 				{!view ? (
 					<p className="p-10 text-center font-mono text-xs text-(--ink-soft)">
-						无法读取该目录或文件（可能不存在，或 GitHub API 暂时不可用）
+						{m.code_load_error()}
 					</p>
 				) : view.kind === "dir" ? (
 					<DirList items={view.items} onOpen={goTo} />

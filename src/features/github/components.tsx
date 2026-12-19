@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MaterialIcon } from "#/components/material-icon";
 import { PROFILE } from "#/data/profile";
+import { type Messages, useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import {
 	type GithubActivity,
@@ -12,35 +13,43 @@ import {
 
 const STALE_TIME = 1000 * 60 * 30;
 
-const PROFILE_STATS = [
-	{
-		label: "方向",
-		value: PROFILE.focus,
-		icon: "folder-target",
-		dynamic: false,
-	},
-	{
-		label: "学校",
-		value: PROFILE.school,
-		icon: "folder-class",
-		dynamic: false,
-	},
-	{
-		label: "公开仓库",
-		value: "130",
-		icon: "folder-github",
-		dynamic: true,
-	},
-	{
-		label: "关注者",
-		value: "45",
-		icon: "folder-views",
-		dynamic: true,
-	},
-] as const;
+function getProfileStats(locale: string, m: Messages) {
+	return [
+		{
+			key: "focus",
+			label: m.home_stat_focus(),
+			value: locale === "en" ? PROFILE.focusEn : PROFILE.focus,
+			icon: "folder-target",
+			dynamic: false,
+		},
+		{
+			key: "school",
+			label: m.home_stat_school(),
+			value: locale === "en" ? PROFILE.schoolEn : PROFILE.school,
+			icon: "folder-class",
+			dynamic: false,
+		},
+		{
+			key: "repos",
+			label: m.home_stat_repos(),
+			value: "130",
+			icon: "folder-github",
+			dynamic: true,
+		},
+		{
+			key: "followers",
+			label: m.home_stat_followers(),
+			value: "45",
+			icon: "folder-views",
+			dynamic: true,
+		},
+	] as const;
+}
 
 /** GitHub 实时统计条：拉取失败时回退静态值 */
 export function GithubStatsStrip() {
+	const locale = useLocale();
+	const m = useM();
 	const query = useQuery({
 		queryKey: ["github", "profile"],
 		queryFn: () => getGithubProfile(),
@@ -50,15 +59,16 @@ export function GithubStatsStrip() {
 
 	const profile = query.data;
 	const pending = query.isPending && !profile;
+	const stats = getProfileStats(locale, m);
 
-	const items = PROFILE_STATS.map((item) => ({
+	const items = stats.map((item) => ({
 		...item,
 		value:
-			item.label === "公开仓库"
+			item.key === "repos"
 				? profile
 					? `${profile.publicRepos}`
 					: item.value
-				: item.label === "关注者"
+				: item.key === "followers"
 					? profile
 						? `${profile.followers}`
 						: item.value
@@ -67,7 +77,7 @@ export function GithubStatsStrip() {
 
 	return (
 		<section
-			aria-label="个人信息与 GitHub 数据"
+			aria-label={m.home_stats_aria()}
 			className="rise-in island-shell hud-corners mt-14 rounded-2xl p-3 md:p-4"
 		>
 			<dl className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
@@ -120,6 +130,7 @@ const YEARS = [CURRENT_YEAR, CURRENT_YEAR - 1, CURRENT_YEAR - 2];
 
 /** GitHub 活动图：年份切换 + hover 显示贡献值 + 最近贡献仓库/组织 */
 export function ContributionsHeatmap() {
+	const m = useM();
 	const [year, setYear] = useState<string>(`${CURRENT_YEAR}`);
 
 	const contributions = useQuery({
@@ -149,9 +160,9 @@ export function ContributionsHeatmap() {
 						<MaterialIcon name="folder-github" size={24} />
 					</span>
 					<div>
-						<h2 className="island-kicker">Activity</h2>
+						<h2 className="island-kicker">{m.activity_kicker()}</h2>
 						<p className="display-title mt-1 text-lg font-bold text-(--ink)">
-							GitHub 活动
+							{m.activity_heading()}
 						</p>
 					</div>
 				</div>
@@ -179,24 +190,24 @@ export function ContributionsHeatmap() {
 				<div aria-busy="true" className="skeleton mt-5 h-40 rounded-xl" />
 			) : !contributions.data || contributions.data.length === 0 ? (
 				<p className="mt-5 font-mono text-xs text-(--ink-soft)">
-					{year} 年活动图暂时拉取不到 {"//"} 稍后再试
+					{m.activity_unavailable({ year })}
 				</p>
 			) : (
 				<>
 					<dl className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
 						{[
 							{
-								label: "总贡献",
+								label: m.activity_total(),
 								value: `${totalContributions}`,
 								icon: "folder-github",
 							},
 							{
-								label: "活跃天数",
+								label: m.activity_active_days(),
 								value: `${activeDays}`,
 								icon: "folder-event",
 							},
 							{
-								label: "单日最高",
+								label: m.activity_max_day(),
 								value: `${maxDayCount}`,
 								icon: "folder-target",
 							},
@@ -220,11 +231,11 @@ export function ContributionsHeatmap() {
 					<HeatmapGrid days={contributions.data} />
 					<div className="mt-3 flex flex-wrap items-center justify-between gap-3">
 						<span className="font-mono text-[0.68rem] text-(--ink-soft)">
-							悬停色块查看每日贡献
+							{m.activity_hover_hint()}
 						</span>
 						<span className="flex items-center gap-1.5">
 							<span className="font-mono text-[0.7rem] text-(--ink-soft)">
-								Less
+								{m.activity_less()}
 							</span>
 							{LEVEL_BG.map((bg) => (
 								<span
@@ -234,7 +245,7 @@ export function ContributionsHeatmap() {
 								/>
 							))}
 							<span className="font-mono text-[0.7rem] text-(--ink-soft)">
-								More
+								{m.activity_more()}
 							</span>
 						</span>
 					</div>
@@ -247,13 +258,14 @@ export function ContributionsHeatmap() {
 }
 
 function HeatmapGrid({ days }: { days: ContributionDay[] }) {
+	const m = useM();
 	const firstWeekday = new Date(`${days[0].date}T00:00:00Z`).getUTCDay();
 
 	return (
 		<div
 			className="mt-5 grid grid-flow-col grid-rows-7 gap-0.75 overflow-x-auto pb-6"
 			role="img"
-			aria-label="GitHub 活动图"
+			aria-label={m.activity_chart_label()}
 		>
 			{firstWeekday > 0 && (
 				<span
@@ -268,7 +280,10 @@ function HeatmapGrid({ days }: { days: ContributionDay[] }) {
 						style={{ background: LEVEL_BG[Math.min(day.level, 4)] }}
 					/>
 					<span className="pointer-events-none absolute top-full left-1/2 z-10 mt-1.5 hidden -translate-x-1/2 rounded-md border border-(--chip-line) bg-(--panel-strong) px-2 py-1 font-mono text-[0.66rem] whitespace-nowrap text-(--ink) group-hover:block">
-						{day.date} · {day.count} 次
+						{m.activity_day_tooltip({
+							date: day.date,
+							count: `${day.count}`,
+						})}
 					</span>
 				</span>
 			))}
@@ -281,17 +296,19 @@ function RecentActivity({
 }: {
 	query: { isPending: boolean; data?: GithubActivity | null };
 }) {
+	const m = useM();
+
 	return (
 		<div className="mt-5 border-t border-(--line) pt-4">
 			<div className="flex items-center gap-2">
 				<MaterialIcon name="folder-git" size={16} />
-				<h3 className="island-kicker">Recent</h3>
+				<h3 className="island-kicker">{m.activity_recent()}</h3>
 			</div>
 			{query.isPending ? (
 				<p className="mt-3 font-mono text-xs text-(--ink-soft)">···</p>
 			) : !query.data || query.data.repos.length === 0 ? (
 				<p className="mt-3 font-mono text-xs text-(--ink-soft)">
-					暂无公开活动数据
+					{m.activity_empty()}
 				</p>
 			) : (
 				<div className="mt-3 flex flex-wrap gap-2">

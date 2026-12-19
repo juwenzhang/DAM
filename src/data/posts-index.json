@@ -6,6 +6,7 @@
 		"date": "2026-12-18",
 		"tags": ["demo"],
 		"coverImage": "",
-		"filePath": "posts/hello-world.md"
+		"filePath": "posts/hello-world.md",
+		"descriptionEn": "First sample article"
 	}
 ]

@@ -7,7 +7,7 @@
 - 数据层：TanStack Query + Server Functions
 - UI：Tailwind CSS + Shadcn
 - 代码质量：Biome；编译器：React Compiler
-- i18n：Paraglide（当前可保留结构，按需启用）
+- i18n：Paraglide（已启用 `zh-CN` 默认 + `en`，文案统一放 `messages/*.json`）
 - 部署：Vercel
 
 ## 快速开始
@@ -28,6 +28,7 @@ pnpm dev
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
+- 国际化（i18n）指南：docs/guides/i18n.md
 - 自定义域名实操记录：docs/guides/custom-domain.md
 - 视觉素材与 OG 图：docs/guides/visual-assets.md
 - 架构决策记录：docs/adr/（`ep-1-use-file-router.md`、`ep-2-seo-geo-route-states.md`）

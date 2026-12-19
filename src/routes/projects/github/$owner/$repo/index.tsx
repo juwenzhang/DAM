@@ -19,7 +19,9 @@ import {
 	getProjectCommit,
 	getProjectCommits,
 } from "#/features/projects/server";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
+import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 	loader: async ({ params }) => {
@@ -35,14 +37,15 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 	},
 	head: ({ params }) => {
 		const title = params.repo;
+		const fullName = `${params.owner}/${params.repo}`;
 		return pageHead({
-			title: `${title} 概览 | GitHub 作品集 | DAM`,
-			description: `${title}（${params.owner}/${params.repo}）项目概览：提交活跃度曲线与提交记录。`,
+			title: m.repo_overview_meta_title({ repo: title }),
+			description: m.repo_overview_meta_description({ repo: title, fullName }),
 			path: `/projects/github/${params.owner}/${params.repo}`,
 			jsonLd: [
 				jsonLdBreadcrumb([
-					{ name: "首页", path: "/" },
-					{ name: "作品集", path: "/projects" },
+					{ name: m.nav_home(), path: "/" },
+					{ name: m.nav_projects(), path: "/projects" },
 					{ name: "GitHub", path: "/projects/github" },
 					{
 						name: title,
@@ -57,17 +60,18 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 });
 
 function RepoOverview() {
+	const m = useM();
 	const { commits, activity } = Route.useLoaderData();
 	const { owner, repo: repoName } = Route.useParams();
 
 	return (
 		<>
-			<section aria-label="仓库活跃度" className="mt-6">
+			<section aria-label={m.repo_activity_aria()} className="mt-6">
 				<h2 className="display-title text-2xl font-bold text-(--ink)">
-					活跃度
+					{m.repo_activity_title()}
 				</h2>
 				<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-					{"ACTIVITY // FULL HISTORY"}
+					{m.repo_activity_sub()}
 				</p>
 				<div className="island-shell hud-corners mt-4 rounded-2xl p-4 md:p-5">
 					<ActivityChart points={activity} />
@@ -76,12 +80,12 @@ function RepoOverview() {
 
 			<Ornament />
 
-			<section aria-label="提交记录">
+			<section aria-label={m.repo_commits_aria()}>
 				<h2 className="display-title text-2xl font-bold text-(--ink)">
-					提交记录
+					{m.repo_commits_title()}
 				</h2>
 				<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
-					{"COMMIT HISTORY // 点击展开变更详情"}
+					{m.repo_commits_sub()}
 				</p>
 				<RepoCommits
 					key={`${owner}/${repoName}`}
@@ -95,6 +99,7 @@ function RepoOverview() {
 }
 
 function CommitDetailView({ detail }: { detail: CommitDetail }) {
+	const m = useM();
 	return (
 		<div className="space-y-4">
 			{detail.body.includes("\n") && (
@@ -113,7 +118,7 @@ function CommitDetailView({ detail }: { detail: CommitDetail }) {
 					{detail.stats.deletions}
 				</span>
 				<span className="text-(--ink-soft)">
-					{detail.files.length} 个文件变更
+					{m.repo_commit_files_changed({ count: `${detail.files.length}` })}
 				</span>
 			</div>
 
@@ -157,7 +162,7 @@ function CommitDetailView({ detail }: { detail: CommitDetail }) {
 							</pre>
 						) : (
 							<p className="p-3 font-mono text-[0.68rem] text-(--ink-soft)">
-								二进制文件或 diff 为空，不展示补丁内容
+								{m.repo_commit_no_patch()}
 							</p>
 						)}
 					</div>
@@ -176,6 +181,7 @@ function RepoCommits({
 	repo: string;
 	initialCommits: CommitItem[];
 }) {
+	const m = useM();
 	const [commits, setCommits] = useState<CommitItem[]>(initialCommits);
 	const [page, setPage] = useState(1);
 	const [loadingMore, setLoadingMore] = useState(false);
@@ -221,10 +227,10 @@ function RepoCommits({
 		return (
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-10 text-center">
 				<p className="display-title text-lg font-bold text-(--ink)">
-					暂无提交记录
+					{m.repo_commits_empty_title()}
 				</p>
 				<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
-					可能是私有仓库或 GitHub API 暂时不可用。
+					{m.repo_commits_empty_body()}
 				</p>
 			</div>
 		);
@@ -280,8 +286,10 @@ function RepoCommits({
 									href={commit.url}
 									target="_blank"
 									rel="noopener noreferrer"
-									aria-label={`在 GitHub 查看提交 ${commit.shortSha}`}
-									title="在 GitHub 查看该 commit"
+									aria-label={m.repo_commit_view_github_aria({
+										sha: commit.shortSha,
+									})}
+									title={m.repo_commit_view_github_title()}
 									className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
 								>
 									<ExternalLink size={14} aria-hidden="true" />
@@ -292,13 +300,13 @@ function RepoCommits({
 								<div className="border-t border-(--line) p-4">
 									{loading ? (
 										<p className="font-mono text-xs text-(--ink-soft)">
-											读取变更详情…
+											{m.repo_commit_loading()}
 										</p>
 									) : detail ? (
 										<CommitDetailView detail={detail} />
 									) : (
 										<p className="font-mono text-xs text-(--ink-soft)">
-											无法获取该提交的变更详情（可能被 GitHub 限流或已删除）
+											{m.repo_commit_error()}
 										</p>
 									)}
 								</div>
@@ -316,7 +324,9 @@ function RepoCommits({
 						disabled={loadingMore}
 						className="inline-flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--chip-bg) px-5 py-2 font-mono text-xs text-(--sakura) transition-colors hover:border-(--sakura) disabled:opacity-50"
 					>
-						{loadingMore ? "加载中…" : "加载更多提交"}
+						{loadingMore
+							? m.repo_commits_loading_more()
+							: m.repo_commits_load_more()}
 					</button>
 				</div>
 			)}

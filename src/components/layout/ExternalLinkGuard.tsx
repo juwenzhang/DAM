@@ -6,6 +6,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { useM } from "#/lib/locale";
 
 interface PendingLink {
 	url: string;
@@ -18,6 +19,7 @@ interface PendingLink {
  * 用户确认后才真正跳转。站内路由与 tencent:// / weixin:// 等自定义协议不受影响。
  */
 export function ExternalLinkGuard() {
+	const m = useM();
 	const [pending, setPending] = useState<PendingLink | null>(null);
 
 	useEffect(() => {
@@ -79,15 +81,13 @@ export function ExternalLinkGuard() {
 						<ExternalLink size={20} aria-hidden="true" />
 					</span>
 					<div>
-						<DialogTitle>即将离开本站</DialogTitle>
-						<DialogDescription>
-							你正在前往外部网站，请确认目标地址是否可信。
-						</DialogDescription>
+						<DialogTitle>{m.external_guard_title()}</DialogTitle>
+						<DialogDescription>{m.external_guard_desc()}</DialogDescription>
 					</div>
 				</div>
 
 				<div className="mt-5 rounded-xl border border-(--chip-line) bg-(--chip-bg) px-4 py-3">
-					<p className="island-kicker">外部链接</p>
+					<p className="island-kicker">{m.external_guard_kicker()}</p>
 					<p className="mt-1 font-mono text-sm text-(--sakura) break-all">
 						{pending?.host}
 					</p>
@@ -103,14 +103,14 @@ export function ExternalLinkGuard() {
 						className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-(--sakura) px-4 py-2.5 text-sm font-semibold text-(--primary-foreground) transition-opacity hover:opacity-90"
 					>
 						<ExternalLink size={15} aria-hidden="true" />
-						继续前往
+						{m.external_guard_continue()}
 					</button>
 					<button
 						type="button"
 						onClick={() => setPending(null)}
 						className="rounded-lg border border-(--line) px-4 py-2.5 text-sm text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--ink)"
 					>
-						取消
+						{m.common_cancel()}
 					</button>
 				</div>
 			</DialogContent>
