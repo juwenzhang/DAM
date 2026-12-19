@@ -30,6 +30,7 @@
 - 文件：`public/og.png`
 - 规格：1200 × 630（Open Graph / Twitter `summary_large_image` 推荐尺寸）
 - 用途：全站默认 `og:image` / `twitter:image`，由 `src/lib/seo.ts` 拼成绝对 URL；文章 frontmatter 的 `coverImage` 非空时会覆盖它
-- 内容：深棕暖色渐变背景 + 圆形头像 + `DAM` 标题 + `luhanxin 的个人开发枢纽` + 站点栏目说明
-- 更新时机：更换头像、站点名称、主视觉配色或文案定位时重新生成；生成后按 `docs/guides/seo-geo.md` 第 6 节验证 `og:image` 输出
-- 头像资源：`public/avatar.png`（400×400，同时用作 favicon / apple-touch-icon / 首屏 preload 图片）
+- 内容：深棕暖色渐变背景 + `DAM` 标题 + `luhanxin 的个人开发枢纽` + 站点栏目说明 + `bg1.jpg` / `bg2.jpg` 手帐拼贴主视觉 + 圆形头像徽章 + `dam.luhanxin.com`
+- 生成脚本：`scripts/generate-og.mjs`（sharp 渲染 SVG，使用 `pnpm generate-og` 重新生成）
+- 更新时机：更换头像、站点名称、主视觉配色、`bg1` / `bg2` 或文案定位时重新生成；生成后按 `docs/guides/seo-geo.md` 第 6 节验证 `og:image` 输出
+- 头像资源：`public/avatar.png`（400×400，同时用作 favicon / apple-touch-icon / 首屏 preload 图片；文件扩展名为 `.png`，实际编码为 JPEG，脚本按 `image/jpeg` 嵌入 SVG）

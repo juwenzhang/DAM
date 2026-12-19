@@ -23,13 +23,20 @@ import { Route as WorkRouteImport } from './routes/work'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
+import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
 import { Route as ProjectsOwnerRepoRouteRouteImport } from './routes/projects/$owner/$repo/route'
+import { Route as ProjectsGithubIndexRouteImport } from './routes/projects/github/index'
 import { Route as ProjectsOwnerRepoIndexRouteImport } from './routes/projects/$owner/$repo/index'
 import { Route as ProjectsOwnerRepoCodeRouteImport } from './routes/projects/$owner/$repo/code'
 import { Route as ProjectsOwnerRepoReadmeRouteImport } from './routes/projects/$owner/$repo/readme'
 import { Route as ProjectsOwnerRepoReadmeZhRouteImport } from './routes/projects/$owner/$repo/readme-zh'
+import { Route as ProjectsGithubOwnerRepoRouteRouteImport } from './routes/projects/github/$owner/$repo/route'
+import { Route as ProjectsGithubOwnerRepoIndexRouteImport } from './routes/projects/github/$owner/$repo/index'
+import { Route as ProjectsGithubOwnerRepoCodeRouteImport } from './routes/projects/github/$owner/$repo/code'
+import { Route as ProjectsGithubOwnerRepoReadmeRouteImport } from './routes/projects/github/$owner/$repo/readme'
+import { Route as ProjectsGithubOwnerRepoReadmeZhRouteImport } from './routes/projects/github/$owner/$repo/readme-zh'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -101,6 +108,11 @@ const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProjectsRouteRoute,
 } as any)
+const ProjectsMaterialIconsRoute = ProjectsMaterialIconsRouteImport.update({
+  id: '/material-icons',
+  path: '/material-icons',
+  getParentRoute: () => ProjectsRouteRoute,
+} as any)
 const ApimcpDatabaseRoute = ApimcpDatabaseRouteImport.update({
   id: '/api/(mcp)/database',
   path: '/api/database',
@@ -114,6 +126,11 @@ const ApimcpGithubRoute = ApimcpGithubRouteImport.update({
 const ProjectsOwnerRepoRouteRoute = ProjectsOwnerRepoRouteRouteImport.update({
   id: '/$owner/$repo',
   path: '/$owner/$repo',
+  getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const ProjectsGithubIndexRoute = ProjectsGithubIndexRouteImport.update({
+  id: '/github/',
+  path: '/github/',
   getParentRoute: () => ProjectsRouteRoute,
 } as any)
 const ProjectsOwnerRepoIndexRoute = ProjectsOwnerRepoIndexRouteImport.update({
@@ -137,6 +154,36 @@ const ProjectsOwnerRepoReadmeZhRoute =
     path: '/readme-zh',
     getParentRoute: () => ProjectsOwnerRepoRouteRoute,
   } as any)
+const ProjectsGithubOwnerRepoRouteRoute =
+  ProjectsGithubOwnerRepoRouteRouteImport.update({
+    id: '/github/$owner/$repo',
+    path: '/github/$owner/$repo',
+    getParentRoute: () => ProjectsRouteRoute,
+  } as any)
+const ProjectsGithubOwnerRepoIndexRoute =
+  ProjectsGithubOwnerRepoIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProjectsGithubOwnerRepoRouteRoute,
+  } as any)
+const ProjectsGithubOwnerRepoCodeRoute =
+  ProjectsGithubOwnerRepoCodeRouteImport.update({
+    id: '/code',
+    path: '/code',
+    getParentRoute: () => ProjectsGithubOwnerRepoRouteRoute,
+  } as any)
+const ProjectsGithubOwnerRepoReadmeRoute =
+  ProjectsGithubOwnerRepoReadmeRouteImport.update({
+    id: '/readme',
+    path: '/readme',
+    getParentRoute: () => ProjectsGithubOwnerRepoRouteRoute,
+  } as any)
+const ProjectsGithubOwnerRepoReadmeZhRoute =
+  ProjectsGithubOwnerRepoReadmeZhRouteImport.update({
+    id: '/readme-zh',
+    path: '/readme-zh',
+    getParentRoute: () => ProjectsGithubOwnerRepoRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -151,15 +198,22 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
+  '/projects/github/': typeof ProjectsGithubIndexRoute
+  '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
   '/projects/$owner/$repo/': typeof ProjectsOwnerRepoIndexRoute
+  '/projects/github/$owner/$repo/code': typeof ProjectsGithubOwnerRepoCodeRoute
+  '/projects/github/$owner/$repo/readme': typeof ProjectsGithubOwnerRepoReadmeRoute
+  '/projects/github/$owner/$repo/readme-zh': typeof ProjectsGithubOwnerRepoReadmeZhRoute
+  '/projects/github/$owner/$repo/': typeof ProjectsGithubOwnerRepoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -172,14 +226,20 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
+  '/projects/github': typeof ProjectsGithubIndexRoute
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoIndexRoute
+  '/projects/github/$owner/$repo/code': typeof ProjectsGithubOwnerRepoCodeRoute
+  '/projects/github/$owner/$repo/readme': typeof ProjectsGithubOwnerRepoReadmeRoute
+  '/projects/github/$owner/$repo/readme-zh': typeof ProjectsGithubOwnerRepoReadmeZhRoute
+  '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -195,15 +255,22 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
   '/api/(mcp)/database': typeof ApimcpDatabaseRoute
   '/api/(mcp)/github': typeof ApimcpGithubRoute
+  '/projects/github/': typeof ProjectsGithubIndexRoute
+  '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
   '/projects/$owner/$repo/': typeof ProjectsOwnerRepoIndexRoute
+  '/projects/github/$owner/$repo/code': typeof ProjectsGithubOwnerRepoCodeRoute
+  '/projects/github/$owner/$repo/readme': typeof ProjectsGithubOwnerRepoReadmeRoute
+  '/projects/github/$owner/$repo/readme-zh': typeof ProjectsGithubOwnerRepoReadmeZhRoute
+  '/projects/github/$owner/$repo/': typeof ProjectsGithubOwnerRepoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -220,15 +287,22 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/projects/material-icons'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
     | '/api/database'
     | '/api/github'
+    | '/projects/github/'
+    | '/projects/github/$owner/$repo'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
     | '/projects/$owner/$repo/'
+    | '/projects/github/$owner/$repo/code'
+    | '/projects/github/$owner/$repo/readme'
+    | '/projects/github/$owner/$repo/readme-zh'
+    | '/projects/github/$owner/$repo/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -241,14 +315,20 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/projects/material-icons'
     | '/blog'
     | '/projects'
     | '/api/database'
     | '/api/github'
+    | '/projects/github'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
     | '/projects/$owner/$repo'
+    | '/projects/github/$owner/$repo/code'
+    | '/projects/github/$owner/$repo/readme'
+    | '/projects/github/$owner/$repo/readme-zh'
+    | '/projects/github/$owner/$repo'
   id:
     | '__root__'
     | '/'
@@ -263,15 +343,22 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/projects/material-icons'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
     | '/api/(mcp)/database'
     | '/api/(mcp)/github'
+    | '/projects/github/'
+    | '/projects/github/$owner/$repo'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
     | '/projects/$owner/$repo/'
+    | '/projects/github/$owner/$repo/code'
+    | '/projects/github/$owner/$repo/readme'
+    | '/projects/github/$owner/$repo/readme-zh'
+    | '/projects/github/$owner/$repo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -390,6 +477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIndexRouteImport
       parentRoute: typeof ProjectsRouteRoute
     }
+    '/projects/material-icons': {
+      id: '/projects/material-icons'
+      path: '/material-icons'
+      fullPath: '/projects/material-icons'
+      preLoaderRoute: typeof ProjectsMaterialIconsRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
     '/api/(mcp)/database': {
       id: '/api/(mcp)/database'
       path: '/api/database'
@@ -409,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/$owner/$repo'
       fullPath: '/projects/$owner/$repo'
       preLoaderRoute: typeof ProjectsOwnerRepoRouteRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
+    '/projects/github/': {
+      id: '/projects/github/'
+      path: '/github'
+      fullPath: '/projects/github/'
+      preLoaderRoute: typeof ProjectsGithubIndexRouteImport
       parentRoute: typeof ProjectsRouteRoute
     }
     '/projects/$owner/$repo/': {
@@ -438,6 +539,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/$owner/$repo/readme-zh'
       preLoaderRoute: typeof ProjectsOwnerRepoReadmeZhRouteImport
       parentRoute: typeof ProjectsOwnerRepoRouteRoute
+    }
+    '/projects/github/$owner/$repo': {
+      id: '/projects/github/$owner/$repo'
+      path: '/github/$owner/$repo'
+      fullPath: '/projects/github/$owner/$repo'
+      preLoaderRoute: typeof ProjectsGithubOwnerRepoRouteRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
+    '/projects/github/$owner/$repo/': {
+      id: '/projects/github/$owner/$repo/'
+      path: '/'
+      fullPath: '/projects/github/$owner/$repo/'
+      preLoaderRoute: typeof ProjectsGithubOwnerRepoIndexRouteImport
+      parentRoute: typeof ProjectsGithubOwnerRepoRouteRoute
+    }
+    '/projects/github/$owner/$repo/code': {
+      id: '/projects/github/$owner/$repo/code'
+      path: '/code'
+      fullPath: '/projects/github/$owner/$repo/code'
+      preLoaderRoute: typeof ProjectsGithubOwnerRepoCodeRouteImport
+      parentRoute: typeof ProjectsGithubOwnerRepoRouteRoute
+    }
+    '/projects/github/$owner/$repo/readme': {
+      id: '/projects/github/$owner/$repo/readme'
+      path: '/readme'
+      fullPath: '/projects/github/$owner/$repo/readme'
+      preLoaderRoute: typeof ProjectsGithubOwnerRepoReadmeRouteImport
+      parentRoute: typeof ProjectsGithubOwnerRepoRouteRoute
+    }
+    '/projects/github/$owner/$repo/readme-zh': {
+      id: '/projects/github/$owner/$repo/readme-zh'
+      path: '/readme-zh'
+      fullPath: '/projects/github/$owner/$repo/readme-zh'
+      preLoaderRoute: typeof ProjectsGithubOwnerRepoReadmeZhRouteImport
+      parentRoute: typeof ProjectsGithubOwnerRepoRouteRoute
     }
   }
 }
@@ -476,14 +612,41 @@ const ProjectsOwnerRepoRouteRouteWithChildren =
     ProjectsOwnerRepoRouteRouteChildren,
   )
 
+interface ProjectsGithubOwnerRepoRouteRouteChildren {
+  ProjectsGithubOwnerRepoCodeRoute: typeof ProjectsGithubOwnerRepoCodeRoute
+  ProjectsGithubOwnerRepoReadmeRoute: typeof ProjectsGithubOwnerRepoReadmeRoute
+  ProjectsGithubOwnerRepoReadmeZhRoute: typeof ProjectsGithubOwnerRepoReadmeZhRoute
+  ProjectsGithubOwnerRepoIndexRoute: typeof ProjectsGithubOwnerRepoIndexRoute
+}
+
+const ProjectsGithubOwnerRepoRouteRouteChildren: ProjectsGithubOwnerRepoRouteRouteChildren =
+  {
+    ProjectsGithubOwnerRepoCodeRoute: ProjectsGithubOwnerRepoCodeRoute,
+    ProjectsGithubOwnerRepoReadmeRoute: ProjectsGithubOwnerRepoReadmeRoute,
+    ProjectsGithubOwnerRepoReadmeZhRoute: ProjectsGithubOwnerRepoReadmeZhRoute,
+    ProjectsGithubOwnerRepoIndexRoute: ProjectsGithubOwnerRepoIndexRoute,
+  }
+
+const ProjectsGithubOwnerRepoRouteRouteWithChildren =
+  ProjectsGithubOwnerRepoRouteRoute._addFileChildren(
+    ProjectsGithubOwnerRepoRouteRouteChildren,
+  )
+
 interface ProjectsRouteRouteChildren {
+  ProjectsMaterialIconsRoute: typeof ProjectsMaterialIconsRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ProjectsOwnerRepoRouteRoute: typeof ProjectsOwnerRepoRouteRouteWithChildren
+  ProjectsGithubIndexRoute: typeof ProjectsGithubIndexRoute
+  ProjectsGithubOwnerRepoRouteRoute: typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
 }
 
 const ProjectsRouteRouteChildren: ProjectsRouteRouteChildren = {
+  ProjectsMaterialIconsRoute: ProjectsMaterialIconsRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ProjectsOwnerRepoRouteRoute: ProjectsOwnerRepoRouteRouteWithChildren,
+  ProjectsGithubIndexRoute: ProjectsGithubIndexRoute,
+  ProjectsGithubOwnerRepoRouteRoute:
+    ProjectsGithubOwnerRepoRouteRouteWithChildren,
 }
 
 const ProjectsRouteRouteWithChildren = ProjectsRouteRoute._addFileChildren(

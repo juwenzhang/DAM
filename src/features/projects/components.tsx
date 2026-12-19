@@ -88,7 +88,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 				</div>
 
 				<Link
-					to="/projects/$owner/$repo"
+					to="/projects/github/$owner/$repo"
 					params={{ owner: project.owner, repo: project.repo }}
 					preload="intent"
 					className="mt-4 no-underline"
@@ -125,7 +125,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 						{project.forks}
 					</span>
 					<Link
-						to="/projects/$owner/$repo"
+						to="/projects/github/$owner/$repo"
 						params={{ owner: project.owner, repo: project.repo }}
 						preload="intent"
 						className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura) no-underline transition-colors hover:text-(--blush)"

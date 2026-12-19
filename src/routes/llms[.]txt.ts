@@ -31,14 +31,15 @@ function buildLlmsTxt(): string {
 		"## 站点简介",
 		`- 站点名称：DAM（Personal Dev Hub）`,
 		`- 作者：${PROFILE.name}（${PROFILE.handle}）`,
-		`- 身份：${PROFILE.school}学生，坐标${PROFILE.location}，前端 / 全栈开发者`,
+		`- 身份：${PROFILE.school}学生，${PROFILE.focus}开发者`,
 		`- 内容语言：简体中文（zh-CN）`,
 		`- 主题：前端工程、React / TanStack、Rust、全栈开发、个人项目与工作实习经历`,
 		"",
 		"## 核心页面",
 		`- [首页](${SITE_URL}/): 个人介绍、技术栈、GitHub 实时统计与最新日志`,
 		`- [博客](${SITE_URL}/blog): 技术笔记与实验日志列表`,
-		`- [作品集](${SITE_URL}/projects): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
+		`- [作品集](${SITE_URL}/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
+		`- [Material Icons](${SITE_URL}/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
 		`- [工作经历](${SITE_URL}/work): 全职 / 兼职 / 合同经历记录`,
 		`- [实习经历](${SITE_URL}/internship): 实习经历记录`,
 		`- [经历时间线](${SITE_URL}/experience): 聚合全部经历，支持按类型筛选`,
@@ -65,7 +66,7 @@ function buildLlmsTxt(): string {
 			? `：${seed.description}`
 			: `：技术栈 ${seed.techStack.join(" / ")}`;
 		lines.push(
-			`- [${title}](${SITE_URL}/projects/${seed.owner}/${seed.repo})${desc}`,
+			`- [${title}](${SITE_URL}/projects/github/${seed.owner}/${seed.repo})${desc}`,
 		);
 	}
 	lines.push("");
@@ -75,7 +76,7 @@ function buildLlmsTxt(): string {
 		`- 姓名：${PROFILE.name}`,
 		`- 常用 ID：${PROFILE.handle}`,
 		`- 学校：${PROFILE.school}`,
-		`- 坐标：${PROFILE.location}`,
+		`- 方向：${PROFILE.focus}`,
 		`- GitHub：${PROFILE.github}`,
 		`- X (Twitter)：${PROFILE.twitter}`,
 		`- 掘金：${PROFILE.juejin}`,

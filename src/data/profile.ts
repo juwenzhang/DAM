@@ -6,7 +6,8 @@ export const PROFILE = {
 	handle: "juwenzhang",
 	school: "重庆邮电大学",
 	birthday: "2006-05-13",
-	location: "北京",
+	/** 个人方向：不写固定坐标，程序员的坐标会变，方向更值得被看见 */
+	focus: "前端基建 / 全栈 / AI",
 	github: "https://github.com/juwenzhang",
 	twitter: "https://x.com/luhanxin5",
 	qq: "3137536916",

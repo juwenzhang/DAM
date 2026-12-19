@@ -32,7 +32,12 @@ function buildSitemap(): string {
 	const entries: SitemapEntry[] = [
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
 		{ path: "/blog", changefreq: "weekly", priority: "0.9" },
-		{ path: "/projects", changefreq: "weekly", priority: "0.9" },
+		{ path: "/projects/github", changefreq: "weekly", priority: "0.9" },
+		{
+			path: "/projects/material-icons",
+			changefreq: "monthly",
+			priority: "0.7",
+		},
 		{ path: "/work", changefreq: "monthly", priority: "0.7" },
 		{ path: "/internship", changefreq: "monthly", priority: "0.7" },
 		{ path: "/experience", changefreq: "monthly", priority: "0.7" },
@@ -44,7 +49,7 @@ function buildSitemap(): string {
 			priority: "0.8",
 		})),
 		...PROJECT_SEEDS.filter((seed) => seed.featured !== false).map((seed) => ({
-			path: `/projects/${seed.owner}/${seed.repo}`,
+			path: `/projects/github/${seed.owner}/${seed.repo}`,
 			changefreq: "weekly",
 			priority: "0.7",
 		})),

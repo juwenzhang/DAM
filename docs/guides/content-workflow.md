@@ -33,7 +33,7 @@
 
 ## 页面级内容更新
 - 个人信息 / 联系方式 / 技术栈：修改 `src/data/profile.ts`（同步影响关于页、首页、Person JSON-LD、FAQ、llms.txt）。
-- 作品集清单：修改 `src/data/projects.ts`（新仓库自动进入 `/projects`、`/sitemap.xml`、`/llms.txt`）；GitHub 动态元数据由 Server Functions 拉取。
+- 作品集清单：修改 `src/data/projects.ts`（新仓库自动进入 `/projects/github`、`/sitemap.xml`、`/llms.txt`）；GitHub 动态元数据由 Server Functions 拉取。
 - 工作 / 实习经历：修改 `src/data/experience.ts`（影响 `/work`、`/internship`、`/experience`）。
 - 关于页 FAQ：修改 `src/routes/about.tsx` 中的 `ABOUT_FAQ`，可见答案与 `FAQPage` JSON-LD 自动保持一致。
 

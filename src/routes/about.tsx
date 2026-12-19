@@ -17,8 +17,7 @@ import {
 const ABOUT_FAQ = [
 	{
 		question: "luhanxin 是谁？",
-		answer:
-			"luhanxin（juwenzhang）是重庆邮电大学学生，坐标北京，专注前端与全栈开发，维护个人数字枢纽 DAM，记录博客、作品集与工作实习经历。",
+		answer: `luhanxin（juwenzhang）是${PROFILE.school}学生，专注${PROFILE.focus}开发，维护个人数字枢纽 DAM，记录博客、作品集与工作实习经历。`,
 	},
 	{
 		question: "luhanxin 常用哪些技术栈？",
@@ -35,7 +34,7 @@ export const Route = createFileRoute("/about")({
 		pageHead({
 			title: "关于 luhanxin | DAM — 重庆邮电大学 · 前端 / 全栈开发者",
 			description:
-				"了解 luhanxin（juwenzhang）：重庆邮电大学学生，坐标北京，前端 / 全栈开发者。查看联系方式、技术栈与常见问题。",
+				"了解 luhanxin（juwenzhang）：重庆邮电大学学生，前端 / 全栈开发者。查看联系方式、技术栈与常见问题。",
 			path: "/about",
 			type: "profile",
 			jsonLd: [
@@ -58,7 +57,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
 	const stats = [
-		["坐标", PROFILE.location],
+		["方向", PROFILE.focus],
 		["学校", PROFILE.school],
 		["生日", PROFILE.birthday],
 		["邮箱", `${PROFILE.emails.length} 个`],
@@ -69,12 +68,11 @@ function AboutPage() {
 			<PageHeader
 				kicker="About"
 				title={PROFILE.name}
-				sub="CQUPT // BEIJING // BUILT ON EARTH"
+				sub="CQUPT // CODE & LIFE // STILL GROWING"
 			/>
 			<p className="rise-in mt-6 max-w-2xl text-sm leading-7 text-(--ink-soft)">
-				{PROFILE.name}（{PROFILE.handle}
-				）是{PROFILE.school}学生，坐标{PROFILE.location}
-				，专注前端 / 全栈开发。这里收录了联系方式、技术栈与常见问题。
+				{PROFILE.name}（{PROFILE.handle}）是{PROFILE.school}学生，专注
+				{PROFILE.focus}开发。这里收录了联系方式、技术栈与常见问题。
 			</p>
 			<StatStrip items={stats} delay={140} />
 

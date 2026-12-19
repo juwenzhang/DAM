@@ -229,11 +229,11 @@ export function BlogDetailSkeleton() {
 	);
 }
 
-/** 作品集首页骨架 */
+/** 作品集 GitHub 列表骨架（布局页头与 tabs 由父路由提供） */
 export function ProjectsSkeleton() {
 	return (
-		<SkeletonPage label="作品集加载中">
-			<HeaderBones />
+		<div aria-busy="true" aria-live="polite">
+			<span className="sr-only">作品集加载中</span>
 			<StatBones count={5} />
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-6">
 				<Bone className="h-5 w-32 rounded-lg" />
@@ -250,7 +250,7 @@ export function ProjectsSkeleton() {
 				<CardBones />
 				<CardBones />
 			</div>
-		</SkeletonPage>
+		</div>
 	);
 }
 
@@ -420,7 +420,7 @@ interface NotFoundPanelProps {
 	kicker?: string;
 	title: string;
 	description: string;
-	backTo: "/" | "/blog" | "/projects";
+	backTo: "/" | "/blog" | "/projects" | "/projects/github";
 	backLabel: string;
 }
 
@@ -479,7 +479,7 @@ export function ProjectNotFound() {
 			kicker="Signal Lost"
 			title="项目不存在"
 			description="该作品可能未收录，或 GitHub 数据暂时不可用。"
-			backTo="/projects"
+			backTo="/projects/github"
 			backLabel="返回作品集"
 		/>
 	);

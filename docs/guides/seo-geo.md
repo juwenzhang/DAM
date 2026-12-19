@@ -58,8 +58,9 @@ export const Route = createFileRoute("/example")({
 | `/` 首页 | `WebSite` + `Person` |
 | `/blog` | `BreadcrumbList` + `ItemList` |
 | `/blog/$slug` | `BlogPosting` + `BreadcrumbList` |
-| `/projects` | `BreadcrumbList` + `ItemList` |
-| `/projects/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList` |
+| `/projects/github` | `BreadcrumbList` + `ItemList` |
+| `/projects/material-icons` | `BreadcrumbList` + `CollectionPage` |
+| `/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList` |
 | `/work`、`/internship`、`/experience` | `CollectionPage` + `BreadcrumbList` |
 | `/about` | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
 | 404 / 不存在页 | 无（`noindex`） |
@@ -95,7 +96,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - 小标题使用用户会问的句式；短段落 + 列表 + 表格。
 - 显示作者与发布时间：博客详情页已展示作者（链接到 `/about`）与 `<time>`。
 - `/about` 维护可见 FAQ 区块，并与 `FAQPage` JSON-LD 保持文字一致。
-- 重要事实（学校、坐标、技术栈、联系方式）只从 `src/data/profile.ts` 读取，避免多处不一致。
+- 重要事实（学校、方向、技术栈、联系方式）只从 `src/data/profile.ts` 读取，避免多处不一致。
 - 图片、图表关键信息保留文字说明 / `alt`。
 
 ### 2.3 站外与衡量（运营动作，非代码）
@@ -121,9 +122,9 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 | `HomeSkeleton` | `/` |
 | `BlogListSkeleton` | `/blog` |
 | `BlogDetailSkeleton` | `/blog/$slug` |
-| `ProjectsSkeleton` | `/projects` |
-| `RepoLayoutSkeleton` | `/projects/$owner/$repo` 父布局 |
-| `RepoOverviewSkeleton` | `/projects/$owner/$repo/` 概览子路由 |
+| `ProjectsSkeleton` | `/projects/github` |
+| `RepoLayoutSkeleton` | `/projects/github/$owner/$repo` 父布局 |
+| `RepoOverviewSkeleton` | `/projects/github/$owner/$repo/` 概览子路由 |
 | `ReadmeSkeleton` | `readme` / `readme-zh` |
 | `CodeSkeleton` | `code` |
 | `RouteError` | 全局错误兜底（`reset()` + `router.invalidate()` 重试） |

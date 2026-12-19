@@ -20,18 +20,20 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`、`/projects/$owner/$repo/*`、`/work`、`/internship`、`/experience`、`/about`、`/$`（404）
+  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/work`、`/internship`、`/experience`、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*` 307 重定向到新路径
   - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/features/blog/`：文章索引与 Markdown 解析、渲染
   - `content.ts`：Vite `import.meta.glob` 构建期内联 `posts-index.json` 与 `posts/*.md`
   - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
   - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
 - `src/features/projects/`：作品集数据与展示
+  - `ProjectsTabs.tsx`：作品集子路由 tab 配置（GitHub / Material Icons，后续在线工具在此扩展）
+  - `material-icons-page.tsx`：Material Icons 图标浏览、搜索、筛选与在线 SVG 链接复制
   - `server.ts`：GitHub 仓库 / 提交 / 活动 / 语言占比 / README / 代码浏览 Server Functions（含内存缓存与降级）
   - `github-mcp-panel.tsx` / `database-mcp-panel.tsx` / `mcp-floating.tsx`：作品集页 MCP Playground
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：工作 / 实习数据模型、时间线、筛选
-- `src/data/`：`profile.ts`、`projects.ts`、`experience.ts`、`posts-index.json`、`posts/*.md`
+- `src/data/`：`profile.ts`、`projects.ts`、`experience.ts`、`material-icons.ts`（构建期生成的图标清单）、`material-icon-map.ts`、`posts-index.json`、`posts/*.md`
 - `src/components/layout/`：Header / Footer / PageHeader / StatStrip / RouteStates（骨架屏 + 错误 + 404）
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）
 - `src/router.tsx`：路由实例与全局 loading / error / 404 / 预加载默认配置

@@ -51,7 +51,7 @@ pnpm dev
    GITHUB_TOKEN=github_pat_xxx
    ```
 4. **重启** `pnpm dev`（环境变量修改后需要重启生效）。
-5. 验证：访问 `/projects` 应看到全仓库语言占比柱状图与动态统计；进入任意项目详情页应看到全历史活动折线图与提交记录。
+5. 验证：访问 `/projects` 会跳转到 `/projects/github`，应看到全仓库语言占比柱状图与动态统计；进入任意项目详情页应看到全历史活动折线图与提交记录。
 6. 线上配置（Vercel）：Project → **Settings** → **Environment Variables** → 新增 `GITHUB_TOKEN`（Production / Preview 按需勾选）→ 保存后重新部署。
 
 说明：

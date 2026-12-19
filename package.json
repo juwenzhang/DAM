@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "generate-bg": "node scripts/generate-bg.mjs",
+    "generate-og": "node scripts/generate-og.mjs",
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { PawPrint } from "lucide-react";
 import { PROFILE } from "#/data/profile";
+import { SITE_COPY } from "#/data/site-copy";
 
 const footerLinks = [
 	{ href: "/blog", label: "博客" },
@@ -26,9 +27,9 @@ export function Footer() {
 								<span className="text-(--sakura-deep)"> · </span>
 								{PROFILE.name}
 							</p>
-							{/* 文案占位，后续可替换 */}
+							{/* 签名文案 */}
 							<p className="mt-1 text-sm text-(--ink-soft)">
-								写代码，也养猫养狗
+								{SITE_COPY.footer.tagline}
 							</p>
 						</div>
 					</div>
@@ -55,12 +56,13 @@ export function Footer() {
 				<div className="mt-8 flex flex-col gap-1.5 border-t border-(--line) pt-4 font-mono text-[0.68rem] tracking-[0.08em] text-(--ink-soft) md:flex-row md:items-center md:justify-between">
 					<p>
 						© {year} {PROFILE.name}
-						{" // "}BUILT WITH TANSTACK START
+						{" // "}
+						{SITE_COPY.footer.copyrightNote}
 					</p>
-					<p className="uppercase">
-						SYSTEM ONLINE
+					<p>
+						{SITE_COPY.footer.curiosity}
 						<span className="mx-2 text-(--sakura-deep)">{"//"}</span>
-						{PROFILE.location}
+						{SITE_COPY.footer.weather}
 					</p>
 				</div>
 			</div>

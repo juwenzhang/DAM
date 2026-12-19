@@ -156,16 +156,11 @@ export function jsonLdPerson(): JsonLd {
 		url: absoluteUrl("/about"),
 		image: absoluteUrl("/avatar.png"),
 		jobTitle: "前端 / 全栈开发者",
-		description: `${PROFILE.school}学生，坐标${PROFILE.location}，专注前端与全栈开发。`,
+		description: `${PROFILE.school}学生，专注${PROFILE.focus}开发。`,
 		email: `mailto:${PROFILE.emails[0]}`,
 		alumniOf: {
 			"@type": "CollegeOrUniversity",
 			name: PROFILE.school,
-		},
-		address: {
-			"@type": "PostalAddress",
-			addressLocality: PROFILE.location,
-			addressCountry: "CN",
 		},
 		sameAs: [PROFILE.github, PROFILE.twitter, PROFILE.juejin],
 		knowsAbout: [...PROFILE.techStack],

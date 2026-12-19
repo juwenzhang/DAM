@@ -1,0 +1,338 @@
+import { Check, Code2, Copy, ExternalLink, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+	MATERIAL_ICONS,
+	type MaterialIconCategory,
+} from "#/data/material-icons";
+import { SITE_URL } from "#/lib/seo";
+
+type CategoryFilter = "all" | MaterialIconCategory;
+
+const PAGE_SIZE = 120;
+
+const CATEGORY_OPTIONS: ReadonlyArray<{
+	value: CategoryFilter;
+	label: string;
+}> = [
+	{ value: "all", label: "全部" },
+	{ value: "file", label: "文件" },
+	{ value: "folder", label: "文件夹" },
+	{ value: "light", label: "浅色" },
+	{ value: "other", label: "其他" },
+];
+
+function iconUrl(name: string): string {
+	return `${SITE_URL}/material-icons/${encodeURIComponent(name)}.svg`;
+}
+
+function iconHtml(url: string, size = 24): string {
+	return `<img src="${url}" width="${size}" height="${size}" alt="" />`;
+}
+
+async function writeClipboard(text: string): Promise<void> {
+	if (navigator.clipboard?.writeText) {
+		await navigator.clipboard.writeText(text);
+		return;
+	}
+
+	const textarea = document.createElement("textarea");
+	textarea.value = text;
+	textarea.setAttribute("readonly", "");
+	textarea.style.position = "fixed";
+	textarea.style.opacity = "0";
+	document.body.appendChild(textarea);
+	textarea.select();
+	const ok = document.execCommand("copy");
+	document.body.removeChild(textarea);
+	if (!ok) throw new Error("copy failed");
+}
+
+export function MaterialIconsPage() {
+	const [query, setQuery] = useState("");
+	const [category, setCategory] = useState<CategoryFilter>("all");
+	const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+	const [copiedKey, setCopiedKey] = useState<string | null>(null);
+	const [copyError, setCopyError] = useState(false);
+	const timerRef = useRef<number | null>(null);
+
+	useEffect(() => {
+		return () => {
+			if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+		};
+	}, []);
+
+	const copy = async (text: string, key: string) => {
+		try {
+			await writeClipboard(text);
+			setCopyError(false);
+			setCopiedKey(key);
+			if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+			timerRef.current = window.setTimeout(() => setCopiedKey(null), 1600);
+		} catch {
+			setCopyError(true);
+			setCopiedKey(null);
+		}
+	};
+
+	const normalizedQuery = query.trim().toLowerCase();
+	const filtered = MATERIAL_ICONS.filter((icon) => {
+		const matchesCategory = category === "all" || icon.category === category;
+		const matchesQuery =
+			!normalizedQuery || icon.name.toLowerCase().includes(normalizedQuery);
+		return matchesCategory && matchesQuery;
+	});
+	const visible = filtered.slice(0, visibleCount);
+	const remaining = filtered.length - visible.length;
+
+	const updateQuery = (value: string) => {
+		setQuery(value);
+		setVisibleCount(PAGE_SIZE);
+	};
+
+	const updateCategory = (value: CategoryFilter) => {
+		setCategory(value);
+		setVisibleCount(PAGE_SIZE);
+	};
+
+	const sampleHtml = iconHtml(iconUrl("typescript"));
+
+	const copiedMessage = (() => {
+		if (!copiedKey) return "点击卡片按钮复制 SVG 在线链接或 HTML 代码";
+		if (copiedKey === "base") return `已复制：${SITE_URL}/material-icons/`;
+		if (copiedKey === "sample-html") return `已复制 HTML：${sampleHtml}`;
+		const separator = copiedKey.lastIndexOf(":");
+		const name = copiedKey.slice(0, separator);
+		const kind = copiedKey.slice(separator + 1);
+		return kind === "html"
+			? `已复制 HTML：${iconHtml(iconUrl(name))}`
+			: `已复制：${iconUrl(name)}`;
+	})();
+
+	return (
+		<div>
+			<section
+				aria-label="图标库说明"
+				className="rise-in island-shell hud-corners mt-6 rounded-2xl p-5 md:p-6"
+				style={{ animationDelay: "180ms" }}
+			>
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div className="min-w-0">
+						<h2 className="display-title text-xl font-bold text-(--ink)">
+							Material Icons
+						</h2>
+						<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
+							{"ICON LIBRARY // FILE & FOLDER ICONS"}
+						</p>
+						<p className="mt-3 max-w-2xl text-sm leading-7 text-(--ink-soft)">
+							共 {MATERIAL_ICONS.length} 个 Material Icon Theme
+							图标。支持复制可直接用于其他项目的 SVG 在线链接或 HTML
+							代码，并提供搜索与按类型筛选。
+						</p>
+					</div>
+					<div className="w-full min-w-0 md:w-auto">
+						<p className="font-mono text-[0.66rem] tracking-[0.1em] text-(--ink-soft) uppercase">
+							在线链接前缀
+						</p>
+						<div className="mt-2 flex items-center gap-2 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2">
+							<code className="min-w-0 flex-1 font-mono text-[0.68rem] break-all text-(--sakura)">
+								{SITE_URL}/material-icons/
+							</code>
+							<button
+								type="button"
+								onClick={() => copy(`${SITE_URL}/material-icons/`, "base")}
+								aria-label="复制图标在线链接前缀"
+								title="复制在线链接前缀"
+								className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-(--chip-line) px-2 py-1 font-mono text-[0.64rem] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)"
+							>
+								{copiedKey === "base" ? (
+									<Check size={12} aria-hidden="true" />
+								) : (
+									<Copy size={12} aria-hidden="true" />
+								)}
+								{copiedKey === "base" ? "已复制" : "复制"}
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+					<p className="font-mono text-[0.66rem] tracking-[0.1em] text-(--ink-soft) uppercase">
+						HTML 调用示例
+					</p>
+					<button
+						type="button"
+						onClick={() => copy(sampleHtml, "sample-html")}
+						className="inline-flex items-center gap-1 rounded-lg border border-(--chip-line) px-2 py-1 font-mono text-[0.64rem] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)"
+					>
+						{copiedKey === "sample-html" ? (
+							<Check size={12} aria-hidden="true" />
+						) : (
+							<Code2 size={12} aria-hidden="true" />
+						)}
+						{copiedKey === "sample-html" ? "已复制 HTML" : "复制 HTML"}
+					</button>
+				</div>
+				<pre className="mt-2 overflow-x-auto rounded-xl border border-(--line) bg-(--chip-bg) p-3 font-mono text-[0.66rem] leading-5 text-(--ink-soft)">
+					{sampleHtml}
+				</pre>
+
+				<p
+					aria-live="polite"
+					className={`mt-2 font-mono text-[0.66rem] break-all ${copyError ? "text-rose-400" : "text-(--ink-soft)"}`}
+				>
+					{copyError ? "复制失败，请手动复制内容" : copiedMessage}
+				</p>
+			</section>
+
+			<div
+				className="rise-in mt-6 flex flex-col gap-4"
+				style={{ animationDelay: "220ms" }}
+			>
+				<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+					<label className="island-shell group flex w-full items-center gap-2 rounded-full border border-(--line) px-4 py-2 transition-[border-color,box-shadow] focus-within:border-(--sakura) focus-within:ring-2 focus-within:ring-(--sakura)/35 md:max-w-sm">
+						<Search
+							size={14}
+							aria-hidden="true"
+							className="shrink-0 text-(--ink-soft) transition-colors group-focus-within:text-(--sakura)"
+						/>
+						<span className="sr-only">搜索图标名称</span>
+						<input
+							type="search"
+							value={query}
+							onChange={(event) => updateQuery(event.target.value)}
+							placeholder="搜索图标名称，例如 typescript / folder"
+							className="search-input w-full bg-transparent font-mono text-xs text-(--ink) placeholder:text-(--ink-soft)"
+						/>
+					</label>
+
+					<fieldset className="island-shell m-0 flex flex-wrap items-center gap-1 rounded-full p-1">
+						<legend className="sr-only">图标类型筛选</legend>
+						{CATEGORY_OPTIONS.map((option) => {
+							const active = category === option.value;
+							return (
+								<button
+									key={option.value}
+									type="button"
+									onClick={() => updateCategory(option.value)}
+									aria-pressed={active}
+									className={`rounded-full border px-3 py-1.5 font-mono text-[0.68rem] transition-colors ${
+										active
+											? "border-(--chip-line) bg-(--chip-bg) text-(--sakura)"
+											: "border-transparent text-(--ink-soft) hover:text-(--ink)"
+									}`}
+								>
+									{option.label}
+								</button>
+							);
+						})}
+					</fieldset>
+				</div>
+
+				<p className="font-mono text-[0.68rem] tracking-[0.12em] text-(--ink-soft) uppercase">
+					{filtered.length} ICONS FOUND
+				</p>
+			</div>
+
+			{visible.length === 0 ? (
+				<div className="island-shell hud-corners mt-6 rounded-2xl p-10 text-center">
+					<p className="display-title text-lg font-bold text-(--ink)">
+						没有找到匹配的图标
+					</p>
+					<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
+						换个关键词或清除筛选条件再试试。
+					</p>
+				</div>
+			) : (
+				<ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+					{visible.map((icon) => {
+						const url = iconUrl(icon.name);
+						const html = iconHtml(url);
+						const copiedUrl = copiedKey === `${icon.name}:url`;
+						const copiedHtml = copiedKey === `${icon.name}:html`;
+						return (
+							<li key={icon.name} className="min-w-0">
+								<div className="island-shell hud-corners group flex h-full flex-col items-center rounded-xl p-3 transition-colors hover:border-(--sakura)">
+									<span className="flex h-14 w-14 items-center justify-center rounded-xl border border-(--line) bg-(--chip-bg) transition-colors group-hover:border-(--chip-line)">
+										<img
+											src={`/material-icons/${icon.name}.svg`}
+											alt=""
+											loading="lazy"
+											decoding="async"
+											width={36}
+											height={36}
+											className="h-9 w-9"
+										/>
+									</span>
+									<span className="mt-2 w-full truncate text-center font-mono text-[0.66rem] text-(--ink-soft) transition-colors group-hover:text-(--ink)">
+										{icon.name}
+									</span>
+									<div className="mt-2 flex w-full items-center justify-center gap-0.5">
+										<button
+											type="button"
+											onClick={() => copy(url, `${icon.name}:url`)}
+											title="复制 SVG 在线链接"
+											aria-label={`复制 ${icon.name} 的在线链接`}
+											className={`inline-flex items-center gap-0.5 rounded-md border px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap transition-colors ${
+												copiedUrl
+													? "border-(--chip-line) text-(--sakura)"
+													: "border-transparent text-(--ink-soft) hover:border-(--chip-line) hover:text-(--sakura)"
+											}`}
+										>
+											{copiedUrl ? (
+												<Check size={10} aria-hidden="true" />
+											) : (
+												<Copy size={10} aria-hidden="true" />
+											)}
+											链接
+										</button>
+										<button
+											type="button"
+											onClick={() => copy(html, `${icon.name}:html`)}
+											title="复制 <img> HTML 代码"
+											aria-label={`复制 ${icon.name} 的 HTML 代码`}
+											className={`inline-flex items-center gap-0.5 rounded-md border px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap transition-colors ${
+												copiedHtml
+													? "border-(--chip-line) text-(--sakura)"
+													: "border-transparent text-(--ink-soft) hover:border-(--chip-line) hover:text-(--sakura)"
+											}`}
+										>
+											{copiedHtml ? (
+												<Check size={10} aria-hidden="true" />
+											) : (
+												<Code2 size={10} aria-hidden="true" />
+											)}
+											HTML
+										</button>
+										<a
+											href={url}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={`在新标签页打开 ${icon.name}.svg`}
+											title="在新标签页打开 SVG"
+											className="inline-flex items-center gap-0.5 rounded-md border border-transparent px-1 py-1 font-mono text-[0.55rem] whitespace-nowrap text-(--ink-soft) no-underline transition-colors hover:border-(--chip-line) hover:text-(--sakura)"
+										>
+											SVG
+											<ExternalLink size={10} aria-hidden="true" />
+										</a>
+									</div>
+								</div>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+
+			{remaining > 0 && (
+				<div className="mt-8 flex justify-center">
+					<button
+						type="button"
+						onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+						className="inline-flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--chip-bg) px-5 py-2 font-mono text-xs text-(--sakura) transition-colors hover:border-(--sakura)"
+					>
+						加载更多（剩余 {remaining} 个）
+					</button>
+				</div>
+			)}
+		</div>
+	);
+}
