@@ -859,19 +859,6 @@ a {
 	height: auto;
 }
 
-/* ── MCP 悬浮入口按钮 ── */
-.mcp-fab {
-	transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
-	box-shadow:
-		0 0 18px rgba(232, 180, 196, 0.28),
-		0 8px 24px rgba(0, 0, 0, 0.35);
-}
-
-.mcp-fab:hover {
-	transform: translateY(-2px);
-	color: var(--blush);
-}
-
 /* ── 弹窗面板：模态需要更高不透明度，保证暗/光主题下的可读性 ── */
 .dialog-panel {
 	background: linear-gradient(

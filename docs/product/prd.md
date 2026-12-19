@@ -16,7 +16,8 @@
    - 详情页展示 TL;DR（description）、作者与发布时间。
 2. 作品集：项目列表、详情、技术栈、链接、截图
    - Logo / 截图统一走 ImageKit CDN + 变换参数。
-   - 项目详情包含概览（活跃度 / 提交记录）、代码浏览、README / 中文 README，并内嵌 GitHub / Database MCP Playground。
+   - 项目详情包含概览（活跃度 / 提交记录）、代码浏览、README / 中文 README；作品集下提供 MCP Market 专栏（`/projects/mcp`），以套件页承载 GitHub / Database MCP Playground。
+   - MCP GitHub 套件使用用户自带的 GitHub Token（客户端通过 `Authorization: Bearer` 请求头配置），不消耗站点所有者 Token；未携带 Token 时回退到 GitHub 免认证公开接口。
 3. 工作经历 /work：全职/兼职/合同时间线
 4. 实习经历 /internship：实习时间线
 5. 聚合经历 /experience：统一时间线 + 类型筛选

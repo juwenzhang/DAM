@@ -8,6 +8,7 @@ import {
 } from "#/data/projects";
 import { parseMarkdown } from "#/features/blog/markdown";
 import { m } from "#/paraglide/messages";
+import { getGithubRequestAuth } from "./github-request-auth";
 
 /**
  * 作品集 GitHub 数据一律经 Server Functions 代理（CLAUDE.md 架构规则）。
@@ -35,10 +36,32 @@ const orgOctokit = new Octokit({
 const publicOctokit = new Octokit();
 
 function clientForOwner(owner?: string): Octokit {
+	// MCP 请求上下文：只使用客户端自带的用户 Token（或匿名公开客户端），绝不回退到站点 Token
+	const requestAuth = getGithubRequestAuth();
+	if (requestAuth) return requestAuth.client;
+
 	if (owner === GITHUB_ORG) {
 		return GITHUB_ORG_TOKEN ? orgOctokit : publicOctokit;
 	}
 	return octokit;
+}
+
+/** MCP 请求上下文内禁用全局内存缓存，避免不同用户 Token 之间串数据 */
+function isRequestScopedGithubCall(): boolean {
+	return getGithubRequestAuth() !== undefined;
+}
+
+/** 用户显式提供 Token 时，无效凭证（401）直接透出，而不是静默返回兜底数据 */
+function shouldSurfaceGithubError(): boolean {
+	return Boolean(getGithubRequestAuth()?.token);
+}
+
+function isUnauthorizedError(error: unknown): boolean {
+	const status =
+		typeof error === "object" && error !== null
+			? (error as { status?: unknown }).status
+			: undefined;
+	return status === 401;
 }
 
 async function safeCall<T>(
@@ -46,6 +69,21 @@ async function safeCall<T>(
 	fallback: T,
 	owner?: string,
 ): Promise<T> {
+	const requestAuth = getGithubRequestAuth();
+	if (requestAuth) {
+		try {
+			return await call(requestAuth.client);
+		} catch (error) {
+			// 无效用户 Token 直接报错；权限/组织策略/限流等失败回退到免认证公开接口
+			if (requestAuth.token && isUnauthorizedError(error)) throw error;
+			try {
+				return await call(publicOctokit);
+			} catch {
+				return fallback;
+			}
+		}
+	}
+
 	try {
 		return await call(clientForOwner(owner));
 	} catch {
@@ -142,7 +180,12 @@ const REPO_CACHE_TTL = 5 * 60 * 1000;
 
 export const getProjectRepos = createServerFn({ method: "GET" }).handler(
 	async (): Promise<ProjectRepo[]> => {
-		if (repoCache && Date.now() - repoCache.at < REPO_CACHE_TTL) {
+		const bypassCache = isRequestScopedGithubCall();
+		if (
+			!bypassCache &&
+			repoCache &&
+			Date.now() - repoCache.at < REPO_CACHE_TTL
+		) {
 			return repoCache.data;
 		}
 
@@ -175,7 +218,7 @@ export const getProjectRepos = createServerFn({ method: "GET" }).handler(
 			}),
 		);
 
-		repoCache = { at: Date.now(), data: results };
+		if (!bypassCache) repoCache = { at: Date.now(), data: results };
 		return results;
 	},
 );
@@ -410,9 +453,10 @@ export const getProjectActivity = createServerFn({ method: "GET" })
 	.validator(validateRepoTarget)
 	.handler(async (ctx): Promise<ActivityPoint[]> => {
 		const { owner, repo } = ctx.data;
+		const bypassCache = isRequestScopedGithubCall();
 		const cacheKey = `${owner}/${repo}`;
 		const cached = activityCache.get(cacheKey);
-		if (cached && Date.now() - cached.at < ACTIVITY_CACHE_TTL) {
+		if (!bypassCache && cached && Date.now() - cached.at < ACTIVITY_CACHE_TTL) {
 			return cached.data;
 		}
 
@@ -421,11 +465,12 @@ export const getProjectActivity = createServerFn({ method: "GET" })
 			if (points.length === 0) {
 				points = await fetchActivityByCommits(owner, repo);
 			}
-			if (points.length > 0) {
+			if (!bypassCache && points.length > 0) {
 				activityCache.set(cacheKey, { at: Date.now(), data: points });
 			}
 			return points;
-		} catch {
+		} catch (error) {
+			if (shouldSurfaceGithubError()) throw error;
 			return [];
 		}
 	});
@@ -531,10 +576,16 @@ async function listAllRepos(): Promise<RepoBrief[]> {
 		if (data.length < 100) break;
 	}
 
-	// 组织仓库：认证客户端可能被组织策略拒绝（403），失败则回退公开客户端
-	const orgClients: Octokit[] = GITHUB_ORG_TOKEN
-		? [orgOctokit, publicOctokit]
-		: [publicOctokit];
+	// 组织仓库：认证客户端可能被组织策略拒绝（403），失败则回退公开客户端。
+	// MCP 请求上下文只使用当前请求的用户 Token 客户端（失败时回退公开客户端，不用站点 Token）。
+	const requestAuth = getGithubRequestAuth();
+	const orgClients: Octokit[] = requestAuth
+		? requestAuth.token
+			? [requestAuth.client, publicOctokit]
+			: [publicOctokit]
+		: GITHUB_ORG_TOKEN
+			? [orgOctokit, publicOctokit]
+			: [publicOctokit];
 	for (const client of orgClients) {
 		let succeeded = false;
 		try {
@@ -576,9 +627,10 @@ async function fetchRepoLanguages(
 	owner: string,
 	repo: string,
 ): Promise<Record<string, number>> {
+	const bypassCache = isRequestScopedGithubCall();
 	const key = `${owner}/${repo}`;
 	const cached = languageCache.get(key);
-	if (cached && Date.now() - cached.at < OVERVIEW_CACHE_TTL) {
+	if (!bypassCache && cached && Date.now() - cached.at < OVERVIEW_CACHE_TTL) {
 		return cached.data;
 	}
 	const data = await safeCall<Record<string, number>>(
@@ -589,7 +641,7 @@ async function fetchRepoLanguages(
 		{},
 		owner,
 	);
-	if (Object.keys(data).length > 0) {
+	if (!bypassCache && Object.keys(data).length > 0) {
 		languageCache.set(key, { at: Date.now(), data });
 	}
 	return data;
@@ -598,7 +650,12 @@ async function fetchRepoLanguages(
 /** 拉取个人 + 组织全部仓库，动态计算语言使用占比 */
 export const getGithubOverview = createServerFn({ method: "GET" }).handler(
 	async (): Promise<GithubOverview> => {
-		if (overviewCache && Date.now() - overviewCache.at < OVERVIEW_CACHE_TTL) {
+		const bypassCache = isRequestScopedGithubCall();
+		if (
+			!bypassCache &&
+			overviewCache &&
+			Date.now() - overviewCache.at < OVERVIEW_CACHE_TTL
+		) {
 			return overviewCache.data;
 		}
 
@@ -632,9 +689,10 @@ export const getGithubOverview = createServerFn({ method: "GET" }).handler(
 				totalForks: repos.reduce((sum, item) => sum + item.forks, 0),
 				languageStats,
 			};
-			overviewCache = { at: Date.now(), data };
+			if (!bypassCache) overviewCache = { at: Date.now(), data };
 			return data;
-		} catch {
+		} catch (error) {
+			if (shouldSurfaceGithubError()) throw error;
 			return { repoCount: 0, totalStars: 0, totalForks: 0, languageStats: [] };
 		}
 	},
@@ -676,9 +734,10 @@ async function resolveReadmeFiles(
 	owner: string,
 	repo: string,
 ): Promise<ProjectReadmeMeta> {
+	const bypassCache = isRequestScopedGithubCall();
 	const key = `${owner}/${repo}`;
 	const cached = readmeMetaCache.get(key);
-	if (cached && Date.now() - cached.at < README_CACHE_TTL) {
+	if (!bypassCache && cached && Date.now() - cached.at < README_CACHE_TTL) {
 		return cached.data;
 	}
 
@@ -708,7 +767,7 @@ async function resolveReadmeFiles(
 	const zhFile = names.find((name) => README_ZH_PATTERN.test(name)) ?? null;
 
 	const result: ProjectReadmeMeta = { defaultFile, zhFile };
-	readmeMetaCache.set(key, { at: Date.now(), data: result });
+	if (!bypassCache) readmeMetaCache.set(key, { at: Date.now(), data: result });
 	return result;
 }
 
@@ -717,9 +776,10 @@ async function fetchReadmeRaw(
 	repo: string,
 	filename: string,
 ): Promise<string | null> {
+	const bypassCache = isRequestScopedGithubCall();
 	const key = `${owner}/${repo}/${filename}`;
 	const cached = readmeRawCache.get(key);
-	if (cached && Date.now() - cached.at < README_CACHE_TTL) {
+	if (!bypassCache && cached && Date.now() - cached.at < README_CACHE_TTL) {
 		return cached.data;
 	}
 
@@ -744,7 +804,7 @@ async function fetchReadmeRaw(
 		owner,
 	);
 
-	readmeRawCache.set(key, { at: Date.now(), data });
+	if (!bypassCache) readmeRawCache.set(key, { at: Date.now(), data });
 	return data;
 }
 
@@ -767,20 +827,25 @@ export const getProjectReadme = createServerFn({ method: "GET" })
 		const filename = lang === "zh" ? meta.zhFile : meta.defaultFile;
 		if (!filename) return null;
 
+		const bypassCache = isRequestScopedGithubCall();
 		const cacheKey = `${owner}/${repo}/${filename}`;
 		const cached = readmeHtmlCache.get(cacheKey);
-		if (cached && Date.now() - cached.at < README_CACHE_TTL) {
+		if (!bypassCache && cached && Date.now() - cached.at < README_CACHE_TTL) {
 			return cached.data;
 		}
 
 		const raw = await fetchReadmeRaw(owner, repo, filename);
 		if (!raw) {
-			readmeHtmlCache.set(cacheKey, { at: Date.now(), data: null });
+			if (!bypassCache) {
+				readmeHtmlCache.set(cacheKey, { at: Date.now(), data: null });
+			}
 			return null;
 		}
 		const { html } = await parseMarkdown(raw);
 		const result: ProjectReadme = { filename, html };
-		readmeHtmlCache.set(cacheKey, { at: Date.now(), data: result });
+		if (!bypassCache) {
+			readmeHtmlCache.set(cacheKey, { at: Date.now(), data: result });
+		}
 		return result;
 	});
 
@@ -903,9 +968,10 @@ async function fetchPathLastCommit(
 	repo: string,
 	path: string,
 ): Promise<{ message: string; date: string } | null> {
+	const bypassCache = isRequestScopedGithubCall();
 	const key = `${owner}/${repo}/${path}`;
 	const cached = pathCommitCache.get(key);
-	if (cached && Date.now() - cached.at < CODE_CACHE_TTL) {
+	if (!bypassCache && cached && Date.now() - cached.at < CODE_CACHE_TTL) {
 		return cached.data;
 	}
 
@@ -928,7 +994,7 @@ async function fetchPathLastCommit(
 		owner,
 	);
 
-	pathCommitCache.set(key, { at: Date.now(), data });
+	if (!bypassCache) pathCommitCache.set(key, { at: Date.now(), data });
 	return data;
 }
 
@@ -949,9 +1015,10 @@ export const getProjectCode = createServerFn({ method: "GET" })
 	})
 	.handler(async (ctx): Promise<RepoCodeView | null> => {
 		const { owner, repo, path } = ctx.data;
+		const bypassCache = isRequestScopedGithubCall();
 		const cacheKey = `${owner}/${repo}/${path}`;
 		const cached = codeViewCache.get(cacheKey);
-		if (cached && Date.now() - cached.at < CODE_CACHE_TTL) {
+		if (!bypassCache && cached && Date.now() - cached.at < CODE_CACHE_TTL) {
 			return cached.data;
 		}
 
@@ -1065,6 +1132,7 @@ export const getProjectCode = createServerFn({ method: "GET" })
 			owner,
 		);
 
-		codeViewCache.set(cacheKey, { at: Date.now(), data: result });
+		if (!bypassCache)
+			codeViewCache.set(cacheKey, { at: Date.now(), data: result });
 		return result;
 	});

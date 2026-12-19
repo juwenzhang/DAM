@@ -1,13 +1,19 @@
+import { cn } from "#/lib/utils";
+
 interface StatStripProps {
 	items: ReadonlyArray<readonly [string, string]>;
 	delay?: number;
+	className?: string;
 }
 
 /** HUD 风格统计条：页面顶部的信息密度担当 */
-export function StatStrip({ items, delay = 120 }: StatStripProps) {
+export function StatStrip({ items, delay = 120, className }: StatStripProps) {
 	return (
 		<section
-			className="rise-in island-shell hud-corners mt-14 rounded-xl px-6 py-5"
+			className={cn(
+				"rise-in island-shell hud-corners mt-14 rounded-xl px-6 py-5",
+				className,
+			)}
 			style={{ animationDelay: `${delay}ms` }}
 		>
 			<dl

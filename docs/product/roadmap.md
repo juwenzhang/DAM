@@ -31,7 +31,7 @@
 - [x] GitHub 服务端代理封装（仓库 / commits / 活动 / language / README / code）
 - [x] 可降级卡片/图表
 - [x] TanStack Query 缓存与错误处理
-- [x] MCP 服务端路由 `/api/github`、`/api/database` 与悬浮 Playground
+- [x] MCP 服务端路由 `/api/github`、`/api/database` 与 MCP Market 专栏页（`/projects/mcp`）；GitHub MCP 支持客户端自带 Token（`Authorization: Bearer`），不使用站点所有者 Token
 
 验收：外部 API 失败时页面不崩
 

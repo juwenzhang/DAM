@@ -10,7 +10,6 @@ import {
 	ProjectCard,
 } from "#/features/projects/components";
 import { LanguageChart } from "#/features/projects/language-chart";
-import { McpFloating } from "#/features/projects/mcp-floating";
 import { getGithubOverview, getProjectRepos } from "#/features/projects/server";
 import { type Messages, useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
@@ -127,8 +126,6 @@ function ProjectsPage() {
 					</div>
 				</div>
 			</section>
-
-			<McpFloating />
 
 			<Ornament />
 

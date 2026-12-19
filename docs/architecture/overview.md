@@ -10,7 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
-  ├─ MCP 调用 → /api/github、/api/database（服务端路由，只读工具）
+  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database（服务端路由，只读工具）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
 
@@ -29,8 +29,9 @@
 - `src/features/projects/`：作品集数据与展示
   - `ProjectsTabs.tsx`：作品集子路由 tab 配置（GitHub / Material Icons，后续在线工具在此扩展）
   - `material-icons-page.tsx`：Material Icons 图标浏览、搜索、筛选与在线 SVG 链接复制
-  - `server.ts`：GitHub 仓库 / 提交 / 活动 / 语言占比 / README / 代码浏览 Server Functions（含内存缓存与降级）
-  - `github-mcp-panel.tsx` / `database-mcp-panel.tsx` / `mcp-floating.tsx`：作品集页 MCP Playground
+  - `server.ts`：GitHub 仓库 / 提交 / 活动 / 语言占比 / README / 代码浏览 Server Functions（含内存缓存与降级）；站点页面使用服务端环境变量 Token，MCP 请求通过 `github-request-auth.ts` 的 AsyncLocalStorage 上下文改用客户端自带 Token 并绕过全局缓存
+  - `github-request-auth.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 并为单次 MCP 请求建立请求级 Octokit 上下文
+  - `mcp-market-page.tsx` / `mcp-suite-page.tsx` / `github-mcp-panel.tsx` / `database-mcp-panel.tsx` / `mcp-tools.ts` / `database-mcp-tools.ts` / `mcp-shared.tsx`：作品集 MCP Market（`/projects/mcp`）与套件页（`/projects/mcp/github`、`/projects/mcp/database`）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：工作 / 实习数据模型、时间线、筛选
 - `src/data/`：`profile.ts`、`projects.ts`、`experience.ts`、`material-icons.ts`（构建期生成的图标清单）、`material-icon-map.ts`、`posts-index.json`、`posts/*.md`

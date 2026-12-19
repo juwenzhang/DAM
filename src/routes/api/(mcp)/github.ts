@@ -2,6 +2,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import {
+	parseGithubRequestToken,
+	runWithGithubRequestAuth,
+} from "#/features/projects/github-request-auth";
 import { getMcpToolInfo } from "#/features/projects/mcp-tools";
 import {
 	getGithubOverview,
@@ -199,6 +203,25 @@ function allowRequest(request: Request): boolean {
 }
 
 async function handleMcpRequest(request: Request): Promise<Response> {
+	const auth = parseGithubRequestToken(request);
+	if (auth.malformed) {
+		return new Response(
+			JSON.stringify({
+				jsonrpc: "2.0",
+				id: null,
+				error: {
+					code: -32001,
+					message:
+						"Invalid GitHub token header. Use Authorization: Bearer <your GitHub token> (or X-GitHub-Token).",
+				},
+			}),
+			{
+				status: 401,
+				headers: { "Content-Type": "application/json" },
+			},
+		);
+	}
+
 	if (!allowRequest(request)) {
 		return new Response(
 			JSON.stringify({
@@ -213,19 +236,21 @@ async function handleMcpRequest(request: Request): Promise<Response> {
 		);
 	}
 
-	const server = createGithubMcpServer();
-	const transport = new WebStandardStreamableHTTPServerTransport({
-		sessionIdGenerator: undefined,
-		enableJsonResponse: true,
-	});
-	await server.connect(transport);
-	try {
-		return await transport.handleRequest(request);
-	} finally {
-		await server.close().catch(() => {
-			// 忽略关闭异常
+	return runWithGithubRequestAuth(auth.token, async () => {
+		const server = createGithubMcpServer();
+		const transport = new WebStandardStreamableHTTPServerTransport({
+			sessionIdGenerator: undefined,
+			enableJsonResponse: true,
 		});
-	}
+		await server.connect(transport);
+		try {
+			return await transport.handleRequest(request);
+		} finally {
+			await server.close().catch(() => {
+				// 忽略关闭异常
+			});
+		}
+	});
 }
 
 function methodNotAllowed(allow: string): Response {
@@ -259,7 +284,7 @@ export const Route = createFileRoute("/api/(mcp)/github")({
 						"Access-Control-Allow-Origin": "*",
 						"Access-Control-Allow-Methods": "POST, OPTIONS",
 						"Access-Control-Allow-Headers":
-							"Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version",
+							"Content-Type, Accept, Authorization, X-GitHub-Token, Mcp-Session-Id, MCP-Protocol-Version",
 					},
 				}),
 		},

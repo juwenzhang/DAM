@@ -26,8 +26,8 @@ pnpm dev
 | `IMAGEKIT_PUBLIC_KEY` | ImageKit 公共 key | 接 ImageKit 时 |
 | `IMAGEKIT_PRIVATE_KEY` | ImageKit 私有 key（仅服务端） | 接 ImageKit 时 |
 | `IMAGEKIT_URL_ENDPOINT` | ImageKit 端点 URL | 接 ImageKit 时 |
-| `GITHUB_TOKEN` | GitHub API 访问令牌（作品集 / commit / 活动图 / 统计） | 推荐（未配置会走未认证限额） |
-| `GITHUB_ORG_TOKEN` | 可选：访问组织仓库（`lhx-space`）的专用 token；不填复用 `GITHUB_TOKEN` | 组织有 token 策略限制时 |
+| `GITHUB_TOKEN` | 站点页面（Server Functions：作品集 / commit / 活动图 / 统计）使用的 GitHub 访问令牌；MCP 端点不使用它 | 推荐（未配置会走未认证限额） |
+| `GITHUB_ORG_TOKEN` | 可选：访问组织仓库（`lhx-space`）的专用 token；不填时组织仓库走免认证公开 API（限额较低） | 组织有 token 策略限制时，建议配置 |
 | `VITE_SITE_URL` | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用） | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
 
 规则：密钥只放服务端环境变量，不要加 `VITE_` 前缀；`.env.local` 已被 `.gitignore` 忽略，禁止提交。
@@ -56,6 +56,19 @@ pnpm dev
 
 说明：
 - 未配置时走未认证请求，限额 **60 次/小时**，容易 403（页面会降级显示空数据）；配置后限额 **5000 次/小时**。
+- **MCP 端点（`/api/github`）与站点页面分开认证**：站点页面使用服务端环境变量里的 `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`；MCP 端点只使用每次请求头 `Authorization: Bearer <用户的 GitHub Token>`（兼容 `X-GitHub-Token`）里的用户自带 Token，不会消耗站点所有者的 Token，也不会读取站点缓存。未携带 Token 时回退到 GitHub 免认证公开接口（限额较低、仅公开仓库）。客户端配置方式见 `/projects/mcp/github`：
+  ```json
+  {
+    "mcpServers": {
+      "dam-github": {
+        "type": "http",
+        "url": "https://dam.luhanxin.com/api/github",
+        "headers": { "Authorization": "Bearer ${GITHUB_TOKEN}" }
+      }
+    }
+  }
+  ```
+  或在 Claude Code CLI 中：`claude mcp add --transport http dam-github https://dam.luhanxin.com/api/github --header "Authorization: Bearer $GITHUB_TOKEN"`。
 - **组织仓库（lhx-space）token 策略**：部分组织禁止「有效期 > 366 天的 fine-grained token」访问；如遇到 403 `forbids access via a fine-grained personal access tokens if the token's lifetime is greater than 366 days`，可重新生成一个有效期 ≤ 366 天的 fine-grained token 作为 `GITHUB_ORG_TOKEN`（或使用 Classic token），与个人 `GITHUB_TOKEN` 分开配置。
 - 作品集统计只计入自有仓库（**排除 fork**），范围包括个人 `juwenzhang` 与组织 `lhx-space` 的仓库。
 - 服务端有内存缓存：仓库概览 30 分钟、仓库信息 5 分钟、活动数据 10 分钟。

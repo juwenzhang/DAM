@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Github, LayoutGrid } from "lucide-react";
+import { Bot, Github, LayoutGrid } from "lucide-react";
 import { useM } from "#/lib/locale";
 
 /**
@@ -19,6 +19,12 @@ const PROJECT_TABS = [
 		hintKey: "material",
 		icon: LayoutGrid,
 	},
+	{
+		to: "/projects/mcp",
+		label: "MCP Market",
+		hintKey: "mcp",
+		icon: Bot,
+	},
 ] as const;
 
 export function ProjectsTabs() {
@@ -37,7 +43,9 @@ export function ProjectsTabs() {
 				const hint =
 					tab.hintKey === "github"
 						? m.projects_tab_github_hint()
-						: m.projects_tab_material_icons_hint();
+						: tab.hintKey === "material"
+							? m.projects_tab_material_icons_hint()
+							: m.projects_tab_mcp_hint();
 
 				return (
 					<Link
