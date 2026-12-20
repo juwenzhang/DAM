@@ -14,6 +14,7 @@
 			"**/vite.config.ts",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/paraglide",
+			"!**/src/generated",
 			"!**/src/styles.css",
 			"!**/src/data/material-icon-map.ts"
 		]

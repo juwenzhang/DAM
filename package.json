@@ -11,7 +11,8 @@
     "generate-og": "node scripts/generate-og.mjs",
     "generate-covers": "node scripts/generate-blog-covers.mjs",
     "generate-routes": "vite build",
-    "build": "vite build",
+    "build": "prisma generate && vite build",
+    "postinstall": "prisma generate",
     "preview": "vite preview",
     "format": "biome format",
     "lint": "biome lint",
@@ -26,7 +27,8 @@
     "@imagekit/nodejs": "^7.15.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@octokit/rest": "^22.0.1",
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "7.10.1",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.15",
     "@tanstack/react-query": "5.108.7",
@@ -81,7 +83,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "material-icon-theme": "^5.41.0",
-    "prisma": "6.19.3",
+    "prisma": "7.10.1",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^6.0.2",
@@ -89,8 +91,11 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
       "esbuild",
-      "lightningcss"
+      "lightningcss",
+      "prisma"
     ]
   }
 }

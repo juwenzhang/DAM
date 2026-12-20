@@ -8,6 +8,8 @@ dist-ssr
 .tanstack
 .wrangler
 .output
+src/generated
+.vercel
 .vinxi
 __unconfig*
 todos.json

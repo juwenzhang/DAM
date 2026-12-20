@@ -40,8 +40,8 @@ function getEndpoint(): string {
 			? process.env.IMAGEKIT_URL_ENDPOINT
 			: undefined;
 	const viteEndpoint = (
-		import.meta.env as { VITE_IMAGEKIT_URL_ENDPOINT?: string }
-	).VITE_IMAGEKIT_URL_ENDPOINT;
+		import.meta.env as { VITE_IMAGEKIT_URL_ENDPOINT?: string } | undefined
+	)?.VITE_IMAGEKIT_URL_ENDPOINT;
 	return (
 		nodeEndpoint ||
 		viteEndpoint ||

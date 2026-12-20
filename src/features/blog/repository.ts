@@ -1,4 +1,3 @@
-import { PostStatus, type Prisma } from "@prisma/client";
 import { fetchImageKitText } from "#/features/media/imagekit.server";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { getMongoCollection } from "#/features/media/mongo.server";
@@ -7,6 +6,7 @@ import {
 	cacheSetJson,
 	getBlogCacheVersion,
 } from "#/features/media/redis.server";
+import { PostStatus, type Prisma } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import {
 	BLOG_CACHE_SCHEMA,

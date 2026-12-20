@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { PostStatus } from "@prisma/client";
 import matter from "gray-matter";
 import { z } from "zod";
 import { generateCoverBuffer } from "#/features/media/cover.server";
@@ -19,6 +18,7 @@ import {
 	cacheSetJson,
 	getBlogCacheVersion,
 } from "#/features/media/redis.server";
+import { PostStatus } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import { BLOG_CACHE_SCHEMA, type TocItem } from "./index";
 import { parseMarkdown } from "./markdown";
@@ -96,13 +96,13 @@ export function slugify(value: string): string {
 		.slice(0, 80);
 }
 
-function buildVersion(content: string): string {
-	const stamp = new Date()
-		.toISOString()
-		.replace(/[-:]/g, "")
-		.replace(/\.\d{3}Z$/, "Z");
-	const hash = createHash("sha256").update(content).digest("hex").slice(0, 6);
-	return `${stamp}-${hash}`;
+function sha256(value: string | Buffer): string {
+	return createHash("sha256").update(value).digest("hex");
+}
+
+/** 内容寻址版本号：同一份内容 + 同一封面永远得到同一个版本，避免重复上传。 */
+function buildVersion(key: string): string {
+	return sha256(key).slice(0, 16);
 }
 
 function buildMarkdown(
@@ -177,66 +177,167 @@ export async function publishPost(
 		where: { slug: input.slug },
 	});
 
-	const baseVersion = buildVersion(
-		`${input.slug}\n${input.title}\n${input.content}`,
+	const contentFingerprint = sha256(
+		JSON.stringify({
+			slug: input.slug,
+			title: input.title,
+			titleEn: input.titleEn || "",
+			description: input.description,
+			descriptionEn: input.descriptionEn || "",
+			date: input.date,
+			tags: input.tags,
+			coverPrompt: input.coverPrompt || "",
+			content: input.content,
+		}),
 	);
 
 	let coverImagePath: string | null = input.coverImage || null;
+	let coverFileId: string | undefined;
 	let coverSource: PublishResult["coverSource"];
 	let markdownPath: string | null = existing?.markdownPath ?? null;
-	let version = `draft-${baseVersion}`;
+	let version = "";
 
 	if (input.status === "published") {
-		version = baseVersion;
+		let coverBuffer: Buffer | null = options.coverBuffer ?? null;
 
-		// 1) 封面：已有路径直接用；迁移提供 buffer 则上传；否则自动生成并上传
-		if (!coverImagePath) {
-			let coverBuffer: Buffer | null = options.coverBuffer ?? null;
-			if (!coverBuffer) {
-				const generated = await generateCoverBuffer({
-					slug: input.slug,
-					title: input.title,
-					description: input.description,
-					tags: input.tags,
-					prompt: input.coverPrompt,
-				});
-				coverBuffer = generated.buffer;
-				coverSource = generated.source;
-			} else {
-				coverSource = "provided";
-			}
-			const uploadedCover = await uploadToImageKit({
-				file: coverBuffer,
-				fileName: `${version}.webp`,
-				folder: blogCoverFolder(input.slug),
-				tags: ["cover", input.slug],
-				customMetadata: {
-					title: input.title,
-					category: "cover",
-					slug: input.slug,
-					version,
-				},
+		// 1) 封面解析：
+		//    - 显式传入 coverImage / coverBuffer：使用新的封面
+		//    - 否则已有文章复用已有封面，避免重复发布时反复生成/上传
+		//    - 首次发布且没有任何封面时才自动生成
+		if (coverImagePath) {
+			coverSource = "provided";
+		} else if (coverBuffer) {
+			coverSource = "provided";
+		} else if (existing?.coverImagePath) {
+			coverImagePath = existing.coverImagePath;
+		} else {
+			const generated = await generateCoverBuffer({
+				slug: input.slug,
+				title: input.title,
+				description: input.description,
+				tags: input.tags,
+				prompt: input.coverPrompt,
 			});
-			coverImagePath = uploadedCover.filePath;
+			coverBuffer = generated.buffer;
+			coverSource = generated.source;
 		}
 
-		// 2) 组装 Markdown 并上传到 ImageKit
-		const { source } = buildMarkdown(input, coverImagePath || "");
-		const contentHash = createHash("sha256").update(source).digest("hex");
-		const uploadedMarkdown = await uploadToImageKit({
-			file: Buffer.from(source, "utf-8"),
-			fileName: `${version}.md`,
-			folder: postMarkdownFolder(input.slug),
-			tags: ["post", input.slug, "published"],
-			customMetadata: {
-				title: input.title,
-				category: "post",
+		// 幂等快速路径：正文与元数据完全一致，且复用了已有封面路径
+		if (
+			existing?.status === PostStatus.PUBLISHED &&
+			existing.markdownPath &&
+			existing.markdownVersion &&
+			existing.coverImagePath &&
+			coverImagePath === existing.coverImagePath &&
+			!coverBuffer
+		) {
+			const candidateHash = sha256(buildMarkdown(input, coverImagePath).source);
+			if (existing.contentHash === candidateHash) {
+				return {
+					slug: input.slug,
+					status: "published",
+					version: existing.markdownVersion,
+					markdownPath: existing.markdownPath,
+					coverImagePath: existing.coverImagePath,
+					coverImageUrl: imagekitUrl(existing.coverImagePath),
+					url: `/blog/${input.slug}`,
+				};
+			}
+		}
+
+		const coverFingerprint = coverBuffer
+			? `buffer:${sha256(coverBuffer)}`
+			: `path:${coverImagePath || ""}`;
+		version = buildVersion(`${contentFingerprint}\n${coverFingerprint}`);
+
+		// 内容寻址命中：同一份正文与封面已经发布过，直接返回，避免重复写入
+		if (
+			existing?.status === PostStatus.PUBLISHED &&
+			existing.markdownVersion === version &&
+			existing.markdownPath === postMarkdownPath(input.slug, version) &&
+			existing.coverImagePath &&
+			(!coverBuffer ||
+				existing.coverImagePath === blogCoverPath(input.slug, version)) &&
+			existing.contentHash ===
+				sha256(buildMarkdown(input, existing.coverImagePath).source)
+		) {
+			return {
 				slug: input.slug,
-				version,
-				contentHash,
-			},
+				status: "published",
+				version: existing.markdownVersion,
+				markdownPath: existing.markdownPath,
+				coverImagePath: existing.coverImagePath,
+				coverImageUrl: imagekitUrl(existing.coverImagePath),
+				coverSource,
+				url: `/blog/${input.slug}`,
+			};
+		}
+
+		// 2) 上传封面（仅当本次有新的封面 Buffer，且目标路径尚未存在时）
+		if (coverBuffer) {
+			const expectedCoverPath = blogCoverPath(input.slug, version);
+			const existingCoverAsset = await prisma.mediaAsset.findUnique({
+				where: { path: expectedCoverPath },
+			});
+			const coverAlreadyStored =
+				existing?.coverImagePath === expectedCoverPath &&
+				existing?.markdownVersion === version &&
+				Boolean(existingCoverAsset);
+			if (coverAlreadyStored) {
+				coverImagePath = existing?.coverImagePath || expectedCoverPath;
+				coverFileId = existingCoverAsset?.fileId ?? undefined;
+			} else {
+				const uploadedCover = await uploadToImageKit({
+					file: coverBuffer,
+					fileName: `${version}.webp`,
+					folder: blogCoverFolder(input.slug),
+					tags: ["cover", input.slug],
+					customMetadata: {
+						title: input.title,
+						category: "cover",
+						slug: input.slug,
+						version,
+					},
+				});
+				coverImagePath = uploadedCover.filePath;
+				coverFileId = uploadedCover.fileId;
+			}
+		}
+
+		// 3) 组装 Markdown；同一版本路径已存在时跳过重复上传
+		const { source } = buildMarkdown(input, coverImagePath || "");
+		const contentHash = sha256(source);
+		const expectedMarkdownPath = postMarkdownPath(input.slug, version);
+		const existingMarkdownAsset = await prisma.mediaAsset.findUnique({
+			where: { path: expectedMarkdownPath },
 		});
-		const finalMarkdownPath = uploadedMarkdown.filePath;
+		let finalMarkdownPath: string;
+		let markdownFileId: string | undefined;
+		if (
+			existing?.markdownPath === expectedMarkdownPath &&
+			existing?.markdownVersion === version &&
+			existing?.contentHash === contentHash &&
+			existingMarkdownAsset
+		) {
+			finalMarkdownPath = expectedMarkdownPath;
+			markdownFileId = existingMarkdownAsset.fileId ?? undefined;
+		} else {
+			const uploadedMarkdown = await uploadToImageKit({
+				file: Buffer.from(source, "utf-8"),
+				fileName: `${version}.md`,
+				folder: postMarkdownFolder(input.slug),
+				tags: ["post", input.slug, "published"],
+				customMetadata: {
+					title: input.title,
+					category: "post",
+					slug: input.slug,
+					version,
+					contentHash,
+				},
+			});
+			finalMarkdownPath = uploadedMarkdown.filePath;
+			markdownFileId = uploadedMarkdown.fileId;
+		}
 		markdownPath = finalMarkdownPath;
 
 		const parsedDoc = await parseMarkdown(source);
@@ -312,7 +413,7 @@ export async function publishPost(
 			prisma.mediaAsset.upsert({
 				where: { path: finalMarkdownPath },
 				create: {
-					fileId: uploadedMarkdown.fileId,
+					fileId: markdownFileId,
 					path: finalMarkdownPath,
 					kind: "markdown",
 					ownerType: "post",
@@ -320,7 +421,7 @@ export async function publishPost(
 					meta: { version, contentHash },
 				},
 				update: {
-					fileId: uploadedMarkdown.fileId,
+					fileId: markdownFileId,
 					ownerType: "post",
 					ownerId: input.slug,
 					meta: { version, contentHash },
@@ -332,6 +433,7 @@ export async function publishPost(
 				prisma.mediaAsset.upsert({
 					where: { path: coverImagePath },
 					create: {
+						fileId: coverFileId,
 						path: coverImagePath,
 						kind: "cover",
 						ownerType: "post",
@@ -339,6 +441,7 @@ export async function publishPost(
 						meta: { version, source: coverSource ?? "provided" },
 					},
 					update: {
+						fileId: coverFileId,
 						ownerType: "post",
 						ownerId: input.slug,
 						meta: { version, source: coverSource ?? "provided" },
@@ -401,6 +504,7 @@ export async function publishPost(
 	// 草稿：不上传 ImageKit 公开目录，原文保存在 MongoDB，PRD/DB 记录元数据
 	const draftMarkdown = buildMarkdown(input, coverImagePath || "").source;
 	const draftHash = createHash("sha256").update(draftMarkdown).digest("hex");
+	version = `draft-${buildVersion(draftMarkdown)}`;
 	const parsedDraft = await parseMarkdown(draftMarkdown);
 
 	const draftTranslations = [

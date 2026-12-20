@@ -13,7 +13,7 @@ import { getLocale, localizeUrl } from "#/paraglide/runtime";
  */
 
 const rawSiteUrl =
-	(import.meta.env as { VITE_SITE_URL?: string }).VITE_SITE_URL ||
+	(import.meta.env as { VITE_SITE_URL?: string } | undefined)?.VITE_SITE_URL ||
 	"https://dam.luhanxin.com";
 
 export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");

@@ -1,13 +1,12 @@
 // DAM 博客元数据（PostgreSQL / Supabase）
 // 事实源：文章元数据、状态、翻译、标签、版本指针；Markdown 原文与媒体在 ImageKit。
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("POSTGRES_PRISMA_URL")
-  directUrl = env("POSTGRES_URL_NON_POOLING")
+  provider = "postgresql"
 }
 
 enum PostStatus {

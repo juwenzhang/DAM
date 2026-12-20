@@ -19,7 +19,6 @@ const raw = await readFile(path.resolve(process.cwd(), file), "utf-8");
 const parsed = parseImportedMarkdown(raw, path.basename(file));
 const result = await publishPost({
 	...parsed,
-	coverImage: undefined,
 	status: asDraft ? "draft" : "published",
 });
 console.log(JSON.stringify(result, null, 2));
