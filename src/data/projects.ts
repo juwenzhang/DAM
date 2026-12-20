@@ -27,6 +27,8 @@ export interface ProjectSeed {
 	/** GitHub description 为空时的兜底文案 */
 	description?: string;
 	descriptionEn?: string;
+	/** 项目封面图（ImageKit CDN），点击封面跳转仓库 */
+	coverImage?: string;
 	status?: ProjectStatus;
 	techStack: string[];
 	techStackEn?: string[];
@@ -45,6 +47,7 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 	{
 		owner: "juwenzhang",
 		repo: "DAM",
+		coverImage: "https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/dam.webp",
 		title: "DAM · Personal Dev Hub",
 		description:
 			"个人数字枢纽：博客 / 作品集 / 工作与实习经历 / 数据看板，基于 TanStack Start 与 Headless DAM 构建",
@@ -63,12 +66,19 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 	{
 		owner: "juwenzhang",
 		repo: "lhx-kit",
+		coverImage:
+			"https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/lhx-kit.webp",
+		description: "TypeScript Monorepo 工程化工具集，沉淀开发体验与公共能力",
+		descriptionEn:
+			"TypeScript monorepo engineering toolkit for developer experience and shared utilities",
 		techStack: ["TypeScript", "Monorepo", "DX"],
 		star: emptyStar(),
 	},
 	{
 		owner: "juwenzhang",
 		repo: "rag-workbench",
+		coverImage:
+			"https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/rag-workbench.webp",
 		description: "RAG 工作台",
 		descriptionEn: "RAG workbench",
 		techStack: ["TypeScript", "RAG", "LLM"],
@@ -84,6 +94,10 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 	{
 		owner: "juwenzhang",
 		repo: "searchlight",
+		coverImage:
+			"https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/searchlight.webp",
+		description: "基于 Rust + WASM 的全文检索实验",
+		descriptionEn: "Full-text search experiment built with Rust and WASM",
 		techStack: ["Rust", "WASM", "全文检索"],
 		techStackEn: ["Rust", "WASM", "Full-text search"],
 		star: emptyStar(),
@@ -136,12 +150,21 @@ export const PROJECT_SEEDS: ProjectSeed[] = [
 	{
 		owner: "lhx-space",
 		repo: "infra-sso",
+		coverImage:
+			"https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/infra-sso.webp",
+		description: "基于 Rust 的 SSO / OAuth2 单点登录服务",
+		descriptionEn: "SSO and OAuth2 single sign-on service built with Rust",
 		techStack: ["Rust", "SSO", "OAuth2"],
 		star: emptyStar(),
 	},
 	{
 		owner: "lhx-space",
 		repo: "agent-engine",
+		coverImage:
+			"https://ik.imagekit.io/sy7f7ktnd/dam-projects/covers/agent-engine.webp",
+		description: "TypeScript Agent 引擎，探索 AI 工作流与工具调用",
+		descriptionEn:
+			"TypeScript agent engine exploring AI workflows and tool calling",
 		techStack: ["TypeScript", "Agent", "AI"],
 		star: emptyStar(),
 	},

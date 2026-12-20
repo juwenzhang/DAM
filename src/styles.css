@@ -1120,3 +1120,166 @@ a {
 		transition: none;
 	}
 }
+
+/* ── About 文章跑马灯 ── */
+.articles-marquee {
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+	mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.articles-marquee-track {
+	animation: marquee 40s linear infinite;
+	will-change: transform;
+}
+
+.articles-marquee:hover .articles-marquee-track,
+.articles-marquee:focus-within .articles-marquee-track {
+	animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.articles-marquee {
+		overflow-x: auto;
+		-webkit-mask-image: none;
+		mask-image: none;
+	}
+
+	.articles-marquee-track {
+		animation: none;
+		width: auto;
+		transform: none;
+	}
+}
+
+/* ── 打印 / 导出 PDF ── */
+@media print {
+	:root,
+	:root[data-theme],
+	:root[data-theme="light"],
+	:root[data-theme="dark"] {
+		color-scheme: light;
+		--void: #ffffff;
+		--void-soft: #ffffff;
+		--void-deep: #f7f2ee;
+		--panel: #ffffff;
+		--panel-strong: #ffffff;
+		--surface-solid: #ffffff;
+		--surface: #ffffff;
+		--sakura: #a55a74;
+		--sakura-deep: #8d4860;
+		--sakura-glow: transparent;
+		--blush: #8d4860;
+		--ember: #b46a2e;
+		--ink: #2a1a1d;
+		--ink-soft: #5d4a4d;
+		--line: #e3d5d0;
+		--line-strong: #c9b5af;
+		--header-bg: #ffffff;
+		--chip-bg: #f7f0ed;
+		--chip-line: #dcc8c2;
+		--wallpaper: none;
+		--background: #ffffff;
+		--foreground: #2a1a1d;
+		--card: #ffffff;
+		--card-foreground: #2a1a1d;
+		--border: #e3d5d0;
+		--primary: #a55a74;
+		--primary-foreground: #ffffff;
+		--muted: #f7f0ed;
+		--muted-foreground: #5d4a4d;
+	}
+
+	html,
+	body {
+		background: #ffffff !important;
+	}
+
+	body {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* 打印快照必须展示所有入场动画内容，避免刚打开页面或滚动后导出时出现空白 */
+	.rise-in,
+	[class*="rise-in"] {
+		animation: none !important;
+		opacity: 1 !important;
+		transform: none !important;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+
+	img {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	h2,
+	h3 {
+		break-after: avoid;
+		page-break-after: avoid;
+	}
+
+	.site-header,
+	.site-footer,
+	.no-print,
+	[data-slot="dialog-overlay"],
+	[data-slot="dialog-content"],
+	[role="dialog"] {
+		display: none !important;
+	}
+
+	main {
+		padding: 0 !important;
+	}
+
+	.island-shell,
+	.feature-card,
+	.hud-corners {
+		background: #ffffff !important;
+		box-shadow: none !important;
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.hud-corners::before,
+	.hud-corners::after {
+		display: none !important;
+	}
+
+	iframe {
+		display: none !important;
+	}
+
+	.articles-marquee {
+		overflow: visible !important;
+		-webkit-mask-image: none !important;
+		mask-image: none !important;
+	}
+
+	.articles-marquee-track {
+		animation: none !important;
+		transform: none !important;
+		width: auto !important;
+		flex-wrap: wrap !important;
+	}
+
+	.articles-marquee-track > [aria-hidden="true"] {
+		display: none !important;
+	}
+
+	a {
+		color: inherit !important;
+		text-decoration: none !important;
+	}
+
+	@page {
+		size: A4;
+		margin: 12mm 12mm 14mm;
+	}
+}

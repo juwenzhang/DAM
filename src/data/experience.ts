@@ -45,6 +45,8 @@ export interface ExperienceEntry {
 	roleEn?: string;
 	department: string;
 	departmentEn?: string;
+	/** 卡片背景图（如公司官网首屏视觉），用于简历经历卡片装饰 */
+	backgroundImage?: string;
 	location: string;
 	locationEn?: string;
 	startDate: string;
@@ -66,6 +68,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		company: "腾讯",
 		companyEn: "Tencent",
 		companyLogo: imagekitUrl("dam-experience-logos/tencent.svg"),
+		backgroundImage: imagekitUrl("dam-decor/experience-bgs/tencent.webp"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",
@@ -105,6 +108,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		company: "百度网盘",
 		companyEn: "Baidu Netdisk",
 		companyLogo: imagekitUrl("dam-experience-logos/baidu.svg"),
+		backgroundImage: imagekitUrl("dam-decor/experience-bgs/baidu.webp"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",
@@ -144,6 +148,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		company: "字节跳动",
 		companyEn: "ByteDance",
 		companyLogo: imagekitUrl("dam-experience-logos/bytedance.svg"),
+		backgroundImage: imagekitUrl("dam-decor/experience-bgs/bytedance.webp"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",
