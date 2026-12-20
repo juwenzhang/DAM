@@ -1,10 +1,12 @@
 /**
- * 工作与实习经历数据（字段约定见 CLAUDE.md §5）。
+ * 经历数据（字段约定见 CLAUDE.md §5）。
  *
- * 注意：当前为示例数据，请替换为真实经历。
- * companyLogo 留空时渲染公司首字母徽标；后续接入 ImageKit 后填 CDN 地址即可。
+ * companyLogo 留空时渲染首字徽标；后续接入 ImageKit 后填 CDN 地址即可。
  * endDate 为 null 表示「至今」。
+ * category 用于经历页分组：work 在左栏，campus / project / github 在右栏。
  */
+
+import { PROJECT_SEEDS } from "#/data/projects";
 
 export const EXPERIENCE_TYPES = [
 	"full-time",
@@ -15,14 +17,26 @@ export const EXPERIENCE_TYPES = [
 
 export type ExperienceType = (typeof EXPERIENCE_TYPES)[number];
 
+export const EXPERIENCE_CATEGORIES = [
+	"work",
+	"campus",
+	"project",
+	"github",
+] as const;
+
+export type ExperienceCategory = (typeof EXPERIENCE_CATEGORIES)[number];
+
 export interface ExperienceLink {
 	label: string;
+	labelEn?: string;
 	url: string;
 }
 
 export interface ExperienceEntry {
 	id: string;
-	type: ExperienceType;
+	category: ExperienceCategory;
+	/** 工作经历的类型（全职 / 实习 / 兼职 / 合同）；校园、项目、GitHub 可省略 */
+	type?: ExperienceType;
 	company: string;
 	companyEn?: string;
 	companyLogo: string;
@@ -43,119 +57,272 @@ export interface ExperienceEntry {
 	links: ExperienceLink[];
 }
 
-export const EXPERIENCE_ENTRIES: ExperienceEntry[] = [
+const WORK_ENTRIES: ExperienceEntry[] = [
 	{
-		id: "intern-001",
+		id: "intern-2026-tencent",
+		category: "work",
 		type: "internship",
-		company: "云栖智能",
-		companyEn: "Yunqi Intelligence",
-		companyLogo: "",
-		role: "前端开发实习生",
-		roleEn: "Frontend Development Intern",
-		department: "基础平台部",
-		departmentEn: "Platform Infrastructure",
-		location: "杭州",
-		locationEn: "Hangzhou",
-		startDate: "2025-06",
-		endDate: "2025-09",
-		summary:
-			"参与内部组件库与监控看板开发，负责图表模块与主题系统，沉淀组件文档。",
-		summaryEn:
-			"Worked on the internal component library and monitoring dashboard, owning chart modules and the theme system, and documented components.",
-		highlights: [
-			"独立交付监控看板暗色主题，覆盖 12 个业务页面",
-			"沉淀组件文档与使用示例 20+ 篇",
-		],
-		highlightsEn: [
-			"Delivered the monitoring dashboard's dark theme independently, covering 12 business pages",
-			"Wrote 20+ component docs and usage examples",
-		],
-		techStack: ["React", "TypeScript", "AntV"],
-		relatedProjectIds: ["proj-002"],
-		links: [],
-	},
-	{
-		id: "intern-002",
-		type: "internship",
-		company: "雾芯网络",
-		companyEn: "Wuxin Network",
-		companyLogo: "",
+		company: "腾讯",
+		companyEn: "Tencent",
+		companyLogo: "/company-logos/tencent.svg",
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
-		department: "效率工具组",
-		departmentEn: "Productivity Tools",
-		location: "北京",
-		locationEn: "Beijing",
-		startDate: "2026-01",
-		endDate: null,
+		department: "",
+		departmentEn: "",
+		location: "",
+		locationEn: "",
+		startDate: "2026-02",
+		endDate: "2026-09",
 		summary:
-			"负责内部工具的全栈开发，服务端与前端独立交付，统一第三方 API 接入方式。",
+			"参与腾讯全栈与 AI 相关业务开发，使用 Vue 与 Node.js 交付前后端功能，并参与 MCP 工具接入与 AI 工作流探索。",
 		summaryEn:
-			"Owned full-stack development of internal tools, shipping both backend and frontend independently and unifying third-party API integration.",
+			"Worked on full-stack and AI-related projects at Tencent, shipping frontend and backend features with Vue and Node.js while integrating MCP tools and exploring AI workflows.",
 		highlights: [
-			"搭建 Server Functions 代理层，统一缓存、限流与错误降级",
-			"将内部发布流程从 30 分钟压缩到 5 分钟",
+			"基于 Vue + Node.js 参与业务全栈开发，负责前端页面、接口联调与基础服务端能力交付",
+			"参与 MCP（Model Context Protocol）相关工具接入与封装，将内部能力注册为可供 AI 调用的工具",
+			"结合 AI 工作流探索研发提效场景，参与工具调用链路调试与问题排查",
 		],
 		highlightsEn: [
-			"Built a Server Functions proxy layer with unified caching, rate limiting, and graceful fallbacks",
-			"Cut the internal release process from 30 minutes to 5 minutes",
+			"Contributed to full-stack development with Vue and Node.js, delivering frontend pages, API integration, and core backend capabilities",
+			"Integrated and wrapped MCP (Model Context Protocol) tools, exposing internal capabilities as callable tools for AI",
+			"Explored AI workflows for engineering productivity, helping debug tool-calling chains and troubleshoot issues",
 		],
-		techStack: ["TanStack Start", "Server Functions", "Tailwind"],
-		relatedProjectIds: ["proj-001"],
-		links: [],
+		techStack: ["Vue", "Node.js", "MCP", "AI"],
+		relatedProjectIds: [],
+		links: [
+			{
+				label: "官网",
+				labelEn: "Official Site",
+				url: "https://www.tencent.com/",
+			},
+		],
 	},
 	{
-		id: "full-001",
-		type: "full-time",
-		company: "深空互动",
-		companyEn: "Deep Space Interactive",
-		companyLogo: "",
-		role: "前端工程师",
-		roleEn: "Frontend Engineer",
-		department: "增长技术组",
-		departmentEn: "Growth Engineering",
-		location: "北京",
-		locationEn: "Beijing",
-		startDate: "2024-07",
-		endDate: "2024-12",
-		summary: "负责活动页与营销搭建平台的前端开发，关注性能与可维护性。",
+		id: "intern-2025-baidu-netdisk",
+		category: "work",
+		type: "internship",
+		company: "百度网盘",
+		companyEn: "Baidu Netdisk",
+		companyLogo: "/company-logos/baidu.svg",
+		role: "全栈开发实习生",
+		roleEn: "Full-stack Development Intern",
+		department: "",
+		departmentEn: "",
+		location: "",
+		locationEn: "",
+		startDate: "2025-07",
+		endDate: "2025-12",
+		summary:
+			"参与百度网盘全栈开发，核心参与 CDN 离线包架构搭建、BFF 接口开发与内部基建建设。",
 		summaryEn:
-			"Built frontend for campaign pages and the marketing page builder, with a focus on performance and maintainability.",
+			"Worked on full-stack development for Baidu Netdisk, focusing on the CDN offline package architecture, BFF API development, and internal infrastructure.",
 		highlights: [
-			"活动页首屏耗时下降 40%",
-			"搭建低代码营销模板 8 套，复用率 70%",
+			"参与 CDN 离线包架构搭建，负责资源组织、按需加载与离线访问链路的开发与联调",
+			"参与 BFF 接口开发与数据聚合，使用 TypeScript 维护前后端类型约定与接口联调",
+			"参与前端内部基建与工程化建设，使用 pnpm 维护公共依赖、脚本与构建流程",
 		],
 		highlightsEn: [
-			"Reduced campaign page first-screen load time by 40%",
-			"Built 8 low-code marketing templates with a 70% reuse rate",
+			"Contributed to the CDN offline package architecture, building resource organization, on-demand loading, and offline access flows",
+			"Developed BFF APIs and data aggregation, maintaining frontend-backend type contracts with TypeScript",
+			"Contributed to internal frontend infrastructure and tooling, managing shared dependencies, scripts, and build flows with pnpm",
 		],
-		techStack: ["React", "Vite", "Biome"],
+		techStack: ["Vue", "TypeScript", "CDN", "BFF", "pnpm", "Node.js"],
+		relatedProjectIds: [],
+		links: [
+			{
+				label: "官网",
+				labelEn: "Official Site",
+				url: "https://pan.baidu.com/",
+			},
+		],
+	},
+	{
+		id: "intern-2025-bytedance",
+		category: "work",
+		type: "internship",
+		company: "字节跳动",
+		companyEn: "ByteDance",
+		companyLogo: "/company-logos/bytedance.svg",
+		role: "全栈开发实习生",
+		roleEn: "Full-stack Development Intern",
+		department: "",
+		departmentEn: "",
+		location: "",
+		locationEn: "",
+		startDate: "2025-01",
+		endDate: "2025-05",
+		summary:
+			"参与字节跳动业务全栈开发，基于 React、TypeScript 与 Node.js 交付前端页面、服务端接口与内部工具。",
+		summaryEn:
+			"Worked on full-stack development at ByteDance, shipping frontend pages, server-side APIs, and internal tools with React, TypeScript, and Node.js.",
+		highlights: [
+			"基于 React + TypeScript 参与业务页面与通用组件开发，完成交互逻辑、联调与上线交付",
+			"使用 Node.js 参与服务端接口与内部工具开发，协助打通前后端数据链路",
+			"参与需求评审、测试与上线流程，配合团队完成问题定位与迭代优化",
+		],
+		highlightsEn: [
+			"Built business pages and shared components with React and TypeScript, covering interaction logic, API integration, and releases",
+			"Developed server-side APIs and internal tools with Node.js, helping connect frontend and backend data flows",
+			"Participated in requirement reviews, testing, and releases, collaborating on issue diagnosis and iteration",
+		],
+		techStack: ["React", "TypeScript", "Node.js"],
+		relatedProjectIds: [],
+		links: [
+			{
+				label: "官网",
+				labelEn: "Official Site",
+				url: "https://www.bytedance.com/",
+			},
+		],
+	},
+];
+
+const CAMPUS_ENTRIES: ExperienceEntry[] = [
+	{
+		id: "campus-cqupt-hongyan-2024",
+		category: "campus",
+		company: "重庆邮电大学",
+		companyEn: "Chongqing University of Posts and Telecommunications",
+		companyLogo: "",
+		role: "技术成员",
+		roleEn: "Tech Member",
+		department: "红岩网校工作站",
+		departmentEn: "Hongyan Online School Workstation",
+		location: "重庆",
+		locationEn: "Chongqing",
+		startDate: "2024-08",
+		endDate: null,
+		summary:
+			"加入重庆邮电大学红岩网校工作站，参与技术学习、项目实践与团队协作，持续打磨前端 / 全栈开发能力。",
+		summaryEn:
+			"Member of the Hongyan Online School Workstation at CQUPT, taking part in technical learning, project practice, and teamwork while building frontend and full-stack skills.",
+		highlights: [
+			"参与工作站日常技术学习、项目实践与团队协作",
+			"结合课程与开源项目持续输出前端 / 全栈实践与学习分享",
+		],
+		highlightsEn: [
+			"Participated in regular technical learning, project practice, and teamwork at the workstation",
+			"Connected coursework and open-source projects to keep building frontend and full-stack practice and sharing what I learn",
+		],
+		techStack: ["TypeScript", "React", "Vue", "Node.js"],
 		relatedProjectIds: [],
 		links: [],
 	},
+];
+
+const GITHUB_ENTRIES: ExperienceEntry[] = [
 	{
-		id: "part-001",
-		type: "part-time",
-		company: "开源社区",
-		companyEn: "Open-source Community",
+		id: "github-juwenzhang-2023",
+		category: "github",
+		company: "GitHub",
+		companyEn: "GitHub",
 		companyLogo: "",
-		role: "开源贡献者",
-		roleEn: "Open-source Contributor",
-		department: "",
+		role: "开源开发者",
+		roleEn: "Open-source Developer",
+		department: "juwenzhang",
+		departmentEn: "juwenzhang",
 		location: "远程",
 		locationEn: "Remote",
 		startDate: "2023-09",
 		endDate: null,
-		summary: "维护个人开源项目，参与社区 issue 与 PR，持续输出工具类库。",
+		summary:
+			"持续维护个人 GitHub 开源仓库，覆盖前端工程、全栈应用、Rust 与 AI 工具等方向，保持活跃提交与项目迭代。",
 		summaryEn:
-			"Maintain personal open-source projects, contribute to community issues and PRs, and keep shipping utility libraries.",
-		highlights: ["累计 130+ 公开仓库"],
-		highlightsEn: ["130+ public repositories in total"],
-		techStack: ["TypeScript"],
-		relatedProjectIds: ["proj-002"],
+			"Continuously maintaining personal open-source repositories on GitHub across frontend engineering, full-stack apps, Rust, and AI tooling, with steady commits and project iteration.",
+		highlights: [
+			"累计 130+ 公开仓库，覆盖前端、全栈、Rust 与 AI 等方向",
+			"持续维护个人与组织开源项目，沉淀工程实践与文档",
+		],
+		highlightsEn: [
+			"130+ public repositories spanning frontend, full-stack, Rust, and AI",
+			"Continuously maintaining personal and organization open-source projects with engineering notes and docs",
+		],
+		techStack: ["TypeScript", "Rust", "React", "Vue", "Node.js"],
+		relatedProjectIds: [],
 		links: [{ label: "GitHub", url: "https://github.com/juwenzhang" }],
 	},
 ];
+
+/** 作品集仓库时间节点：取自各仓库 GitHub created_at / pushed_at（DAM 为本地开发起始） */
+const PROJECT_TIMELINES: Record<
+	string,
+	{ startDate: string; endDate: string | null }
+> = {
+	"juwenzhang/DAM": { startDate: "2026-12", endDate: null },
+	"juwenzhang/lhx-kit": { startDate: "2026-05", endDate: "2026-12" },
+	"juwenzhang/rag-workbench": { startDate: "2026-10", endDate: "2026-10" },
+	"juwenzhang/community_platform": {
+		startDate: "2026-03",
+		endDate: "2026-08",
+	},
+	"juwenzhang/searchlight": { startDate: "2026-06", endDate: "2026-06" },
+	"juwenzhang/lyric-render": { startDate: "2026-02", endDate: "2026-02" },
+	"juwenzhang/error-monitor-sdk": {
+		startDate: "2025-12",
+		endDate: "2025-12",
+	},
+	"juwenzhang/react_music_ts": { startDate: "2025-03", endDate: "2025-04" },
+	"juwenzhang/blog_content_manager": {
+		startDate: "2025-02",
+		endDate: "2025-03",
+	},
+	"juwenzhang/byte_react_airbnb": {
+		startDate: "2025-02",
+		endDate: "2025-03",
+	},
+	"juwenzhang/juzhihong_hub": { startDate: "2025-03", endDate: "2025-03" },
+	"lhx-space/infra-docs": { startDate: "2026-08", endDate: "2026-11" },
+	"lhx-space/infra-sso": { startDate: "2026-08", endDate: "2026-08" },
+	"lhx-space/agent-engine": { startDate: "2026-08", endDate: "2026-10" },
+	"lhx-space/lhx-spec-hub": { startDate: "2026-08", endDate: "2026-08" },
+};
+
+const PROJECT_ENTRIES: ExperienceEntry[] = PROJECT_SEEDS.map<ExperienceEntry>(
+	(seed) => {
+		const key = `${seed.owner}/${seed.repo}`;
+		const timeline = PROJECT_TIMELINES[key] ?? {
+			startDate: "",
+			endDate: null,
+		};
+		const title = seed.title ?? seed.repo;
+		const summary = seed.description ?? `${title} 开源项目`;
+		return {
+			id: `project-${seed.owner}-${seed.repo}-${timeline.startDate}`.toLowerCase(),
+			category: "project",
+			company: key,
+			companyEn: key,
+			companyLogo: "",
+			role: title,
+			roleEn: title,
+			department: "",
+			departmentEn: "",
+			location: "",
+			locationEn: "",
+			startDate: timeline.startDate,
+			endDate: timeline.endDate,
+			summary,
+			summaryEn: seed.descriptionEn ?? summary,
+			highlights: [],
+			highlightsEn: [],
+			techStack: seed.techStack,
+			relatedProjectIds: [key],
+			links: [{ label: "GitHub", url: `https://github.com/${key}` }],
+		};
+	},
+).sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+export const EXPERIENCE_ENTRIES: ExperienceEntry[] = [
+	...WORK_ENTRIES,
+	...CAMPUS_ENTRIES,
+	...GITHUB_ENTRIES,
+	...PROJECT_ENTRIES,
+].sort((a, b) => {
+	const startCmp = b.startDate.localeCompare(a.startDate);
+	if (startCmp !== 0) return startCmp;
+	const aEnd = a.endDate ?? "9999-12";
+	const bEnd = b.endDate ?? "9999-12";
+	return bEnd.localeCompare(aEnd);
+});
 
 export function formatDateRange(
 	entry: ExperienceEntry,
@@ -180,5 +347,9 @@ export function localizeExperienceEntry(
 		location: entry.locationEn ?? entry.location,
 		summary: entry.summaryEn ?? entry.summary,
 		highlights: entry.highlightsEn ?? entry.highlights,
+		links: entry.links.map((link) => ({
+			...link,
+			label: link.labelEn ?? link.label,
+		})),
 	};
 }

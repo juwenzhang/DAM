@@ -48,9 +48,7 @@ function buildSitemap(): string {
 			changefreq: "monthly",
 			priority: "0.7",
 		},
-		{ path: "/work", changefreq: "monthly", priority: "0.7" },
-		{ path: "/internship", changefreq: "monthly", priority: "0.7" },
-		{ path: "/experience", changefreq: "monthly", priority: "0.7" },
+		{ path: "/experience", changefreq: "monthly", priority: "0.8" },
 		{ path: "/about", changefreq: "monthly", priority: "0.8" },
 		...posts.map((post) => ({
 			path: `/blog/${post.slug}`,

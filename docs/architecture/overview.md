@@ -20,7 +20,7 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{github,database,mq,vector,register-config}` 套件页、`/work`、`/internship`、`/experience`、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*` 307 重定向到新路径
+  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{github,database,mq,vector,register-config}` 套件页、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径
   - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/features/blog/`：文章索引与 Markdown 解析、渲染
   - `content.ts`：Vite `import.meta.glob` 构建期内联 `posts-index.json` 与 `posts/*.md`
@@ -36,7 +36,7 @@
   - `register-config-mcp/`：etcd / ZooKeeper / Nacos / Consul 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
   - `shared/`：`remote-types.ts`、`remote-network.ts`（SSRF 校验、URL 解析、鉴权头）、`remote-result.ts`、`remote-mcp-route.ts`（远程 MCP 端点统一限流与响应）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
-- `src/features/experience/`：工作 / 实习数据模型、时间线、筛选
+- `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
 - `src/data/`：`profile.ts`、`projects.ts`、`experience.ts`、`material-icons.ts`（构建期生成的图标清单）、`material-icon-map.ts`、`posts-index.json`、`posts/*.md`
 - `src/components/layout/`：Header / Footer / PageHeader / StatStrip / RouteStates（骨架屏 + 错误 + 404）
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）

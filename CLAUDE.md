@@ -7,9 +7,7 @@
 核心模块：
 - 博客（Markdown）
 - 作品集（Projects）
-- 工作经历（Work）
-- 实习经历（Internship）
-- 聚合经历时间线（Experience）
+- 工作与实习经历（Work & Internship，含时间线筛选）
 - 统计看板（Stats）
 - 关于页（About）
 
@@ -53,10 +51,11 @@ Markdown 文章：
 
 ## 5. 工作与实习经历数据规则
 - 数据优先放仓库内 JSON/TS 文件
-- 字段：id、type、company、companyLogo、role、department、location、startDate、endDate、summary、highlights、techStack、relatedProjectIds、links
-- type 支持 full-time / internship / part-time / contract
+- 字段：id、category、type、company、companyLogo、role、department、location、startDate、endDate、summary、highlights、techStack、relatedProjectIds、links
+- category 支持 work / campus / project / github（经历页：work 在左栏，campus / project / github 在右栏）
+- type 支持 full-time / internship / part-time / contract（用于工作经历类型徽标）
 - endDate 为 null 表示“至今”
-- 支持 /work、/internship、/experience，且 /experience 支持类型筛选
+- 统一使用 /experience 展示工作与实习经历，支持类型筛选；旧 /work、/internship 保留 307 重定向到 /experience
 - 公司 Logo 走 ImageKit
 
 ## 6. 文档导航（按需读取，不要默认全读）

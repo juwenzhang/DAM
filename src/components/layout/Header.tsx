@@ -16,8 +16,6 @@ function getNavItems(m: Messages) {
 		{ href: "/", label: m.nav_home() },
 		{ href: "/blog", label: m.nav_blog() },
 		{ href: "/projects", label: m.nav_projects() },
-		{ href: "/work", label: m.nav_work() },
-		{ href: "/internship", label: m.nav_internship() },
 		{ href: "/experience", label: m.nav_experience() },
 		{ href: "/about", label: m.nav_about() },
 		// 后续阶段再启用: { href: '/stats', label: m.nav_stats() },

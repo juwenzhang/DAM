@@ -40,9 +40,7 @@ function buildLlmsTxt(): string {
 		`- [博客](${SITE_URL}/blog): 技术笔记与实验日志列表`,
 		`- [作品集](${SITE_URL}/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
 		`- [Material Icons](${SITE_URL}/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
-		`- [工作经历](${SITE_URL}/work): 全职 / 兼职 / 合同经历记录`,
-		`- [实习经历](${SITE_URL}/internship): 实习经历记录`,
-		`- [经历时间线](${SITE_URL}/experience): 聚合全部经历，支持按类型筛选`,
+		`- [工作与实习](${SITE_URL}/experience): 聚合工作与实习经历，支持按类型筛选`,
 		`- [关于](${SITE_URL}/about): 作者简介、联系方式、技术栈与常见问题`,
 		"",
 	];

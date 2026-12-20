@@ -1090,3 +1090,33 @@ a {
 		transform: translateX(100%);
 	}
 }
+
+/* 经历时间线：折叠项使用 grid 行高过渡，配合交错延迟实现分批展开 / 收起 */
+.experience-collapse-grid {
+	display: grid;
+	grid-template-rows: 1fr;
+	opacity: 1;
+	transform: translateY(0);
+	transition:
+		grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1),
+		opacity 260ms ease,
+		transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.experience-collapse-grid[data-collapsed="true"] {
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transform: translateY(-10px);
+	pointer-events: none;
+}
+
+.experience-collapse-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.experience-collapse-grid {
+		transition: none;
+	}
+}

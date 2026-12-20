@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { EXPERIENCE_ENTRIES } from "#/data/experience";
@@ -11,6 +17,101 @@ import {
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
+
+/** 分组切换动画的稳定时间（最大交错延迟 + 行高过渡），期间不重复触发切换 */
+const GROUP_SETTLE_MS = 760;
+const RECHECK_DELAY_MS = GROUP_SETTLE_MS + 220;
+
+const PINNED_FLAGS = EXPERIENCE_ENTRIES.map((entry, index) => {
+	return (
+		index === 0 ||
+		entry.category === "work" ||
+		entry.category === "campus" ||
+		entry.category === "github"
+	);
+});
+
+const HIDDEN_ENTRIES = EXPERIENCE_ENTRIES.filter(
+	(_, index) => !PINNED_FLAGS[index],
+);
+
+const ANCHOR_IDS = EXPERIENCE_ENTRIES.filter(
+	(_, index) => PINNED_FLAGS[index],
+).map((entry) => entry.id);
+
+/** 把隐藏的项目经历按前后两个置顶经历切成组：滚动经过该阶段时展开对应组 */
+const GROUPS: { anchorId: string; entryIds: string[] }[] = [];
+{
+	let currentAnchorId = EXPERIENCE_ENTRIES[0]?.id;
+	let currentEntryIds: string[] = [];
+	for (let index = 0; index < EXPERIENCE_ENTRIES.length; index += 1) {
+		const entry = EXPERIENCE_ENTRIES[index];
+		if (PINNED_FLAGS[index]) {
+			if (currentAnchorId && currentEntryIds.length > 0) {
+				GROUPS.push({
+					anchorId: currentAnchorId,
+					entryIds: currentEntryIds,
+				});
+			}
+			currentAnchorId = entry.id;
+			currentEntryIds = [];
+		} else {
+			currentEntryIds.push(entry.id);
+		}
+	}
+	if (currentAnchorId && currentEntryIds.length > 0) {
+		GROUPS.push({ anchorId: currentAnchorId, entryIds: currentEntryIds });
+	}
+}
+
+/**
+ * 根据滚动方向与锚点在视口中的位置，决定当前应该展开哪一组经历。
+ * 向下：找最后一个进入视口上部的锚点；向上：找最靠前进入视口下部的锚点。
+ */
+function resolveGroupForScroll(direction: 1 | -1) {
+	if (direction === -1 && window.scrollY <= 2) {
+		return { target: null, anchorId: undefined };
+	}
+	const viewportHeight = window.innerHeight;
+	const threshold =
+		direction === 1
+			? Math.min(viewportHeight * 0.35, 340)
+			: Math.min(viewportHeight * 0.55, 520);
+	const measured = ANCHOR_IDS.map((id, index) => ({
+		id,
+		index,
+		rect: document
+			.querySelector<HTMLElement>(`[data-experience-id="${id}"]`)
+			?.getBoundingClientRect(),
+	})).filter((item) => item.rect);
+	if (measured.length === 0) return null;
+
+	if (direction === 1) {
+		const passed = measured.filter(
+			(item) => item.rect && item.rect.top < threshold,
+		);
+		if (passed.length === 0) return null;
+		const last = passed.reduce((best, item) =>
+			item.index > best.index ? item : best,
+		);
+		const target = last.index < GROUPS.length ? last.index : null;
+		return {
+			target,
+			anchorId: last.index > 0 ? ANCHOR_IDS[last.index] : undefined,
+		};
+	}
+
+	const passed = measured.filter(
+		(item) => item.rect && item.rect.top > threshold,
+	);
+	if (passed.length === 0) return null;
+	const first = passed.reduce((best, item) =>
+		item.index < best.index ? item : best,
+	);
+	const candidate = first.index - 1;
+	const target = candidate >= 0 && candidate < GROUPS.length ? candidate : null;
+	return { target, anchorId: undefined };
+}
 
 export const Route = createFileRoute("/experience")({
 	head: () =>
@@ -36,11 +137,182 @@ export const Route = createFileRoute("/experience")({
 function ExperiencePage() {
 	const m = useM();
 	const [filter, setFilter] = useState<ExperienceFilterKey>("all");
+	const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
+	const activeGroupRef = useRef<number | null>(null);
+	const previousGroupRef = useRef<number | null>(null);
+	const lastScrollDirectionRef = useRef<1 | -1>(1);
 
-	const entries =
+	// 切换分组前记录锚点，动画期间逐帧补偿滚动位置，避免当前卡片跳动
+	const anchorRef = useRef<{ id: string; top: number } | null>(null);
+	const anchorRafRef = useRef<number | null>(null);
+	const groupChangedAtRef = useRef(0);
+
+	const filteredEntries =
 		filter === "all"
 			? EXPERIENCE_ENTRIES
-			: EXPERIENCE_ENTRIES.filter((entry) => entry.type === filter);
+			: EXPERIENCE_ENTRIES.filter((entry) => entry.category === filter);
+
+	const hiddenIds =
+		filter === "all"
+			? new Set(HIDDEN_ENTRIES.map((entry) => entry.id))
+			: undefined;
+	const expandedIds =
+		filter === "all" && activeGroupId !== null
+			? new Set(GROUPS[activeGroupId]?.entryIds ?? [])
+			: undefined;
+
+	const swapGroupWithAnchor = useCallback(
+		(target: number | null, anchorId?: string) => {
+			if (activeGroupRef.current === target) return;
+			if (anchorRef.current) return;
+			if (anchorId) {
+				const anchor = document.querySelector<HTMLElement>(
+					`[data-experience-id="${anchorId}"]`,
+				);
+				if (anchor) {
+					anchorRef.current = {
+						id: anchorId,
+						top: anchor.getBoundingClientRect().top,
+					};
+				}
+			}
+			activeGroupRef.current = target;
+			setActiveGroupId(target);
+		},
+		[],
+	);
+
+	const applyScrollDirection = useCallback(
+		(direction: 1 | -1) => {
+			lastScrollDirectionRef.current = direction;
+			const candidate = resolveGroupForScroll(direction);
+			if (!candidate) return;
+			swapGroupWithAnchor(
+				candidate.target,
+				direction === 1 ? candidate.anchorId : undefined,
+			);
+		},
+		[swapGroupWithAnchor],
+	);
+
+	// 监听滚动：向下逐段展开下一组，向上逐段折叠并恢复上一组
+	useEffect(() => {
+		if (filter !== "all") return;
+
+		let lastScrollY = window.scrollY;
+		let raf = 0;
+
+		const handleScroll = () => {
+			cancelAnimationFrame(raf);
+			raf = requestAnimationFrame(() => {
+				const currentY = window.scrollY;
+				if (currentY === lastScrollY) return;
+				const direction: 1 | -1 = currentY > lastScrollY ? 1 : -1;
+				lastScrollY = currentY;
+				lastScrollDirectionRef.current = direction;
+				if (performance.now() - groupChangedAtRef.current < GROUP_SETTLE_MS) {
+					return;
+				}
+				const candidate = resolveGroupForScroll(direction);
+				if (!candidate) return;
+				swapGroupWithAnchor(
+					candidate.target,
+					direction === 1 ? candidate.anchorId : undefined,
+				);
+			});
+		};
+
+		window.addEventListener("scroll", handleScroll, { passive: true });
+		return () => {
+			cancelAnimationFrame(raf);
+			window.removeEventListener("scroll", handleScroll);
+		};
+	}, [filter, swapGroupWithAnchor]);
+
+	// 分组变化后：启动稳定锁，并在动画结束后按当前滚动方向校正一次
+	useEffect(() => {
+		if (previousGroupRef.current === activeGroupId) return;
+		previousGroupRef.current = activeGroupId;
+		activeGroupRef.current = activeGroupId;
+		if (filter !== "all") return;
+
+		groupChangedAtRef.current = performance.now();
+		const timer = window.setTimeout(() => {
+			applyScrollDirection(lastScrollDirectionRef.current);
+		}, RECHECK_DELAY_MS);
+		return () => window.clearTimeout(timer);
+	}, [activeGroupId, applyScrollDirection, filter]);
+
+	// 收起上方分组（或同时展开下方分组）时，把触发切换的锚点固定在原来的屏幕位置
+	useLayoutEffect(() => {
+		// activeGroupId 变化后触发新的锚点补偿循环
+		void activeGroupId;
+		const pending = anchorRef.current;
+		if (!pending) return;
+
+		let cancelled = false;
+		let lastSetY = window.scrollY;
+		let userDelta = 0;
+
+		const deadline = performance.now() + GROUP_SETTLE_MS;
+		const tick = () => {
+			if (cancelled) return;
+			const anchor = document.querySelector<HTMLElement>(
+				`[data-experience-id="${pending.id}"]`,
+			);
+			if (anchor) {
+				const currentY = window.scrollY;
+				const nativeDelta = currentY - lastSetY;
+				if (nativeDelta !== 0) userDelta += nativeDelta;
+				const targetTop = pending.top - userDelta;
+				const delta = anchor.getBoundingClientRect().top - targetTop;
+				if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+				lastSetY = window.scrollY;
+			}
+			if (performance.now() < deadline) {
+				anchorRafRef.current = requestAnimationFrame(tick);
+			} else {
+				anchorRafRef.current = null;
+				anchorRef.current = null;
+			}
+		};
+		anchorRafRef.current = requestAnimationFrame(tick);
+
+		return () => {
+			cancelled = true;
+			if (anchorRafRef.current !== null) {
+				cancelAnimationFrame(anchorRafRef.current);
+				anchorRafRef.current = null;
+			}
+			// 只有仍然是本次锚点时才清空，避免新一轮切换的待处理锚点被上一轮清理掉
+			if (anchorRef.current === pending) anchorRef.current = null;
+		};
+	}, [activeGroupId]);
+
+	const resetGroupTracking = () => {
+		activeGroupRef.current = null;
+		previousGroupRef.current = null;
+		groupChangedAtRef.current = 0;
+		if (anchorRafRef.current !== null) {
+			cancelAnimationFrame(anchorRafRef.current);
+			anchorRafRef.current = null;
+		}
+		anchorRef.current = null;
+		setActiveGroupId(null);
+	};
+
+	const workCount = EXPERIENCE_ENTRIES.filter(
+		(entry) => entry.category === "work",
+	).length;
+	const campusCount = EXPERIENCE_ENTRIES.filter(
+		(entry) => entry.category === "campus",
+	).length;
+	const projectCount = EXPERIENCE_ENTRIES.filter(
+		(entry) => entry.category === "project",
+	).length;
+	const githubCount = EXPERIENCE_ENTRIES.filter(
+		(entry) => entry.category === "github",
+	).length;
 
 	const stats = [
 		{
@@ -49,19 +321,24 @@ function ExperiencePage() {
 			icon: "folder-event",
 		},
 		{
-			label: m.experience_stat_full_time(),
-			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "full-time").length}`,
+			label: m.experience_stat_work(),
+			value: `${workCount}`,
 			icon: "folder-client",
 		},
 		{
-			label: m.experience_stat_internship(),
-			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "internship").length}`,
+			label: m.experience_stat_campus(),
+			value: `${campusCount}`,
 			icon: "folder-class",
 		},
 		{
-			label: m.experience_stat_part_time_contract(),
-			value: `${EXPERIENCE_ENTRIES.filter((e) => e.type === "part-time" || e.type === "contract").length}`,
-			icon: "folder-connection",
+			label: m.experience_stat_projects(),
+			value: `${projectCount}`,
+			icon: "folder-project",
+		},
+		{
+			label: m.experience_stat_github(),
+			value: `${githubCount}`,
+			icon: "folder-github",
 		},
 	];
 
@@ -74,10 +351,20 @@ function ExperiencePage() {
 			/>
 			<StatStrip items={stats} delay={140} />
 			<div className="rise-in mt-8" style={{ animationDelay: "180ms" }}>
-				<ExperienceFilter active={filter} onChange={setFilter} />
+				<ExperienceFilter
+					active={filter}
+					onChange={(next) => {
+						setFilter(next);
+						resetGroupTracking();
+					}}
+				/>
 			</div>
 			<main className="rise-in mt-8" style={{ animationDelay: "220ms" }}>
-				<ExperienceTimeline entries={entries} />
+				<ExperienceTimeline
+					entries={filteredEntries}
+					hiddenIds={hiddenIds}
+					expandedIds={expandedIds}
+				/>
 			</main>
 		</div>
 	);

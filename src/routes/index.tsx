@@ -38,32 +38,18 @@ function getModules(m: Messages) {
 			code: "02",
 		},
 		{
-			href: "/work",
-			label: m.home_module_work_label(),
-			desc: m.home_module_work_desc(),
-			icon: "folder-client",
-			code: "03",
-		},
-		{
-			href: "/internship",
-			label: m.home_module_internship_label(),
-			desc: m.home_module_internship_desc(),
-			icon: "folder-class",
-			code: "04",
-		},
-		{
 			href: "/experience",
 			label: m.home_module_experience_label(),
 			desc: m.home_module_experience_desc(),
 			icon: "folder-event",
-			code: "05",
+			code: "03",
 		},
 		{
 			href: "/about",
 			label: m.home_module_about_label(),
 			desc: m.home_module_about_desc(),
 			icon: "folder-home",
-			code: "06",
+			code: "04",
 		},
 	];
 }
@@ -247,7 +233,7 @@ function Home() {
 					</h2>
 					<hr className="neon-line mb-3 hidden flex-1 md:block" />
 				</div>
-				<div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 					{modules.map(({ href, label, desc, icon, code }) => (
 						<Link
 							key={href}
