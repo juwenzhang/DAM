@@ -2,7 +2,7 @@
 
 技术底座：TanStack Start + TanStack Router（file-router）+ TanStack Query + Tailwind CSS + Shadcn。
 服务端：TanStack Start Server Functions（BFF）+ 服务端路由（MCP / robots / sitemap / llms）。
-外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
+外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、通过 Vercel Integrations 接入的基础设施（MongoDB Atlas、Supabase / Postgres、Upstash Redis、Clerk，见 `docs/guides/vercel-integrations.md`）、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
 
 ## 数据流
 

@@ -29,9 +29,19 @@ pnpm dev
 | `GITHUB_TOKEN` | 站点页面（Server Functions：作品集 / commit / 活动图 / 统计）使用的 GitHub 访问令牌；MCP 端点不使用它 | 推荐（未配置会走未认证限额） |
 | `GITHUB_ORG_TOKEN` | 可选：访问组织仓库（`lhx-space`）的专用 token；不填时组织仓库走免认证公开 API（限额较低） | 组织有 token 策略限制时，建议配置 |
 | `VITE_SITE_URL` | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用） | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
+| `MONGODB_URI` | MongoDB Atlas 连接串（Vercel Integration 自动注入） | 接 MongoDB 时 |
+| `POSTGRES_*` | Supabase / Vercel Postgres 连接变量（`POSTGRES_URL`、`POSTGRES_POOLER_HOST`、`POSTGRES_PRISMA_URL` 等，Integration 自动注入） | 接 Supabase 数据库时 |
+| `SUPABASE_*` | Supabase 项目 URL、JWT secret、anon / service_role / publishable / secret key（Integration 自动注入；服务端密钥禁止 `VITE_`） | 接 Supabase 时 |
+| `VITE_PUBLIC_SUPABASE_*` | Supabase 公开变量（URL、anon key、publishable key，可下发浏览器） | 接 Supabase 前端时 |
+| `REDIS_URL` | Upstash Redis TLS 连接串 `rediss://...`（Integration 自动注入，仅服务端） | 接 Redis 时 |
+| `CLERK_SECRET_KEY` | Clerk 服务端密钥（Integration 自动注入，仅服务端） | 接 Clerk 时 |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk 集成输出的 publishable key；`NEXT_PUBLIC_` 在 Vite 中不会自动暴露，浏览器端使用需另配 `VITE_` 别名 | 接 Clerk 时 |
 
 规则：密钥只放服务端环境变量，不要加 `VITE_` 前缀；`.env.local` 已被 `.gitignore` 忽略，禁止提交。
-例外：`VITE_SITE_URL` 是公开的站点地址，不是密钥，可以加 `VITE_` 前缀以便浏览器端生成绝对 URL。
+例外：`VITE_SITE_URL` 是公开的站点地址，不是密钥，可以加 `VITE_` 前缀以便浏览器端生成绝对 URL；`VITE_PUBLIC_SUPABASE_*` 仅放可公开的 URL / anon / publishable key。
+
+> MongoDB、Supabase、Upstash Redis、Clerk 均通过 **Vercel Integrations / Marketplace** 一键开通并自动注入环境变量，完整申请步骤、`vercel env pull` 本地同步与排查见 `docs/guides/vercel-integrations.md`。
+> 文件上传 CDN 选型（ImageKit vs Cloudinary）、ImageKit 开通步骤、上传方式与安全清单见 `docs/guides/imagekit-upload.md`；ImageKit 存储目录约定与日常操作见 `docs/guides/imagekit-operations.md`；博客迁移到云存储的整体设计见 `docs/architecture/blog-storage-migration.md`。
 
 ### GitHub Token 获取与配置
 1. 登录 GitHub → 右上角头像 → **Settings** → **Developer settings** → **Personal access tokens**。

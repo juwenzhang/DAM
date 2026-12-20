@@ -27,6 +27,10 @@ pnpm dev
 - 架构概览：docs/architecture/overview.md
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
+- Vercel Integrations 接入教程：docs/guides/vercel-integrations.md
+- 文件上传选型与 ImageKit 学习指南：docs/guides/imagekit-upload.md
+- ImageKit 目录设计与操作指导：docs/guides/imagekit-operations.md
+- 博客存储迁移设计：docs/architecture/blog-storage-migration.md
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
 - 国际化（i18n）指南：docs/guides/i18n.md
 - 自定义域名实操记录：docs/guides/custom-domain.md

@@ -62,11 +62,15 @@ Markdown 文章：
 - 产品范围：docs/product/prd.md
 - 分阶段路线图：docs/product/roadmap.md
 - 架构概览：docs/architecture/overview.md
+- 博客存储迁移设计：docs/architecture/blog-storage-migration.md
 - 架构决策记录：docs/adr/
   - ep: docs/adr/ep-1-use-file-router.md
   - ep: docs/adr/ep-2-seo-geo-route-states.md
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
+- Vercel Integrations 接入教程（环境变量申请）：docs/guides/vercel-integrations.md
+- 文件上传选型与 ImageKit 学习指南：docs/guides/imagekit-upload.md
+- ImageKit 目录设计与操作指导：docs/guides/imagekit-operations.md
 - SEO / GEO 与路由体验 SOP：docs/guides/seo-geo.md
 - 国际化指南：docs/guides/i18n.md
 - 国际化踩坑复盘（STAR）：docs/guides/i18n-locale-switch-case-study.md
