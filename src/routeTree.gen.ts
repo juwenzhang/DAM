@@ -24,9 +24,11 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as BlogManageRouteImport } from './routes/blog/manage'
 import { Route as BlogNewRouteImport } from './routes/blog/new'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
+import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
 import { Route as ApimcpMqRouteImport } from './routes/api/(mcp)/mq'
@@ -128,6 +130,11 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRouteRoute,
 } as any)
+const BlogManageRoute = BlogManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
+  getParentRoute: () => BlogRouteRoute,
+} as any)
 const BlogNewRoute = BlogNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -142,6 +149,11 @@ const ProjectsMaterialIconsRoute = ProjectsMaterialIconsRouteImport.update({
   id: '/material-icons',
   path: '/material-icons',
   getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const ShareTokenRoute = ShareTokenRouteImport.update({
+  id: '/share/$token',
+  path: '/share/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApimcpDatabaseRoute = ApimcpDatabaseRouteImport.update({
   id: '/api/(mcp)/database',
@@ -291,8 +303,10 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
@@ -334,8 +348,10 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/api/database': typeof ApimcpDatabaseRoute
@@ -378,8 +394,10 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
@@ -425,8 +443,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/manage'
     | '/blog/new'
     | '/projects/material-icons'
+    | '/share/$token'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
@@ -468,8 +488,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/manage'
     | '/blog/new'
     | '/projects/material-icons'
+    | '/share/$token'
     | '/blog'
     | '/projects'
     | '/api/database'
@@ -511,8 +533,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/manage'
     | '/blog/new'
     | '/projects/material-icons'
+    | '/share/$token'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
@@ -556,6 +580,7 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRoute
+  ShareTokenRoute: typeof ShareTokenRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
   ApimcpGithubRoute: typeof ApimcpGithubRoute
   ApimcpMqRoute: typeof ApimcpMqRoute
@@ -672,6 +697,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRouteRoute
     }
+    '/blog/manage': {
+      id: '/blog/manage'
+      path: '/manage'
+      fullPath: '/blog/manage'
+      preLoaderRoute: typeof BlogManageRouteImport
+      parentRoute: typeof BlogRouteRoute
+    }
     '/blog/new': {
       id: '/blog/new'
       path: '/new'
@@ -692,6 +724,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/material-icons'
       preLoaderRoute: typeof ProjectsMaterialIconsRouteImport
       parentRoute: typeof ProjectsRouteRoute
+    }
+    '/share/$token': {
+      id: '/share/$token'
+      path: '/share/$token'
+      fullPath: '/share/$token'
+      preLoaderRoute: typeof ShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/(mcp)/database': {
       id: '/api/(mcp)/database'
@@ -873,6 +912,7 @@ declare module '@tanstack/react-router' {
 
 interface BlogRouteRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
+  BlogManageRoute: typeof BlogManageRoute
   BlogNewRoute: typeof BlogNewRoute
   BlogIndexRoute: typeof BlogIndexRoute
   BlogEditSlugRoute: typeof BlogEditSlugRoute
@@ -880,6 +920,7 @@ interface BlogRouteRouteChildren {
 
 const BlogRouteRouteChildren: BlogRouteRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
+  BlogManageRoute: BlogManageRoute,
   BlogNewRoute: BlogNewRoute,
   BlogIndexRoute: BlogIndexRoute,
   BlogEditSlugRoute: BlogEditSlugRoute,
@@ -976,6 +1017,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRoute,
+  ShareTokenRoute: ShareTokenRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
   ApimcpGithubRoute: ApimcpGithubRoute,
   ApimcpMqRoute: ApimcpMqRoute,

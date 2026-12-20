@@ -1,5 +1,5 @@
 /** 缓存结构版本：缓存字段 / URL 语义变化时 +1，自动隔离旧缓存 */
-export const BLOG_CACHE_SCHEMA = 2;
+export const BLOG_CACHE_SCHEMA = 3;
 
 export interface PostMeta {
 	slug: string;
@@ -10,6 +10,7 @@ export interface PostMeta {
 	date: string;
 	tags: string[];
 	coverImage: string;
+	viewCount: number;
 	/** 仅服务端内部使用，不随列表 / 访客响应下发给浏览器 */
 	filePath?: string;
 	updatedAt?: string;

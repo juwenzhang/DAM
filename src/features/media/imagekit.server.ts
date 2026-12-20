@@ -102,3 +102,61 @@ export async function fetchImageKitText(path: string): Promise<string | null> {
 	if (!response.ok) return null;
 	return response.text();
 }
+
+export async function listImageKitFolderFileIds(
+	folder: string,
+): Promise<string[]> {
+	const privateKey = process.env.IMAGEKIT_PRIVATE_KEY?.trim();
+	if (!privateKey) return [];
+	const auth = Buffer.from(`${privateKey}:`).toString("base64");
+	const normalized = `/${normalizeImageKitPath(folder)}`;
+	const fileIds: string[] = [];
+	const limit = 100;
+	for (let skip = 0; skip < 1000; skip += limit) {
+		const url = new URL("https://api.imagekit.io/v1/files");
+		url.searchParams.set("path", normalized);
+		url.searchParams.set("limit", String(limit));
+		url.searchParams.set("skip", String(skip));
+		const response = await fetch(url, {
+			headers: { Authorization: `Basic ${auth}` },
+			signal: AbortSignal.timeout(15_000),
+		});
+		if (!response.ok) {
+			throw new Error(
+				`ImageKit list failed: ${response.status} ${response.statusText}`,
+			);
+		}
+		const items = (await response.json()) as Array<{
+			type?: string;
+			fileId?: string;
+		}>;
+		for (const item of items) {
+			if (item.fileId) fileIds.push(item.fileId);
+		}
+		if (items.length < limit) break;
+	}
+	return fileIds;
+}
+
+export async function deleteImageKitFiles(
+	fileIds: string[],
+): Promise<{ deleted: string[]; errors: string[] }> {
+	const uniqueIds = Array.from(new Set(fileIds.filter(Boolean)));
+	const result: { deleted: string[]; errors: string[] } = {
+		deleted: [],
+		errors: [],
+	};
+	if (uniqueIds.length === 0 || !isImageKitConfigured()) return result;
+	const sdk = getImageKitClient();
+	for (const fileId of uniqueIds) {
+		try {
+			await sdk.files.delete(fileId);
+			result.deleted.push(fileId);
+		} catch (error) {
+			result.errors.push(
+				`${fileId}: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+	return result;
+}

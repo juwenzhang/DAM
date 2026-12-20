@@ -50,6 +50,7 @@ function mapMeta(post: PostWithRelations): PostMeta {
 		date: post.publishedDate.toISOString().slice(0, 10),
 		tags: post.tags.map((item) => item.tag.slug),
 		coverImage: post.coverImagePath ? imagekitUrl(post.coverImagePath) : "",
+		viewCount: post.viewCount ?? 0,
 		filePath:
 			post.markdownPath || `dam-posts/${post.slug}/${post.markdownVersion}.md`,
 	};
@@ -209,6 +210,29 @@ export async function findPublishedPost(slug: string): Promise<Post | null> {
 	} catch (error) {
 		console.warn(
 			"[blog] 远程详情读取失败：",
+			error instanceof Error ? error.message : error,
+		);
+		return null;
+	}
+}
+
+/** 记录一次文章阅读并返回最新阅读数；文章不存在或未发布时返回 null */
+export async function recordPostView(slug: string): Promise<number | null> {
+	try {
+		const prisma = getPrisma();
+		const updated = await prisma.post.updateMany({
+			where: { slug, status: PostStatus.PUBLISHED },
+			data: { viewCount: { increment: 1 } },
+		});
+		if (updated.count === 0) return null;
+		const post = await prisma.post.findUnique({
+			where: { slug },
+			select: { viewCount: true },
+		});
+		return post?.viewCount ?? null;
+	} catch (error) {
+		console.warn(
+			"[blog] 记录阅读数失败：",
 			error instanceof Error ? error.message : error,
 		);
 		return null;

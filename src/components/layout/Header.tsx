@@ -1,5 +1,14 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Github, LogIn, LogOut, Menu, PenLine, Twitter, X } from "lucide-react";
+import {
+	Github,
+	List,
+	LogIn,
+	LogOut,
+	Menu,
+	PenLine,
+	Twitter,
+	X,
+} from "lucide-react";
 import { useState } from "react";
 import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
@@ -135,14 +144,24 @@ function AuthControls() {
 	return (
 		<div className="flex items-center gap-1.5">
 			{viewer.isOwner && (
-				<Link
-					to="/blog/new"
-					preload="intent"
-					className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
-				>
-					<PenLine size={15} aria-hidden="true" />
-					<span className="hidden lg:inline">{m.nav_write()}</span>
-				</Link>
+				<>
+					<Link
+						to="/blog/new"
+						preload="intent"
+						className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
+					>
+						<PenLine size={15} aria-hidden="true" />
+						<span className="hidden lg:inline">{m.nav_write()}</span>
+					</Link>
+					<Link
+						to="/blog/manage"
+						preload="intent"
+						className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
+					>
+						<List size={15} aria-hidden="true" />
+						<span className="hidden lg:inline">{m.nav_manage()}</span>
+					</Link>
+				</>
 			)}
 			{viewer.imageUrl ? (
 				<img
@@ -179,7 +198,10 @@ export function Header() {
 	const navItems = [
 		...getNavItems(m),
 		...(viewer?.isOwner
-			? ([{ href: "/blog/new", label: m.nav_write() }] as const)
+			? ([
+					{ href: "/blog/new", label: m.nav_write() },
+					{ href: "/blog/manage", label: m.nav_manage() },
+				] as const)
 			: []),
 	];
 

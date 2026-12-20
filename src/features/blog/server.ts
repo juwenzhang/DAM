@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Post, PostMeta } from "./index";
 import { buildPostPreview } from "./preview";
-import { findPublishedPost, listPublishedPosts } from "./repository";
+import {
+	findPublishedPost,
+	listPublishedPosts,
+	recordPostView,
+} from "./repository";
 
 /**
  * 数据访问一律走 Server Functions：
@@ -40,4 +44,23 @@ export const getPostBySlug = createServerFn({ method: "GET" })
 			};
 		}
 		return { ...post, restricted: false };
+	});
+
+export const recordPostViewFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const slug =
+			typeof data === "object" && data !== null && "slug" in data
+				? (data as { slug?: unknown }).slug
+				: data;
+		if (
+			typeof slug !== "string" ||
+			!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim().toLowerCase())
+		) {
+			throw new Error("invalid slug");
+		}
+		return slug.trim().toLowerCase();
+	})
+	.handler(async (ctx): Promise<{ viewCount: number | null }> => {
+		const viewCount = await recordPostView(ctx.data);
+		return { viewCount };
 	});

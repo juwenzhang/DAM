@@ -2,6 +2,10 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 
 const IMGLINK_ENDPOINT = "https://imglink.ai/images";
+const OPENROUTER_CHAT_ENDPOINT =
+	"https://openrouter.ai/api/v1/chat/completions";
+const DEFAULT_OPENROUTER_PROMPT_MODEL = "~z-ai/glm-latest:free";
+const MAX_AI_PROMPT_LENGTH = 800;
 
 const STYLE_SUFFIX =
 	"warm hand-drawn engineering journal collage on a dark walnut desk, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner";
@@ -12,13 +16,12 @@ export interface CoverPromptInput {
 	description?: string;
 	tags?: string[];
 	prompt?: string;
+	content?: string;
 }
 
-export function buildCoverPrompt(input: CoverPromptInput): string {
+function buildCoverPromptBase(input: CoverPromptInput): string {
 	const custom = input.prompt?.trim();
-	if (custom) {
-		return custom.includes("no text") ? custom : `${custom}, ${STYLE_SUFFIX}`;
-	}
+	if (custom) return custom;
 	const topics = [
 		input.title,
 		input.description?.slice(0, 140),
@@ -26,7 +29,144 @@ export function buildCoverPrompt(input: CoverPromptInput): string {
 	]
 		.filter(Boolean)
 		.join("；");
-	return `Editorial cover illustration about: ${topics}. ${STYLE_SUFFIX}`;
+	return `Editorial cover illustration about: ${topics}.`;
+}
+
+export function buildCoverPrompt(input: CoverPromptInput): string {
+	const base = buildCoverPromptBase(input);
+	const hasStyle =
+		base.includes("no text") ||
+		base.includes("no readable text") ||
+		base.includes("no watermark");
+	return hasStyle ? base : `${base}, ${STYLE_SUFFIX}`;
+}
+
+function parseOpenRouterContent(content: unknown): string {
+	if (typeof content === "string") return content;
+	if (!Array.isArray(content)) return "";
+	return content
+		.map((part) => {
+			if (typeof part === "string") return part;
+			if (
+				part &&
+				typeof part === "object" &&
+				"text" in part &&
+				typeof part.text === "string"
+			) {
+				return part.text;
+			}
+			return "";
+		})
+		.join("");
+}
+
+async function requestOpenRouterCoverPrompt(
+	input: CoverPromptInput,
+): Promise<string | null> {
+	const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+	if (!apiKey) return null;
+	const model =
+		process.env.OPENROUTER_COVER_PROMPT_MODEL?.trim() ||
+		DEFAULT_OPENROUTER_PROMPT_MODEL;
+	const existing = input.prompt?.trim();
+	const context = [
+		`Article title: ${input.title}`,
+		input.description ? `Summary: ${input.description.slice(0, 500)}` : "",
+		input.tags?.length ? `Tags: ${input.tags.join(", ")}` : "",
+		input.content ? `Article excerpt:\n${input.content.slice(0, 3000)}` : "",
+		existing ? `User direction to refine (keep its intent): ${existing}` : "",
+	]
+		.filter(Boolean)
+		.join("\n");
+
+	const response = await fetch(OPENROUTER_CHAT_ENDPOINT, {
+		method: "POST",
+		headers: {
+			Authorization: `Bearer ${apiKey}`,
+			"Content-Type": "application/json",
+			"HTTP-Referer": process.env.VITE_SITE_URL || "https://dam.luhanxin.com",
+			"X-Title": "DAM Blog Cover Prompt",
+		},
+		body: JSON.stringify({
+			model,
+			temperature: 0.7,
+			max_tokens: 320,
+			messages: [
+				{
+					role: "system",
+					content:
+						"You are an art director for a personal engineering blog. Write one concise English image-generation prompt for a wide 1200x630 editorial cover. Describe the main visual metaphor, objects, composition, mood and lighting. Keep it under 80 words. Do not mention readable text, letters, logos or watermarks. Return only the prompt without quotes, markdown or explanation.",
+				},
+				{ role: "user", content: context },
+			],
+		}),
+		signal: AbortSignal.timeout(25_000),
+	});
+	if (!response.ok) {
+		const detail = await response.text().catch(() => "");
+		throw new Error(
+			`OpenRouter prompt failed: ${response.status} ${detail.slice(0, 200)}`,
+		);
+	}
+	const data = (await response.json()) as {
+		choices?: Array<{ message?: { content?: unknown } }>;
+	};
+	const raw = parseOpenRouterContent(data.choices?.[0]?.message?.content)
+		.trim()
+		.replace(/^["'`]+|["'`]+$/g, "")
+		.replace(/^prompt:\s*/i, "")
+		.trim();
+	if (!raw) throw new Error("OpenRouter returned an empty prompt");
+	return raw.slice(0, MAX_AI_PROMPT_LENGTH);
+}
+
+export async function generateCoverPromptAI(
+	input: CoverPromptInput,
+): Promise<string | null> {
+	try {
+		return await requestOpenRouterCoverPrompt(input);
+	} catch (error) {
+		console.warn(
+			"[cover] OpenRouter 提示词生成失败，降级使用本地提示词：",
+			error instanceof Error ? error.message : error,
+		);
+		return null;
+	}
+}
+
+export interface ResolvedCoverPrompt {
+	/** 返回给编辑器的提示词（不包含站点统一风格后缀） */
+	rawPrompt: string;
+	/** 实际传给封面生成服务的完整提示词 */
+	prompt: string;
+	source: "provided" | "ai" | "local";
+}
+
+export async function resolveCoverPrompt(
+	input: CoverPromptInput,
+	options: { forceAI?: boolean } = {},
+): Promise<ResolvedCoverPrompt> {
+	const custom = input.prompt?.trim();
+	if (custom && !options.forceAI) {
+		return {
+			rawPrompt: custom,
+			prompt: buildCoverPrompt(input),
+			source: "provided",
+		};
+	}
+	const aiPrompt = await generateCoverPromptAI(input);
+	if (aiPrompt) {
+		return {
+			rawPrompt: aiPrompt,
+			prompt: buildCoverPrompt({ ...input, prompt: aiPrompt }),
+			source: "ai",
+		};
+	}
+	return {
+		rawPrompt: buildCoverPromptBase(input),
+		prompt: buildCoverPrompt(input),
+		source: "local",
+	};
 }
 
 export function coverPromptHash(prompt: string): string {
@@ -102,22 +242,24 @@ export interface GeneratedCover {
 	source: "imglink" | "fallback";
 	prompt: string;
 	promptHash: string;
+	promptSource: ResolvedCoverPrompt["source"];
 }
 
 export async function generateCoverBuffer(
 	input: CoverPromptInput,
 ): Promise<GeneratedCover> {
-	const prompt = buildCoverPrompt(input);
+	const resolved = await resolveCoverPrompt(input);
+	const { prompt, source: promptSource } = resolved;
 	const promptHash = coverPromptHash(prompt);
 	try {
 		const buffer = await generateViaImglink(prompt);
-		return { buffer, source: "imglink", prompt, promptHash };
+		return { buffer, source: "imglink", prompt, promptHash, promptSource };
 	} catch (error) {
 		console.warn(
 			"[cover] imglink 生成失败，使用本地降级封面：",
 			error instanceof Error ? error.message : error,
 		);
 		const buffer = await renderFallbackCover(input.slug);
-		return { buffer, source: "fallback", prompt, promptHash };
+		return { buffer, source: "fallback", prompt, promptHash, promptSource };
 	}
 }

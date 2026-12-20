@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import matter from "gray-matter";
 import { z } from "zod";
 import { generateCoverBuffer } from "#/features/media/cover.server";
-import { uploadToImageKit } from "#/features/media/imagekit.server";
+import {
+	deleteImageKitFiles,
+	listImageKitFolderFileIds,
+	uploadToImageKit,
+} from "#/features/media/imagekit.server";
 import {
 	blogCoverFolder,
 	blogCoverPath,
@@ -217,6 +221,7 @@ export async function publishPost(
 				description: input.description,
 				tags: input.tags,
 				prompt: input.coverPrompt,
+				content: input.content,
 			});
 			coverBuffer = generated.buffer;
 			coverSource = generated.source;
@@ -755,8 +760,80 @@ export async function listAdminPosts() {
 		date: normalizeDateValue(post.publishedDate),
 		updatedAt: post.updatedAt.toISOString(),
 		coverImage: post.coverImagePath ? imagekitUrl(post.coverImagePath) : "",
+		viewCount: post.viewCount,
 		tags: post.tags.map((item) => item.tag.slug),
 	}));
+}
+
+export interface DeletePostResult {
+	slug: string;
+	deletedFiles: number;
+	warnings: string[];
+}
+
+/**
+ * 删除文章：清理 PostgreSQL（级联版本/翻译/标签）、媒体资产、
+ * MongoDB 读模型、Redis 缓存版本，以及 ImageKit 上的 Markdown 与封面文件。
+ * 外部存储清理失败不会回滚数据库删除，而是通过 warnings 返回。
+ */
+export async function deletePost(
+	rawSlug: string,
+): Promise<DeletePostResult | null> {
+	const slug = rawSlug.trim().toLowerCase();
+	const prisma = getPrisma();
+	const post = await prisma.post.findUnique({
+		where: { slug },
+		include: { versions: true },
+	});
+	if (!post) return null;
+
+	const assets = await prisma.mediaAsset.findMany({
+		where: { ownerId: slug },
+	});
+	const warnings: string[] = [];
+
+	await prisma.$transaction([
+		prisma.post.delete({ where: { slug } }),
+		prisma.mediaAsset.deleteMany({ where: { ownerId: slug } }),
+	]);
+
+	const collection = await getMongoCollection<PostDocument>("post_documents");
+	if (collection) {
+		try {
+			await collection.deleteOne({ _id: slug });
+		} catch (error) {
+			warnings.push(
+				`MongoDB 清理失败：${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+
+	await bumpBlogCacheVersion();
+
+	const fileIds = new Set<string>();
+	for (const asset of assets) {
+		if (asset.fileId) fileIds.add(asset.fileId);
+	}
+	for (const folder of [postMarkdownFolder(slug), blogCoverFolder(slug)]) {
+		try {
+			const ids = await listImageKitFolderFileIds(folder);
+			for (const id of ids) fileIds.add(id);
+		} catch (error) {
+			warnings.push(
+				`ImageKit 列表失败（${folder}）：${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+	const cleanup = await deleteImageKitFiles(Array.from(fileIds));
+	if (cleanup.errors.length > 0) {
+		warnings.push(...cleanup.errors);
+	}
+
+	return {
+		slug,
+		deletedFiles: cleanup.deleted.length,
+		warnings,
+	};
 }
 
 export { blogCoverPath, postMarkdownPath, normalizeImageKitPath };
