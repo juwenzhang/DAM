@@ -6,6 +6,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import { socialIconUrl } from "#/features/media/imagekit-paths";
 import { useM } from "#/lib/locale";
 
 export type ContactKind = "qq" | "wechat";
@@ -18,11 +19,11 @@ const CONTACT_META: Record<
 	}
 > = {
 	qq: {
-		icon: "/icons/qq.svg",
+		icon: socialIconUrl("qq.svg"),
 		scheme: (value) => `tencent://message/?uin=${value}&Site=&Menu=yes`,
 	},
 	wechat: {
-		icon: "/icons/wechat.svg",
+		icon: socialIconUrl("wechat.svg"),
 		scheme: () => "weixin://",
 	},
 };

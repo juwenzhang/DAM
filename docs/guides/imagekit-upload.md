@@ -60,7 +60,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 export const uploadProjectImage = createServerFn({ method: "POST" }).handler(async ({ data }) => {
   // data: FormData（file、folder、title、category 等）
-  // 1. 校验登录态 / 管理员权限（后续接入 Clerk）
+  // 1. 校验登录态 / 管理员权限（后续接入 GitHub 登录）
   // 2. 校验 MIME 与大小
   // 3. 调 ImageKit Node SDK 上传
   // 4. 返回 fileId / url / filePath
@@ -131,7 +131,7 @@ const result = await imagekit.upload({
 ## 6. 安全与性能清单
 
 - [ ] `IMAGEKIT_PRIVATE_KEY` 只在服务端读取，禁止 `VITE_` 前缀、禁止出现在任何客户端 bundle
-- [ ] 上传接口先校验权限（管理操作需登录 + 角色校验；接入 Clerk 后补全）
+- [ ] 上传接口先校验权限（管理操作需登录 + 角色校验；接入 GitHub 登录后补全）
 - [ ] 服务端校验文件类型与大小，限制上传 folder（防任意路径覆盖）
 - [ ] 断开 / 删除文件用服务端 `deleteFile(fileId)`，同样需要鉴权
 - [ ] 同一文件名覆盖上传时，展示 URL 带版本参数或重新生成 URL，处理 CDN 缓存

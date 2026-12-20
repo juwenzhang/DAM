@@ -1,6 +1,6 @@
 # ImageKit 目录设计与操作指导
 
-配合 `docs/architecture/blog-storage-migration.md` 使用：本文约定 ImageKit 的**存储目录 / 命名 / 元数据**，以及在控制台与代码中的**日常操作步骤**。目前 ImageKit 尚未配置，按本文从上到下做即可。
+配合 `docs/architecture/blog-storage-migration.md` 使用：本文约定 ImageKit 的**存储目录 / 命名 / 元数据**，以及在控制台与代码中的**日常操作步骤**。ImageKit 已配置完成，博客内容与站点 public 资源均已迁移到 `dam-*` 目录，仓库内不再保留 `src/data/posts`、`public/` 的本地副本。
 
 ## 1. 控制台一次性初始化
 
@@ -225,16 +225,16 @@ const source = await response.text();
 
 | 本地文件 | ImageKit 目标路径 |
 |---|---|
-| `src/data/posts/<slug>.md` | `dam-posts/<slug>/<version>.md` |
-| `public/blog-covers/<slug>.webp` | `dam-blog-covers/<slug>/<version>.webp` |
-| `public/avatar.webp` | `dam-site/avatar.webp` |
-| `public/og.webp` | `dam-site/og.webp` |
-| `public/bg*.webp` | `dam-site/bg/bg*.webp` |
-| `public/company-logos/<company>.svg` | `dam-experience-logos/<company>.svg`（或转 WebP / PNG） |
-| `public/icons/*.svg` | `dam-site/icons/*.svg` |
-| `public/material-icons/*` | 暂留仓库（数量大且随依赖生成，后续再评估） |
+| `src/data/posts/<slug>.md` | `dam-posts/<slug>/<version>.md`（本地已删除，PostgreSQL + ImageKit 为唯一来源） |
+| `public/blog-covers/<slug>.webp` | `dam-blog-covers/legacy/<slug>.webp`（旧封面已归档；新文章封面发布时自动生成到 `dam-blog-covers/<slug>/<version>.webp`） |
+| `public/avatar.webp` | `dam-site/avatar.webp`（本地已删除，代码引用 CDN） |
+| `public/og.webp` | `dam-site/og.webp`（本地已删除，代码引用 CDN） |
+| `public/bg*.webp` | `dam-site/bg/bg*.webp`（本地已删除，代码引用 CDN） |
+| `public/company-logos/<company>.svg` | `dam-experience-logos/<company>.svg`（本地已删除，经历数据引用 CDN） |
+| `public/icons/*.svg` | `dam-site/icons/*.svg`（本地已删除，代码引用 CDN） |
+| `public/material-icons/*` | `dam-projects/material-icons/*`（已上传；页面与图标组件引用 ImageKit） |
 
-提示：`public/blog-covers` 上传后，`coverImage` 存储建议改为 ImageKit 相对路径（如 `dam-blog-covers/<slug>/<version>.webp`），由统一工具函数 `imagekitUrl(path, transforms)` 生成完整 URL；迁移期兼容以 `/` 开头的站内旧路径。
+说明：数据库与缓存只保存 ImageKit 相对路径（如 `dam-blog-covers/<slug>/<version>.webp`），由 `imagekitUrl(path, transforms)` 统一生成完整 URL；`public/` 与 `src/data/posts/` 的本地副本已删除，站点运行时不再读取本地静态资源文件。
 
 ## 7. 验证方法
 
@@ -256,7 +256,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 ## 8. 安全清单
 
 - [ ] `IMAGEKIT_PRIVATE_KEY` 只在服务端 .env / Vercel 环境变量中，禁止 `VITE_` 前缀、禁止进 git
-- [ ] 上传 / 删除接口必须鉴权（管理员登录，后续接 Clerk），并限制 folder 白名单
+- [ ] 上传 / 删除接口必须鉴权（管理员登录，后续接 GitHub 登录），并限制 folder 白名单
 - [ ] 服务端校验 MIME、扩展名、大小；拒绝可执行文件
 - [ ] 草稿不入公开 `dam-posts/` 路径；需要托管草稿时用私有文件 + 签名 URL
 - [ ] 定期在 Media Library 核对资源与 `media_assets` 表，清理无用文件

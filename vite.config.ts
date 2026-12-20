@@ -9,6 +9,9 @@ import { defineConfig } from "vite";
 
 const config = defineConfig({
 	resolve: { tsconfigPaths: true },
+	server: {
+		port: 3000,
+	},
 	plugins: [
 		devtools(),
 		paraglideVitePlugin({

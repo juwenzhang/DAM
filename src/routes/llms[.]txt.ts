@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PROFILE } from "#/data/profile";
 import { PROJECT_SEEDS } from "#/data/projects";
-import { readPostsIndex } from "#/features/blog/content";
+import { listPublishedPosts } from "#/features/blog/repository";
 import { SITE_DESCRIPTION, SITE_URL } from "#/lib/seo";
 
 interface LlmsPost {
@@ -11,8 +11,9 @@ interface LlmsPost {
 	date: string;
 }
 
-function readPosts(): LlmsPost[] {
-	return readPostsIndex().map((post) => ({
+async function readPosts(): Promise<LlmsPost[]> {
+	const posts = await listPublishedPosts();
+	return posts.map((post) => ({
 		slug: post.slug,
 		title: post.title,
 		description: post.description,
@@ -20,8 +21,8 @@ function readPosts(): LlmsPost[] {
 	}));
 }
 
-function buildLlmsTxt(): string {
-	const posts = readPosts();
+async function buildLlmsTxt(): Promise<string> {
+	const posts = await readPosts();
 
 	const lines: string[] = [
 		"# DAM — luhanxin 的个人开发枢纽",
@@ -95,8 +96,8 @@ function buildLlmsTxt(): string {
 export const Route = createFileRoute("/llms.txt")({
 	server: {
 		handlers: {
-			GET: () =>
-				new Response(buildLlmsTxt(), {
+			GET: async () =>
+				new Response(await buildLlmsTxt(), {
 					status: 200,
 					headers: {
 						"Content-Type": "text/plain; charset=utf-8",

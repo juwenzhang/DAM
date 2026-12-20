@@ -4,8 +4,11 @@ import {
 	MATERIAL_ICONS,
 	type MaterialIconCategory,
 } from "#/data/material-icons";
+import {
+	materialIconsBaseUrl,
+	materialIconUrl,
+} from "#/features/media/imagekit-paths";
 import { type Messages, useM } from "#/lib/locale";
-import { SITE_URL } from "#/lib/seo";
 
 type CategoryFilter = "all" | MaterialIconCategory;
 
@@ -25,7 +28,7 @@ function getCategoryOptions(m: Messages): ReadonlyArray<{
 }
 
 function iconUrl(name: string): string {
-	return `${SITE_URL}/material-icons/${encodeURIComponent(name)}.svg`;
+	return materialIconUrl(name);
 }
 
 function iconHtml(url: string, size = 24): string {
@@ -105,7 +108,7 @@ export function MaterialIconsPage() {
 		if (!copiedKey) return m.material_icons_copy_hint();
 		if (copiedKey === "base")
 			return m.material_icons_copied_url({
-				url: `${SITE_URL}/material-icons/`,
+				url: materialIconsBaseUrl(),
 			});
 		if (copiedKey === "sample-html")
 			return m.material_icons_copied_html({ html: sampleHtml });
@@ -144,11 +147,11 @@ export function MaterialIconsPage() {
 						</p>
 						<div className="mt-2 flex items-center gap-2 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2">
 							<code className="min-w-0 flex-1 font-mono text-[0.68rem] break-all text-(--sakura)">
-								{SITE_URL}/material-icons/
+								{materialIconsBaseUrl()}
 							</code>
 							<button
 								type="button"
-								onClick={() => copy(`${SITE_URL}/material-icons/`, "base")}
+								onClick={() => copy(`${materialIconsBaseUrl()}`, "base")}
 								aria-label={m.material_icons_copy_prefix_aria()}
 								title={m.material_icons_copy_prefix_title()}
 								className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-(--chip-line) px-2 py-1 font-mono text-[0.64rem] text-(--ink-soft) transition-colors hover:border-(--sakura) hover:text-(--sakura)"
@@ -267,7 +270,7 @@ export function MaterialIconsPage() {
 								<div className="island-shell hud-corners group flex h-full flex-col items-center rounded-xl p-3 transition-colors hover:border-(--sakura)">
 									<span className="flex h-14 w-14 items-center justify-center rounded-xl border border-(--line) bg-(--chip-bg) transition-colors group-hover:border-(--chip-line)">
 										<img
-											src={`/material-icons/${icon.name}.svg`}
+											src={materialIconUrl(icon.name)}
 											alt=""
 											loading="lazy"
 											decoding="async"

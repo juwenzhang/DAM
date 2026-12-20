@@ -1,3 +1,5 @@
+> 状态：已实施。博客内容已迁移至 ImageKit + PostgreSQL + MongoDB + Redis；本地 `src/data/posts/`、`src/data/posts-index.json`、`public/` 与本地 fallback 已删除，站点静态资源统一走 ImageKit CDN。
+
 # 博客存储迁移设计（本地文件 → ImageKit / PostgreSQL / MongoDB / Redis）
 
 > 状态：设计稿，暂未实施。目标是把博客数据源从「仓库内 `posts/*.md` + `posts-index.json` + `public/blog-covers/`」平滑迁移到已有云资源，同时保持现有页面 Server Functions 接口与无密钥降级能力不变。

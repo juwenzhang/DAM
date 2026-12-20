@@ -10,10 +10,9 @@
 | MongoDB | **MongoDB Atlas** | `MONGODB_URI` |
 | Supabase（含 Postgres） | **Supabase** | `POSTGRES_*`、`SUPABASE_*`、`VITE_PUBLIC_SUPABASE_*` |
 | Redis | **Upstash for Redis** | `REDIS_URL` |
-| Clerk（认证） | **Clerk** | `CLERK_SECRET_KEY`、`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` |
 
 > 说明：这些变量目前用于基础设施就绪与后续功能接入；代码中尚未读取时不影响现有页面运行（缺失即降级）。
-> ImageKit、GitHub Token、`VITE_SITE_URL` 不是 Vercel Integration，仍在 Vercel → Settings → Environment Variables 手动配置。
+> ImageKit、GitHub Token、GitHub OAuth 登录、`VITE_SITE_URL` 不是 Vercel Integration，仍在 Vercel → Settings → Environment Variables 手动配置。
 
 ## 0. 通用前提
 
@@ -102,21 +101,17 @@
 - `REDIS_URL` 含密码，仅服务端使用，禁止 `VITE_` 前缀。
 - 若在 Upstash 控制台轮换密码或删除数据库，需要重新同步 Vercel 中的环境变量并重新部署。
 
-## 4. Clerk（`CLERK_SECRET_KEY`、`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`）
+## 4. 认证（GitHub OAuth，非 Vercel Integration）
 
-1. Vercel Marketplace → 搜索 **Clerk** → **Add Integration**。
-2. 登录 / 注册 Clerk，创建 Application（名称如 `dam`），选择登录方式（邮箱 / GitHub / Google 等）。
-3. 选择连接的 Vercel 项目（DAM）与环境，确认授权。
-4. 集成自动注入：
-   ```bash
-   CLERK_SECRET_KEY=sk_live_...
-   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
-   ```
-5. 验证：Vercel 环境变量中存在以上两项。
+站点只提供 GitHub OAuth 登录。请在 GitHub → Settings → Developer settings → OAuth Apps 创建应用，然后把以下变量配置到 Vercel → Settings → Environment Variables（本地写入 `.env.local`）：
 
-注意：
-- `CLERK_SECRET_KEY` 仅服务端使用，禁止 `VITE_` 前缀。
-- `NEXT_PUBLIC_` 是 Next.js 的公开变量约定，**本项目是 Vite（TanStack Start），只有 `VITE_` 前缀变量会被暴露到浏览器**。因此 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` 仅作为 Clerk 集成默认输出保留；后续若在浏览器端初始化 Clerk，需要新增 `VITE_CLERK_PUBLISHABLE_KEY`（值相同）并在代码中读取，或在服务端通过 `CLERK_SECRET_KEY` 代理。
+```bash
+GITHUB_OAUTH_CLIENT_ID=...
+GITHUB_OAUTH_CLIENT_SECRET=...
+AUTH_SESSION_SECRET=... # 可用 openssl rand -base64 32 生成
+```
+
+Authorization callback URL 线上填 `https://dam.luhanxin.com/api/auth/github`，本地填 `http://localhost:3000/api/auth/github`。本地与线上环境不同时建议分别创建 OAuth App，或用 `GITHUB_OAUTH_REDIRECT_URI` 覆盖回调地址。详细步骤见 `docs/guides/development.md`「GitHub OAuth 登录配置」。
 
 ## 5. 手动配置项（非 Integration）
 
@@ -126,13 +121,14 @@
 |---|---|
 | `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT` | ImageKit 控制台 Developer Options 获取 |
 | `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN` | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」 |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET` | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」 |
 | `VITE_SITE_URL` | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md` |
 
 ## 6. 检查清单
 
 - [ ] 已执行 `pnpm dlx vercel link` 关联项目（本地拉取环境变量需要）
-- [ ] 四个集成已全部添加到 DAM 项目，环境勾选一致（Production / Preview / Development）
-- [ ] Vercel → Settings → Environment Variables 能看到 `MONGODB_URI`、`POSTGRES_*`、`SUPABASE_*`、`VITE_PUBLIC_SUPABASE_*`、`REDIS_URL`、`CLERK_*`
+- [ ] 三个集成（MongoDB、Supabase、Upstash Redis）已全部添加到 DAM 项目，环境勾选一致（Production / Preview / Development）
+- [ ] Vercel → Settings → Environment Variables 能看到 `MONGODB_URI`、`POSTGRES_*`、`SUPABASE_*`、`VITE_PUBLIC_SUPABASE_*`、`REDIS_URL` 与 GitHub OAuth 登录相关变量
 - [ ] 本地已执行 `pnpm dlx vercel env pull .env.local`（或手动复制），并重启 `pnpm dev`
 - [ ] `.env.local` 未被提交（`.gitignore` 已忽略 `*.local`）
 - [ ] 修改环境变量后已 Redeploy，线上生效
@@ -143,5 +139,5 @@
 - **Vercel 上页面读不到新变量**：环境变量只对之后的新部署生效，到 Deployments 执行 **Redeploy**。
 - **本地拉取后 `.env.local` 里缺少某些变量**：检查集成是否勾选了对应环境（Development / Preview / Production），或重新在集成页面同步。
 - **`vercel env pull` 覆盖了本地手填值**：执行前先备份 `.env.local`；拉取后再补回 ImageKit / GitHub 等手动变量。
-- **前端拿不到 Supabase / Clerk 公开 key**：确认变量名以 `VITE_` 开头；`NEXT_PUBLIC_` 在本项目不会暴露给浏览器。
+- **前端拿不到 Supabase 公开 key**：确认变量名以 `VITE_` 开头；`NEXT_PUBLIC_` 在本项目不会暴露给浏览器。
 - **数据库连接超时**：确认 Atlas / Supabase / Upstash 的网络访问策略与 Region，确认使用连接串中的 pooler 主机（如 `POSTGRES_URL` / `POSTGRES_POOLER_HOST`）或 TLS 端口。

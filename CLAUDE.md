@@ -43,10 +43,10 @@
 Markdown 文章：
 - .md 作为原始文件存 ImageKit 的 posts 目录
 - 不作为完整 CMS，只作原始文件存储 + CDN
-- 维护 posts-index.json：slug、title、description、date、tags、coverImage、filePath
-- 列表页读索引，详情页按 slug 拉 .md
-- 服务端解析 frontmatter 与 Markdown
-- 必须处理缓存刷新/版本参数，避免更新后读到旧内容
+- 元数据事实源为 PostgreSQL（Prisma `Post` / `PostTranslation` / `Tag` 等），发布时同步 MongoDB 读模型
+- 列表页读 PG（经 Redis 版本化缓存），详情页按 slug 拉 ImageKit 上的 `.md` 并解析 frontmatter 与 Markdown
+- 发布入口：站长工作台 `/blog/new`、`/blog/edit/$slug`（仅站长）或 `pnpm blog:publish <file.md>`
+- 必须处理缓存刷新 / 版本参数（`blog:version` + `BLOG_CACHE_SCHEMA`），避免更新后读到旧内容；仓库内不再保留 `src/data/posts`、`posts-index.json` 或 `public/` 本地副本
 - 草稿不得放公开路径
 
 ## 5. 工作与实习经历数据规则

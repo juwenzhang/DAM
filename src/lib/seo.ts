@@ -1,5 +1,6 @@
 import type { AnyRouteMatch } from "@tanstack/react-router";
 import { PROFILE } from "#/data/profile";
+import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { m } from "#/paraglide/messages";
 import { getLocale, localizeUrl } from "#/paraglide/runtime";
 
@@ -20,7 +21,7 @@ export const SITE_NAME = "DAM";
 export const SITE_LOCALE = "zh_CN";
 export const SITE_DESCRIPTION =
 	"luhanxin（juwenzhang）的个人数字枢纽：技术博客、开源作品集、工作与实习经历，专注前端 / 全栈开发。";
-export const DEFAULT_OG_IMAGE = "/og.webp";
+export const DEFAULT_OG_IMAGE = imagekitUrl("dam-site/og.webp");
 
 export function absoluteUrl(path: string): string {
 	if (/^https?:\/\//i.test(path)) return path;
@@ -160,7 +161,7 @@ export function jsonLdPerson(): JsonLd {
 		name: PROFILE.name,
 		alternateName: PROFILE.handle,
 		url: absoluteUrl("/about"),
-		image: absoluteUrl("/avatar.webp"),
+		image: imagekitUrl("dam-site/avatar.webp"),
 		jobTitle: m.seo_person_job_title(),
 		description: m.seo_person_description({ school, focus }),
 		email: `mailto:${PROFILE.emails[0]}`,

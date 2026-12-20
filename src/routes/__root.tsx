@@ -12,6 +12,7 @@ import { ExternalLinkGuard } from "#/components/layout/ExternalLinkGuard";
 import { Footer } from "#/components/layout/Footer";
 import { Header } from "#/components/layout/Header";
 import { ThemeModeSwitcher } from "#/components/layout/ThemeModeSwitcher";
+import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { useLocale } from "#/lib/locale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -55,19 +56,23 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ property: "og:title", content: title },
 				{ property: "og:description", content: description },
 				{ property: "og:url", content: localizeUrl(SITE_URL, { locale }).href },
-				{ property: "og:image", content: `${SITE_URL}${DEFAULT_OG_IMAGE}` },
+				{ property: "og:image", content: DEFAULT_OG_IMAGE },
 				{ property: "og:image:width", content: "1200" },
 				{ property: "og:image:height", content: "630" },
 				{ property: "og:image:alt", content: m.seo_og_image_alt() },
 				{ name: "twitter:card", content: "summary_large_image" },
 				{ name: "twitter:title", content: title },
 				{ name: "twitter:description", content: description },
-				{ name: "twitter:image", content: `${SITE_URL}${DEFAULT_OG_IMAGE}` },
+				{ name: "twitter:image", content: DEFAULT_OG_IMAGE },
 				{ name: "twitter:image:alt", content: m.seo_og_image_alt() },
 			],
 			links: [
-				{ rel: "icon", href: "/avatar.webp", type: "image/webp" },
-				{ rel: "apple-touch-icon", href: "/avatar.webp" },
+				{
+					rel: "icon",
+					href: imagekitUrl("dam-site/avatar.webp"),
+					type: "image/webp",
+				},
+				{ rel: "apple-touch-icon", href: imagekitUrl("dam-site/avatar.webp") },
 				{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 				{
 					rel: "preconnect",
@@ -75,7 +80,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 					crossOrigin: "anonymous",
 				},
 				{ rel: "dns-prefetch", href: "https://cdn.simpleicons.org" },
-				{ rel: "preload", as: "image", href: "/avatar.webp" },
+				{
+					rel: "preload",
+					as: "image",
+					href: imagekitUrl("dam-site/avatar.webp"),
+				},
 				{ rel: "stylesheet", href: appCss },
 			],
 		};

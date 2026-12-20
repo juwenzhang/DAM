@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Github, Menu, Twitter, X } from "lucide-react";
+import { Github, LogIn, LogOut, Menu, PenLine, Twitter, X } from "lucide-react";
 import { useState } from "react";
 import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
@@ -8,6 +8,8 @@ import {
 } from "#/components/layout/ContactDialog";
 import { Button } from "#/components/ui/button";
 import { PROFILE } from "#/data/profile";
+import { useViewer } from "#/features/auth/use-viewer";
+import { imagekitUrl, socialIconUrl } from "#/features/media/imagekit-paths";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
@@ -75,7 +77,7 @@ function SocialLinks({ className }: { className?: string }) {
 					title={m.social_juejin_title()}
 					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
-					<MaskIcon src="/icons/juejin.svg" />
+					<MaskIcon src={socialIconUrl("juejin.svg")} />
 				</a>
 				{PROFILE.qq && (
 					<button
@@ -85,7 +87,7 @@ function SocialLinks({ className }: { className?: string }) {
 						title={m.social_qq_label({ value: PROFILE.qq })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
-						<MaskIcon src="/icons/qq.svg" />
+						<MaskIcon src={socialIconUrl("qq.svg")} />
 					</button>
 				)}
 				{PROFILE.wechat && (
@@ -98,7 +100,7 @@ function SocialLinks({ className }: { className?: string }) {
 						title={m.social_wechat_label({ value: PROFILE.wechat })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
-						<MaskIcon src="/icons/wechat.svg" />
+						<MaskIcon src={socialIconUrl("wechat.svg")} />
 					</button>
 				)}
 			</div>
@@ -114,11 +116,72 @@ function SocialLinks({ className }: { className?: string }) {
 	);
 }
 
+function AuthControls() {
+	const m = useM();
+	const { data: viewer } = useViewer();
+	if (!viewer?.signedIn) {
+		return (
+			<div className="flex items-center gap-1.5">
+				<Button asChild variant="outline" size="sm">
+					<Link to="/sign-in" preload="intent">
+						<LogIn size={14} aria-hidden="true" />
+						{m.auth_sign_in()}
+					</Link>
+				</Button>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex items-center gap-1.5">
+			{viewer.isOwner && (
+				<Link
+					to="/blog/new"
+					preload="intent"
+					className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
+				>
+					<PenLine size={15} aria-hidden="true" />
+					<span className="hidden lg:inline">{m.nav_write()}</span>
+				</Link>
+			)}
+			{viewer.imageUrl ? (
+				<img
+					src={viewer.imageUrl}
+					alt=""
+					width={32}
+					height={32}
+					referrerPolicy="no-referrer"
+					className="h-8 w-8 rounded-lg border border-(--chip-line) object-cover"
+				/>
+			) : (
+				<span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
+					<Github size={15} aria-hidden="true" />
+				</span>
+			)}
+			<span className="hidden max-w-24 truncate text-xs text-(--ink-soft) lg:inline">
+				{viewer.name}
+			</span>
+			<form action="/api/auth/logout" method="post">
+				<Button type="submit" variant="ghost" size="sm">
+					<LogOut size={14} aria-hidden="true" />
+					<span className="hidden xl:inline">{m.auth_logout()}</span>
+				</Button>
+			</form>
+		</div>
+	);
+}
+
 export function Header() {
 	const m = useM();
 	const location = useLocation();
 	const [menuOpen, setMenuOpen] = useState(false);
-	const navItems = getNavItems(m);
+	const { data: viewer } = useViewer();
+	const navItems = [
+		...getNavItems(m),
+		...(viewer?.isOwner
+			? ([{ href: "/blog/new", label: m.nav_write() }] as const)
+			: []),
+	];
 
 	const isActive = (href: string) =>
 		href === "/"
@@ -137,7 +200,7 @@ export function Header() {
 				>
 					<span className="avatar-ring h-9 w-9 shrink-0">
 						<img
-							src="/avatar.webp"
+							src={imagekitUrl("dam-site/avatar.webp")}
 							alt=""
 							className="h-full w-full object-cover"
 						/>
@@ -171,6 +234,7 @@ export function Header() {
 				<div className="flex items-center gap-1.5">
 					<LocaleSwitcher className="hidden sm:inline-flex" />
 					<SocialLinks className="hidden sm:flex" />
+					<AuthControls />
 					<Button
 						variant="ghost"
 						size="icon"
@@ -206,6 +270,9 @@ export function Header() {
 					<div className="page-wrap mt-3 flex items-center justify-between gap-3 border-t border-(--line) pt-3 sm:hidden">
 						<SocialLinks />
 						<LocaleSwitcher />
+					</div>
+					<div className="page-wrap mt-3 flex justify-end md:hidden">
+						<AuthControls />
 					</div>
 				</nav>
 			)}

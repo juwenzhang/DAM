@@ -18,10 +18,13 @@ import { Route as InternshipRouteImport } from './routes/internship'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ProjectsRouteRouteImport } from './routes/projects/route'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
+import { Route as BlogNewRouteImport } from './routes/blog/new'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
@@ -29,6 +32,9 @@ import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
 import { Route as ApimcpMqRouteImport } from './routes/api/(mcp)/mq'
 import { Route as ApimcpRegisterConfigRouteImport } from './routes/api/(mcp)/register-config'
 import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
+import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
 import { Route as ProjectsOwnerRepoRouteRouteImport } from './routes/projects/$owner/$repo/route'
 import { Route as ProjectsGithubIndexRouteImport } from './routes/projects/github/index'
 import { Route as ProjectsMcpIndexRouteImport } from './routes/projects/mcp/index'
@@ -92,6 +98,16 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -110,6 +126,11 @@ const BlogIndexRoute = BlogIndexRouteImport.update({
 const BlogSlugRoute = BlogSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
+  getParentRoute: () => BlogRouteRoute,
+} as any)
+const BlogNewRoute = BlogNewRouteImport.update({
+  id: '/new',
+  path: '/new',
   getParentRoute: () => BlogRouteRoute,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
@@ -146,6 +167,21 @@ const ApimcpVectorRoute = ApimcpVectorRouteImport.update({
   id: '/api/(mcp)/vector',
   path: '/api/vector',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthGithubRoute = ApiAuthGithubRouteImport.update({
+  id: '/api/auth/github',
+  path: '/api/auth/github',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogEditSlugRoute = BlogEditSlugRouteImport.update({
+  id: '/edit/$slug',
+  path: '/edit/$slug',
+  getParentRoute: () => BlogRouteRoute,
 } as any)
 const ProjectsOwnerRepoRouteRoute = ProjectsOwnerRepoRouteRouteImport.update({
   id: '/$owner/$repo',
@@ -250,9 +286,12 @@ export interface FileRoutesByFullPath {
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -262,6 +301,9 @@ export interface FileRoutesByFullPath {
   '/api/mq': typeof ApimcpMqRoute
   '/api/register-config': typeof ApimcpRegisterConfigRoute
   '/api/vector': typeof ApimcpVectorRoute
+  '/api/auth/github': typeof ApiAuthGithubRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -287,9 +329,12 @@ export interface FileRoutesByTo {
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -298,6 +343,9 @@ export interface FileRoutesByTo {
   '/api/mq': typeof ApimcpMqRoute
   '/api/register-config': typeof ApimcpRegisterConfigRoute
   '/api/vector': typeof ApimcpVectorRoute
+  '/api/auth/github': typeof ApiAuthGithubRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -325,9 +373,12 @@ export interface FileRoutesById {
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/blog/new': typeof BlogNewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -337,6 +388,9 @@ export interface FileRoutesById {
   '/api/(mcp)/mq': typeof ApimcpMqRoute
   '/api/(mcp)/register-config': typeof ApimcpRegisterConfigRoute
   '/api/(mcp)/vector': typeof ApimcpVectorRoute
+  '/api/auth/github': typeof ApiAuthGithubRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -366,9 +420,12 @@ export interface FileRouteTypes {
     | '/internship'
     | '/llms.txt'
     | '/robots.txt'
+    | '/sign-in'
+    | '/sign-up'
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/new'
     | '/projects/material-icons'
     | '/blog/'
     | '/projects/'
@@ -378,6 +435,9 @@ export interface FileRouteTypes {
     | '/api/mq'
     | '/api/register-config'
     | '/api/vector'
+    | '/api/auth/github'
+    | '/api/auth/logout'
+    | '/blog/edit/$slug'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -403,9 +463,12 @@ export interface FileRouteTypes {
     | '/internship'
     | '/llms.txt'
     | '/robots.txt'
+    | '/sign-in'
+    | '/sign-up'
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/new'
     | '/projects/material-icons'
     | '/blog'
     | '/projects'
@@ -414,6 +477,9 @@ export interface FileRouteTypes {
     | '/api/mq'
     | '/api/register-config'
     | '/api/vector'
+    | '/api/auth/github'
+    | '/api/auth/logout'
+    | '/blog/edit/$slug'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -440,9 +506,12 @@ export interface FileRouteTypes {
     | '/internship'
     | '/llms.txt'
     | '/robots.txt'
+    | '/sign-in'
+    | '/sign-up'
     | '/sitemap.xml'
     | '/work'
     | '/blog/$slug'
+    | '/blog/new'
     | '/projects/material-icons'
     | '/blog/'
     | '/projects/'
@@ -452,6 +521,9 @@ export interface FileRouteTypes {
     | '/api/(mcp)/mq'
     | '/api/(mcp)/register-config'
     | '/api/(mcp)/vector'
+    | '/api/auth/github'
+    | '/api/auth/logout'
+    | '/blog/edit/$slug'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -480,6 +552,8 @@ export interface RootRouteChildren {
   InternshipRoute: typeof InternshipRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
@@ -487,6 +561,8 @@ export interface RootRouteChildren {
   ApimcpMqRoute: typeof ApimcpMqRoute
   ApimcpRegisterConfigRoute: typeof ApimcpRegisterConfigRoute
   ApimcpVectorRoute: typeof ApimcpVectorRoute
+  ApiAuthGithubRoute: typeof ApiAuthGithubRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -554,6 +630,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -580,6 +670,13 @@ declare module '@tanstack/react-router' {
       path: '/$slug'
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRouteRoute
+    }
+    '/blog/new': {
+      id: '/blog/new'
+      path: '/new'
+      fullPath: '/blog/new'
+      preLoaderRoute: typeof BlogNewRouteImport
       parentRoute: typeof BlogRouteRoute
     }
     '/projects/': {
@@ -630,6 +727,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/vector'
       preLoaderRoute: typeof ApimcpVectorRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/github': {
+      id: '/api/auth/github'
+      path: '/api/auth/github'
+      fullPath: '/api/auth/github'
+      preLoaderRoute: typeof ApiAuthGithubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/edit/$slug': {
+      id: '/blog/edit/$slug'
+      path: '/edit/$slug'
+      fullPath: '/blog/edit/$slug'
+      preLoaderRoute: typeof BlogEditSlugRouteImport
+      parentRoute: typeof BlogRouteRoute
     }
     '/projects/$owner/$repo': {
       id: '/projects/$owner/$repo'
@@ -755,12 +873,16 @@ declare module '@tanstack/react-router' {
 
 interface BlogRouteRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
+  BlogNewRoute: typeof BlogNewRoute
   BlogIndexRoute: typeof BlogIndexRoute
+  BlogEditSlugRoute: typeof BlogEditSlugRoute
 }
 
 const BlogRouteRouteChildren: BlogRouteRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
+  BlogNewRoute: BlogNewRoute,
   BlogIndexRoute: BlogIndexRoute,
+  BlogEditSlugRoute: BlogEditSlugRoute,
 }
 
 const BlogRouteRouteWithChildren = BlogRouteRoute._addFileChildren(
@@ -850,6 +972,8 @@ const rootRouteChildren: RootRouteChildren = {
   InternshipRoute: InternshipRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
@@ -857,16 +981,19 @@ const rootRouteChildren: RootRouteChildren = {
   ApimcpMqRoute: ApimcpMqRoute,
   ApimcpRegisterConfigRoute: ApimcpRegisterConfigRoute,
   ApimcpVectorRoute: ApimcpVectorRoute,
+  ApiAuthGithubRoute: ApiAuthGithubRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

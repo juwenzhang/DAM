@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PROJECT_SEEDS } from "#/data/projects";
-import { readPostsIndex } from "#/features/blog/content";
+import { listPublishedPosts } from "#/features/blog/repository";
 import { SITE_URL } from "#/lib/seo";
 
 interface SitemapEntry {
@@ -10,8 +10,9 @@ interface SitemapEntry {
 	priority: string;
 }
 
-function readPostDates(): Array<{ slug: string; date: string }> {
-	return readPostsIndex().map((post) => ({
+async function readPostDates(): Promise<Array<{ slug: string; date: string }>> {
+	const posts = await listPublishedPosts();
+	return posts.map((post) => ({
 		slug: post.slug,
 		date: post.date,
 	}));
@@ -26,8 +27,8 @@ function escapeXml(value: string): string {
 		.replace(/'/g, "&apos;");
 }
 
-function buildSitemap(): string {
-	const posts = readPostDates();
+async function buildSitemap(): Promise<string> {
+	const posts = await readPostDates();
 
 	const entries: SitemapEntry[] = [
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
@@ -79,8 +80,8 @@ function buildSitemap(): string {
 export const Route = createFileRoute("/sitemap.xml")({
 	server: {
 		handlers: {
-			GET: () =>
-				new Response(buildSitemap(), {
+			GET: async () =>
+				new Response(await buildSitemap(), {
 					status: 200,
 					headers: {
 						"Content-Type": "application/xml; charset=utf-8",

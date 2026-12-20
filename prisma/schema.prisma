@@ -1,0 +1,94 @@
+// DAM 博客元数据（PostgreSQL / Supabase）
+// 事实源：文章元数据、状态、翻译、标签、版本指针；Markdown 原文与媒体在 ImageKit。
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+enum PostStatus {
+  DRAFT     @map("draft")
+  PUBLISHED @map("published")
+  ARCHIVED  @map("archived")
+}
+
+model Post {
+  id              String            @id @default(uuid()) @db.Uuid
+  slug            String            @unique
+  status          PostStatus        @default(DRAFT)
+  title           String
+  description     String
+  publishedDate   DateTime          @map("published_date") @db.Date
+  coverImagePath  String?           @map("cover_image_path")
+  markdownPath    String?           @map("markdown_path")
+  markdownVersion String            @map("markdown_version")
+  contentHash     String            @map("content_hash")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  publishedAt     DateTime?         @map("published_at")
+  translations    PostTranslation[]
+  tags            PostTag[]
+  versions        PostVersion[]
+
+  @@map("posts")
+}
+
+model PostTranslation {
+  postId      String @map("post_id") @db.Uuid
+  locale      String
+  title       String
+  description String
+  post        Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, locale])
+  @@map("post_translations")
+}
+
+model Tag {
+  id       BigInt    @id @default(autoincrement())
+  slug     String    @unique
+  posts    PostTag[]
+
+  @@map("tags")
+}
+
+model PostTag {
+  postId String @map("post_id") @db.Uuid
+  tagId  BigInt @map("tag_id")
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("post_tags")
+}
+
+model PostVersion {
+  id           BigInt   @id @default(autoincrement())
+  postId       String   @map("post_id") @db.Uuid
+  version      String
+  markdownPath String   @map("markdown_path")
+  contentHash  String   @map("content_hash")
+  note         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  post         Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, version])
+  @@map("post_versions")
+}
+
+model MediaAsset {
+  id        String   @id @default(uuid()) @db.Uuid
+  fileId    String?  @unique @map("file_id")
+  path      String   @unique
+  kind      String
+  ownerType String?  @map("owner_type")
+  ownerId   String?  @map("owner_id")
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("media_assets")
+}

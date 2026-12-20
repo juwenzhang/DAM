@@ -131,8 +131,16 @@ export const Route = createFileRoute("/experience")({
 				]),
 			],
 		}),
-	component: ExperiencePage,
+	component: ExperiencePageGated,
 });
+
+function ExperiencePageGated() {
+	return (
+		<div className="page-wrap pt-14 pb-24">
+			<ExperiencePage />
+		</div>
+	);
+}
 
 function ExperiencePage() {
 	const m = useM();
@@ -343,7 +351,7 @@ function ExperiencePage() {
 	];
 
 	return (
-		<div className="page-wrap pt-14 pb-24">
+		<div>
 			<PageHeader
 				kicker={m.experience_kicker()}
 				title={m.experience_title()}

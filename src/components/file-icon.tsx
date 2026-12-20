@@ -1,4 +1,5 @@
 import { MATERIAL_ICON_MAP } from "#/data/material-icon-map";
+import { materialIconUrl } from "#/features/media/imagekit-paths";
 import { cn } from "#/lib/utils";
 
 /** 根据文件名 / 文件夹名解析 Material Icon Theme 图标名 */
@@ -39,7 +40,7 @@ export function FileIcon({
 
 	return (
 		<img
-			src={`/material-icons/${icon}.svg`}
+			src={materialIconUrl(icon)}
 			alt=""
 			loading="lazy"
 			aria-hidden="true"

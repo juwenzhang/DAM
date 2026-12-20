@@ -1,9 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, MoveRight } from "lucide-react";
+import {
+	ArrowLeft,
+	Github,
+	LockKeyhole,
+	MoveRight,
+	PenLine,
+} from "lucide-react";
 import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
+import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { PROFILE } from "#/data/profile";
+import { useViewer } from "#/features/auth/use-viewer";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import type { Post, PostMeta } from "./index";
@@ -128,6 +136,7 @@ export function BlogList({
 export function PostDetail({ post }: { post: Post }) {
 	const m = useM();
 	const locale = useLocale();
+	const { data: viewer } = useViewer();
 	const title = localizedPostTitle(post, locale);
 	const description = localizedPostDescription(post, locale);
 
@@ -150,7 +159,21 @@ export function PostDetail({ post }: { post: Post }) {
 					>
 						{post.date}
 					</time>
-					<TagRow tags={post.tags} />
+					<div className="flex flex-wrap items-center gap-2">
+						<TagRow tags={post.tags} />
+						{viewer?.isOwner && (
+							<Button asChild size="xs" variant="outline">
+								<Link
+									to="/blog/edit/$slug"
+									params={{ slug: post.slug }}
+									preload="intent"
+								>
+									<PenLine aria-hidden="true" />
+									{m.blog_edit()}
+								</Link>
+							</Button>
+						)}
+					</div>
 				</div>
 				<h1 className="display-title mt-4 text-3xl leading-tight font-bold text-(--ink) md:text-5xl">
 					{title}
@@ -199,7 +222,30 @@ export function PostDetail({ post }: { post: Post }) {
 			>
 				<div className="min-w-0">
 					<ArticleToc items={post.toc} variant="mobile" />
-					<MarkdownContent html={post.html} />
+					{post.html ? <MarkdownContent html={post.html} /> : null}
+					{post.restricted && (
+						<div className="island-shell hud-corners mt-10 rounded-2xl p-8 text-center md:p-10">
+							<div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
+								<LockKeyhole size={26} aria-hidden="true" />
+							</div>
+							<h2 className="display-title mt-5 text-2xl font-bold text-(--ink)">
+								{m.blog_login_to_read_title()}
+							</h2>
+							<p className="mx-auto mt-3 max-w-md text-sm leading-7 text-(--ink-soft)">
+								{m.blog_login_to_read_desc()}
+							</p>
+							<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+								<Button asChild size="lg">
+									<a
+										href={`/api/auth/github?redirect=${encodeURIComponent(`/blog/${post.slug}`)}`}
+									>
+										<Github size={18} aria-hidden="true" />
+										{m.auth_github_login()}
+									</a>
+								</Button>
+							</div>
+						</div>
+					)}
 				</div>
 				<ArticleToc items={post.toc} variant="desktop" />
 			</div>

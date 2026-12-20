@@ -7,6 +7,7 @@
  */
 
 import { PROJECT_SEEDS } from "#/data/projects";
+import { imagekitUrl } from "#/features/media/imagekit-paths";
 
 export const EXPERIENCE_TYPES = [
 	"full-time",
@@ -64,7 +65,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		type: "internship",
 		company: "腾讯",
 		companyEn: "Tencent",
-		companyLogo: "/company-logos/tencent.svg",
+		companyLogo: imagekitUrl("dam-experience-logos/tencent.svg"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",
@@ -103,7 +104,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		type: "internship",
 		company: "百度网盘",
 		companyEn: "Baidu Netdisk",
-		companyLogo: "/company-logos/baidu.svg",
+		companyLogo: imagekitUrl("dam-experience-logos/baidu.svg"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",
@@ -142,7 +143,7 @@ const WORK_ENTRIES: ExperienceEntry[] = [
 		type: "internship",
 		company: "字节跳动",
 		companyEn: "ByteDance",
-		companyLogo: "/company-logos/bytedance.svg",
+		companyLogo: imagekitUrl("dam-experience-logos/bytedance.svg"),
 		role: "全栈开发实习生",
 		roleEn: "Full-stack Development Intern",
 		department: "",

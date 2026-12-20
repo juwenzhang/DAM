@@ -16,7 +16,9 @@ pnpm dev
 - `pnpm preview --port 4173`：预览生产构建（验证 SSR / 404 / SEO 输出）
 - `pnpm exec tsc --noEmit`：TypeScript 类型检查
 - `pnpm check` / `pnpm lint` / `pnpm format`：Biome 检查 / 格式
-- `pnpm generate-bg`：重新合成全站背景图
+- `pnpm generate-bg`：本地重新合成全站背景图（输出需手动上传 ImageKit 后才会被站点引用）
+- `pnpm assets:upload-imagekit [-- --material-icons]`：把 `public/` 本地资源按 `dam-*` 目录上传到 ImageKit
+- `pnpm blog:publish <file.md> [--draft]`：通过服务端发布流程把 Markdown 发布 / 保存草稿到 ImageKit + PostgreSQL + MongoDB + Redis
 
 ## 环境变量
 复制 `.env.example` 为 `.env.local`，按 `.env.example` 中的变量填写：
@@ -25,7 +27,8 @@ pnpm dev
 |---|---|---|
 | `IMAGEKIT_PUBLIC_KEY` | ImageKit 公共 key | 接 ImageKit 时 |
 | `IMAGEKIT_PRIVATE_KEY` | ImageKit 私有 key（仅服务端） | 接 ImageKit 时 |
-| `IMAGEKIT_URL_ENDPOINT` | ImageKit 端点 URL | 接 ImageKit 时 |
+| `IMAGEKIT_URL_ENDPOINT` | ImageKit 端点 URL（服务端上传 / 拉取使用） | 接 ImageKit 时 |
+| `VITE_IMAGEKIT_URL_ENDPOINT` | 与上一项同值的公开 URL endpoint 别名（浏览器端拼 CDN 图片地址使用，不是密钥） | 接 ImageKit 时（Vercel 也需配置） |
 | `GITHUB_TOKEN` | 站点页面（Server Functions：作品集 / commit / 活动图 / 统计）使用的 GitHub 访问令牌；MCP 端点不使用它 | 推荐（未配置会走未认证限额） |
 | `GITHUB_ORG_TOKEN` | 可选：访问组织仓库（`lhx-space`）的专用 token；不填时组织仓库走免认证公开 API（限额较低） | 组织有 token 策略限制时，建议配置 |
 | `VITE_SITE_URL` | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用） | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
@@ -34,13 +37,15 @@ pnpm dev
 | `SUPABASE_*` | Supabase 项目 URL、JWT secret、anon / service_role / publishable / secret key（Integration 自动注入；服务端密钥禁止 `VITE_`） | 接 Supabase 时 |
 | `VITE_PUBLIC_SUPABASE_*` | Supabase 公开变量（URL、anon key、publishable key，可下发浏览器） | 接 Supabase 前端时 |
 | `REDIS_URL` | Upstash Redis TLS 连接串 `rediss://...`（Integration 自动注入，仅服务端） | 接 Redis 时 |
-| `CLERK_SECRET_KEY` | Clerk 服务端密钥（Integration 自动注入，仅服务端） | 接 Clerk 时 |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk 集成输出的 publishable key；`NEXT_PUBLIC_` 在 Vite 中不会自动暴露，浏览器端使用需另配 `VITE_` 别名 | 接 Clerk 时 |
+| `GITHUB_OAUTH_CLIENT_ID` | GitHub OAuth App Client ID（仅用于站点 GitHub 登录，与 `GITHUB_TOKEN` 无关） | 需要登录时 |
+| `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth App Client Secret（仅服务端） | 需要登录时 |
+| `AUTH_SESSION_SECRET` | 登录会话 Cookie 的 HMAC 签名密钥；建议 `openssl rand -base64 32` 生成，未配置时回退 `GITHUB_OAUTH_CLIENT_SECRET` | 推荐 |
+| `GITHUB_OAUTH_REDIRECT_URI` | 可选：显式指定 OAuth 回调地址（默认按请求来源拼 `/api/auth/github`） | 反向代理 / 自定义域名时可选 |
 
 规则：密钥只放服务端环境变量，不要加 `VITE_` 前缀；`.env.local` 已被 `.gitignore` 忽略，禁止提交。
 例外：`VITE_SITE_URL` 是公开的站点地址，不是密钥，可以加 `VITE_` 前缀以便浏览器端生成绝对 URL；`VITE_PUBLIC_SUPABASE_*` 仅放可公开的 URL / anon / publishable key。
 
-> MongoDB、Supabase、Upstash Redis、Clerk 均通过 **Vercel Integrations / Marketplace** 一键开通并自动注入环境变量，完整申请步骤、`vercel env pull` 本地同步与排查见 `docs/guides/vercel-integrations.md`。
+> MongoDB、Supabase、Upstash Redis 通过 **Vercel Integrations / Marketplace** 一键开通并自动注入环境变量，完整申请步骤、`vercel env pull` 本地同步与排查见 `docs/guides/vercel-integrations.md`。
 > 文件上传 CDN 选型（ImageKit vs Cloudinary）、ImageKit 开通步骤、上传方式与安全清单见 `docs/guides/imagekit-upload.md`；ImageKit 存储目录约定与日常操作见 `docs/guides/imagekit-operations.md`；博客迁移到云存储的整体设计见 `docs/architecture/blog-storage-migration.md`。
 
 ### GitHub Token 获取与配置
@@ -106,6 +111,34 @@ pnpm dev
 - **组织仓库（lhx-space）token 策略**：部分组织禁止「有效期 > 366 天的 fine-grained token」访问；如遇到 403 `forbids access via a fine-grained personal access tokens if the token's lifetime is greater than 366 days`，可重新生成一个有效期 ≤ 366 天的 fine-grained token 作为 `GITHUB_ORG_TOKEN`（或使用 Classic token），与个人 `GITHUB_TOKEN` 分开配置。
 - 作品集统计只计入自有仓库（**排除 fork**），范围包括个人 `juwenzhang` 与组织 `lhx-space` 的仓库。
 - 服务端有内存缓存：仓库概览 30 分钟、仓库信息 5 分钟、活动数据 10 分钟。
+
+## GitHub OAuth 登录配置
+
+本站只提供 **GitHub OAuth** 登录；本地开发直接使用普通 HTTP：`http://localhost:3000`。
+
+### 1. 创建 GitHub OAuth App
+1. 登录 GitHub → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**。
+2. 填写：
+   - **Application name**：如 `DAM Local` / `DAM`
+   - **Homepage URL**：本地填 `http://localhost:3000`，线上填 `https://dam.luhanxin.com`
+   - **Authorization callback URL**：本地填 `http://localhost:3000/api/auth/github`，线上填 `https://dam.luhanxin.com/api/auth/github`
+3. 创建后生成 **Client secret**，把 Client ID 与 Client secret 写入 `.env.local`：
+   ```bash
+   GITHUB_OAUTH_CLIENT_ID=...
+   GITHUB_OAUTH_CLIENT_SECRET=...
+   AUTH_SESSION_SECRET=... # 可用 openssl rand -base64 32 生成
+   ```
+4. 线上（Vercel）同样配置以上环境变量；回调地址与站点域名不一致时，可额外设置 `GITHUB_OAUTH_REDIRECT_URI` 覆盖。
+
+> GitHub OAuth App 只能配置一个 Authorization callback URL；本地和线上同时使用时，建议分别创建 `DAM Local` 与 `DAM` 两个 OAuth App，并分别配置各自的 Client ID / Client secret。
+
+### 2. 登录流程与权限
+- 登录入口 `/sign-in` 只保留「使用 GitHub 登录」；`/sign-up` 会重定向到 `/sign-in`。
+- `/api/auth/github` 发起 OAuth 授权并校验 `state`，GitHub 回调后换取 token、读取 GitHub 用户信息与已验证邮箱。
+- 登录成功写入签名后的 HttpOnly、SameSite=Lax Cookie `dam_session`（有效期 30 天）；`/api/auth/logout` 退出登录并清除 Cookie。
+- 站长识别：GitHub 用户名 `juwenzhang` 或已验证邮箱 `juwenzhangjzh@gmail.com`；可用 `OWNER_GITHUB_USERNAMES`、`OWNER_EMAILS`（逗号分隔）追加。
+- 未登录用户阅读文章详情时，服务端只返回前约一半正文预览并在末尾显示 GitHub 登录提示；登录后返回完整正文。
+- 站长可访问 `/blog/new`、`/blog/edit/$slug` 撰写、编辑、导入与发布文章。
 
 ## 自定义域名配置（dam.luhanxin.com）
 

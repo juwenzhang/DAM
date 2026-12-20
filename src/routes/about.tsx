@@ -74,8 +74,16 @@ export const Route = createFileRoute("/about")({
 			],
 		});
 	},
-	component: AboutPage,
+	component: AboutPageGated,
 });
+
+function AboutPageGated() {
+	return (
+		<div className="page-wrap pt-14 pb-24">
+			<AboutPage />
+		</div>
+	);
+}
 
 function AboutPage() {
 	const m = useM();
@@ -99,7 +107,7 @@ function AboutPage() {
 	];
 
 	return (
-		<div className="page-wrap pt-14 pb-24">
+		<div>
 			<PageHeader kicker="About" title={PROFILE.name} sub={m.about_sub()} />
 			<p className="rise-in mt-6 max-w-2xl text-sm leading-7 text-(--ink-soft)">
 				{m.about_intro({

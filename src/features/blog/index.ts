@@ -1,3 +1,6 @@
+/** 缓存结构版本：缓存字段 / URL 语义变化时 +1，自动隔离旧缓存 */
+export const BLOG_CACHE_SCHEMA = 2;
+
 export interface PostMeta {
 	slug: string;
 	title: string;
@@ -7,7 +10,9 @@ export interface PostMeta {
 	date: string;
 	tags: string[];
 	coverImage: string;
-	filePath: string;
+	/** 仅服务端内部使用，不随列表 / 访客响应下发给浏览器 */
+	filePath?: string;
+	updatedAt?: string;
 }
 
 export interface TocItem {
@@ -19,6 +24,8 @@ export interface TocItem {
 export interface Post extends PostMeta {
 	html: string;
 	toc: TocItem[];
+	/** 未登录访问时仅返回前一半正文预览，完整正文不随响应下发 */
+	restricted?: boolean;
 }
 
 export function localizedPostTitle(post: PostMeta, locale: string): string {

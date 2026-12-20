@@ -16,11 +16,17 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
-    "sync-icons": "node scripts/sync-material-icons.mjs"
+    "sync-icons": "node scripts/sync-material-icons.mjs",
+    "db:generate": "prisma generate",
+    "db:push": "sh -c 'set -a; source .env.local; set +a; prisma db push'",
+    "blog:publish": "tsx scripts/publish-blog.ts",
+    "assets:upload-imagekit": "tsx scripts/upload-public-to-imagekit.ts"
   },
   "dependencies": {
+    "@imagekit/nodejs": "^7.15.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@octokit/rest": "^22.0.1",
+    "@prisma/client": "6.19.3",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "0.10.15",
     "@tanstack/react-query": "5.108.7",
@@ -75,7 +81,9 @@
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "material-icon-theme": "^5.41.0",
+    "prisma": "6.19.3",
     "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },

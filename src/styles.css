@@ -153,7 +153,7 @@ body {
 	font-family: var(--font-sans);
 	background-color: var(--void);
 	background:
-		url('/bg.webp') center / cover no-repeat,
+		url("https://ik.imagekit.io/sy7f7ktnd/dam-site/bg/bg.webp") center / cover no-repeat,
 		var(--wallpaper),
 		radial-gradient(950px 540px at 88% -12%, color-mix(in oklab, var(--sakura) 10%, transparent), transparent 60%),
 		radial-gradient(820px 520px at -12% 8%, color-mix(in oklab, var(--sakura-deep) 8%, transparent), transparent 56%),
@@ -929,7 +929,7 @@ a {
 			rgba(253, 245, 238, 0.72) 55%,
 			rgba(251, 241, 233, 0.78) 100%
 		),
-		url('/bg.webp') center / cover no-repeat,
+		url("https://ik.imagekit.io/sy7f7ktnd/dam-site/bg/bg.webp") center / cover no-repeat,
 		var(--wallpaper),
 		linear-gradient(180deg, var(--void-soft) 0%, var(--void) 46%, var(--void-deep) 100%);
 	background-size: auto, auto, auto, auto, cover, 260px 260px, auto;
@@ -948,7 +948,7 @@ a {
 				rgba(253, 245, 238, 0.72) 55%,
 				rgba(251, 241, 233, 0.78) 100%
 			),
-			url('/bg.webp') center / cover no-repeat,
+			url("https://ik.imagekit.io/sy7f7ktnd/dam-site/bg/bg.webp") center / cover no-repeat,
 			var(--wallpaper),
 			linear-gradient(180deg, var(--void-soft) 0%, var(--void) 46%, var(--void-deep) 100%);
 		background-size: auto, auto, auto, auto, cover, 260px 260px, auto;

@@ -1,6 +1,7 @@
+import { materialIconUrl } from "#/features/media/imagekit-paths";
 import { cn } from "#/lib/utils";
 
-/** 直接引用 public/material-icons 下的 Material Icon Theme 图标 */
+/** 直接引用 ImageKit dam-projects/material-icons 下的 Material Icon Theme 图标 */
 export function MaterialIcon({
 	name,
 	size = 20,
@@ -14,7 +15,7 @@ export function MaterialIcon({
 }) {
 	return (
 		<img
-			src={`/material-icons/${encodeURIComponent(name)}.svg`}
+			src={materialIconUrl(name)}
 			alt={alt}
 			width={size}
 			height={size}
