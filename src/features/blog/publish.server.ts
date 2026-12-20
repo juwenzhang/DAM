@@ -23,6 +23,7 @@ import {
 	getBlogCacheVersion,
 } from "#/features/media/redis.server";
 import { PostStatus } from "#/generated/prisma/client";
+import { formatDateInTimeZone } from "#/lib/date";
 import { getPrisma } from "#/lib/prisma.server";
 import { BLOG_CACHE_SCHEMA, type TocItem } from "./index";
 import { parseMarkdown } from "./markdown";
@@ -64,16 +65,15 @@ const postInputSchema = z.object({
 
 export function normalizeDateValue(value: unknown): string {
 	if (value instanceof Date && !Number.isNaN(value.getTime())) {
-		return value.toISOString().slice(0, 10);
+		return formatDateInTimeZone(value);
 	}
 	if (typeof value === "string") {
 		const match = value.match(/\d{4}-\d{2}-\d{2}/);
 		if (match) return match[0];
 		const parsed = new Date(value);
-		if (!Number.isNaN(parsed.getTime()))
-			return parsed.toISOString().slice(0, 10);
+		if (!Number.isNaN(parsed.getTime())) return formatDateInTimeZone(parsed);
 	}
-	return new Date().toISOString().slice(0, 10);
+	return formatDateInTimeZone();
 }
 
 export function normalizeTags(value: unknown): string[] {

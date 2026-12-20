@@ -16,6 +16,7 @@ import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { formatLocalDate } from "#/lib/date";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import {
@@ -53,9 +54,7 @@ export function BlogEditor({
 	const [title, setTitle] = useState(initial?.title ?? "");
 	const [slug, setSlug] = useState(initial?.slug ?? "");
 	const [description, setDescription] = useState(initial?.description ?? "");
-	const [date, setDate] = useState(
-		initial?.date ?? new Date().toISOString().slice(0, 10),
-	);
+	const [date, setDate] = useState(initial?.date ?? formatLocalDate());
 	const [tagsInput, setTagsInput] = useState((initial?.tags ?? []).join(", "));
 	const [titleEn, setTitleEn] = useState(initial?.titleEn ?? "");
 	const [descriptionEn, setDescriptionEn] = useState(
@@ -747,7 +746,12 @@ export function BlogEditor({
 					</div>
 				</div>
 				<div className="mt-4 grid gap-4 lg:grid-cols-2">
-					<div className={cn(mobilePane === "preview" && "hidden lg:block")}>
+					<div
+						className={cn(
+							"relative h-136",
+							mobilePane === "preview" && "hidden lg:block",
+						)}
+					>
 						<textarea
 							id="post-content"
 							value={content}
@@ -756,17 +760,17 @@ export function BlogEditor({
 							spellCheck={false}
 							className={cn(
 								inputClass,
-								"min-h-[34rem] resize-y font-mono text-[0.82rem] leading-7",
+								"h-full resize-none overflow-y-auto pb-8 font-mono text-[0.82rem] leading-7",
 							)}
 							placeholder="# 标题&#10;&#10;开始写 Markdown 正文…"
 						/>
-						<p className="mt-2 font-mono text-[0.68rem] text-(--ink-soft)">
+						<p className="pointer-events-none absolute right-3 bottom-2 font-mono text-[0.68rem] text-(--ink-soft)">
 							{content.length} chars
 						</p>
 					</div>
 					<div
 						className={cn(
-							"relative min-h-[34rem] overflow-auto rounded-xl border border-(--line) bg-(--chip-bg) p-4",
+							"relative h-136 overflow-y-auto overscroll-contain rounded-xl border border-(--line) bg-(--chip-bg) p-4",
 							mobilePane === "edit" && "hidden lg:block",
 						)}
 					>

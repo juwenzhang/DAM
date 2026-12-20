@@ -1,14 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import {
-	Github,
-	List,
-	LogIn,
-	LogOut,
-	Menu,
-	PenLine,
-	Twitter,
-	X,
-} from "lucide-react";
+import { Github, LogIn, LogOut, Menu, Twitter, X } from "lucide-react";
 import { useState } from "react";
 import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
@@ -143,26 +134,6 @@ function AuthControls() {
 
 	return (
 		<div className="flex items-center gap-1.5">
-			{viewer.isOwner && (
-				<>
-					<Link
-						to="/blog/new"
-						preload="intent"
-						className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
-					>
-						<PenLine size={15} aria-hidden="true" />
-						<span className="hidden lg:inline">{m.nav_write()}</span>
-					</Link>
-					<Link
-						to="/blog/manage"
-						preload="intent"
-						className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
-					>
-						<List size={15} aria-hidden="true" />
-						<span className="hidden lg:inline">{m.nav_manage()}</span>
-					</Link>
-				</>
-			)}
 			{viewer.imageUrl ? (
 				<img
 					src={viewer.imageUrl}
@@ -181,9 +152,14 @@ function AuthControls() {
 				{viewer.name}
 			</span>
 			<form action="/api/auth/logout" method="post">
-				<Button type="submit" variant="ghost" size="sm">
+				<Button
+					type="submit"
+					variant="ghost"
+					size="icon"
+					aria-label={m.auth_logout()}
+					title={m.auth_logout()}
+				>
 					<LogOut size={14} aria-hidden="true" />
-					<span className="hidden xl:inline">{m.auth_logout()}</span>
 				</Button>
 			</form>
 		</div>
