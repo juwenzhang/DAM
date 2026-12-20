@@ -31,6 +31,8 @@ export function getGithubRequestAuth(): GithubRequestAuthContext | undefined {
 export interface ParsedGithubRequestToken {
 	token: string | null;
 	malformed: boolean;
+	/** 客户端未展开环境变量占位符（如 `${GITHUB_TOKEN}`） */
+	placeholder?: boolean;
 }
 
 /**
@@ -48,6 +50,9 @@ export function parseGithubRequestToken(
 		const match = authorization.trim().match(/^Bearer\s+(.+)$/i);
 		if (!match) return { token: null, malformed: true };
 		const token = match[1].trim();
+		if (isPlaceholderToken(token)) {
+			return { token: null, malformed: true, placeholder: true };
+		}
 		if (!isValidToken(token)) return { token: null, malformed: true };
 		return { token, malformed: false };
 	}
@@ -55,6 +60,9 @@ export function parseGithubRequestToken(
 	const headerToken = request.headers.get("x-github-token");
 	if (headerToken !== null) {
 		const token = headerToken.trim();
+		if (isPlaceholderToken(token)) {
+			return { token: null, malformed: true, placeholder: true };
+		}
 		if (!isValidToken(token)) return { token: null, malformed: true };
 		return { token, malformed: false };
 	}
@@ -64,4 +72,10 @@ export function parseGithubRequestToken(
 
 function isValidToken(token: string): boolean {
 	return token.length > 0 && token.length <= 512 && !/\s/.test(token);
+}
+
+function isPlaceholderToken(token: string): boolean {
+	return (
+		/^\$\{[^}]+\}$/.test(token) || /^\$[A-Za-z_][A-Za-z0-9_]*$/.test(token)
+	);
 }

@@ -6,12 +6,14 @@ import type {
 	RemoteToolInfo,
 } from "#/features/projects/shared/remote-types";
 import { useLocale, useM } from "#/lib/locale";
+import { RemoteMcpClientConfig } from "./client-config";
 import { CopyButton } from "./shared";
 
 interface RemoteMcpPanelProps {
 	subtitle: string;
 	description: string;
 	endpointPath: string;
+	serverName: string;
 	engines: RemoteEngineMeta[];
 	toolsByEngine: Record<string, RemoteToolInfo[]>;
 }
@@ -21,6 +23,7 @@ export function RemoteMcpPanel({
 	subtitle,
 	description,
 	endpointPath,
+	serverName,
 	engines,
 	toolsByEngine,
 }: RemoteMcpPanelProps) {
@@ -73,6 +76,15 @@ export function RemoteMcpPanel({
 		const value = connectionString.replace(/'/g, "'\\''");
 		return `${engine?.envKey ?? "REMOTE_URL"}='${value}'`;
 	}, [engine, connectionString]);
+
+	const clientConnection = useMemo(() => {
+		const connection: Record<string, unknown> = {
+			type: engine?.key ?? engineKey,
+			url: connectionString,
+		};
+		if (apiKey.trim()) connection.apiKey = apiKey.trim();
+		return connection;
+	}, [apiKey, connectionString, engine, engineKey]);
 
 	const tools = engine ? (toolsByEngine[engine.key] ?? []) : [];
 
@@ -169,6 +181,13 @@ export function RemoteMcpPanel({
 					<CopyButton text={endpoint} label={m.mcp_endpoint_copy_label()} />
 				</div>
 			</div>
+
+			<RemoteMcpClientConfig
+				endpoint={endpoint}
+				serverName={serverName}
+				connection={clientConnection}
+				sampleToolName={`${engine?.key ?? engineKey}_${tools[0]?.name ?? "tool"}`}
+			/>
 
 			<div className="mt-4">
 				<p className="island-kicker mb-2">{m.mcp_remote_engine_label()}</p>

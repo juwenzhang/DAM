@@ -9,6 +9,7 @@ export function RegisterConfigMcpPanel() {
 			subtitle={m.mcp_register_config_subtitle()}
 			description={m.mcp_register_config_desc()}
 			endpointPath="/api/register-config"
+			serverName="dam-register-config"
 			engines={REGISTER_CONFIG_ENGINES}
 			toolsByEngine={REGISTER_CONFIG_TOOLS}
 		/>

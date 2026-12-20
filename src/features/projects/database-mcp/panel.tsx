@@ -2,6 +2,7 @@ import { Database, Play, Terminal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useLocale, useM } from "#/lib/locale";
+import { RemoteMcpClientConfig } from "../components/mcp/client-config";
 import { CopyButton } from "../components/mcp/shared";
 import {
 	DATABASE_PLACEHOLDER,
@@ -83,6 +84,15 @@ export function DatabaseMcpPanel() {
 		const value = connectionString.replace(/'/g, "'\\''");
 		return `${envKey}='${value}'`;
 	}, [envKey, connectionString]);
+
+	const clientConnection = useMemo(() => {
+		const connection: Record<string, unknown> = {
+			type: dbType,
+			url: connectionString,
+		};
+		if (apiKey.trim()) connection.apiKey = apiKey.trim();
+		return connection;
+	}, [apiKey, connectionString, dbType]);
 
 	const runPlayground = async () => {
 		setRunning(true);
@@ -188,6 +198,13 @@ export function DatabaseMcpPanel() {
 					<CopyButton text={endpoint} label={m.mcp_db_endpoint_copy_label()} />
 				</div>
 			</div>
+
+			<RemoteMcpClientConfig
+				endpoint={endpoint}
+				serverName="dam-database"
+				connection={clientConnection}
+				sampleToolName={`${dbType}_${DB_TOOLS[dbType][0]?.name ?? "tool"}`}
+			/>
 
 			{/* 数据库类型选择 */}
 			<div className="mt-4">

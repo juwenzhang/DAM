@@ -31,7 +31,7 @@
 - [x] GitHub 服务端代理封装（仓库 / commits / 活动 / language / README / code）
 - [x] 可降级卡片/图表
 - [x] TanStack Query 缓存与错误处理
-- [x] MCP 服务端路由 `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` 与 MCP Market 专栏页（`/projects/mcp`）及 5 个套件页；GitHub MCP 支持客户端自带 Token（`Authorization: Bearer`），不使用站点所有者 Token；Database MCP 支持 PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读工具；MQ MCP 支持 Kafka / RabbitMQ / Pulsar / MQTT；Vector MCP 支持 Qdrant / Milvus / Weaviate / ChromaDB / Neo4j；Register & Config MCP 支持 etcd / ZooKeeper / Nacos / Consul（均仅公网远程主机、只读）
+- [x] MCP 服务端路由 `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` 与 MCP Market 专栏页（`/projects/mcp`）及 5 个套件页；GitHub MCP 支持客户端自带 Token（`Authorization: Bearer`），不使用站点所有者 Token；Database MCP 支持 PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读工具；MQ MCP 支持 Kafka / RabbitMQ / Pulsar / MQTT；Vector MCP 支持 Qdrant / Milvus / Weaviate / ChromaDB / Neo4j；Register & Config MCP 支持 etcd / ZooKeeper / Nacos / Consul（均仅公网远程主机、只读）；5 个套件均支持标准 MCP Streamable HTTP 接入，套件页提供 Claude Code CLI / `.mcp.json` 配置示例
 
 验收：外部 API 失败时页面不崩
 

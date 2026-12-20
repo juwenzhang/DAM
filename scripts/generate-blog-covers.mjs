@@ -21,6 +21,16 @@ const COVERS = [
 			"Warm hand-drawn engineering journal collage on a dark walnut desk: small sketched toolboxes, database cylinders, message envelopes, vector nodes, compass and checklist cards arranged like a map, sakura petals and a brass ruler, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner",
 	},
 	{
+		slug: "mcp-tool-protocol-design-star",
+		prompt:
+			"Warm hand-drawn engineering journal collage on a dark walnut desk: sketched protocol flow diagram with small plug sockets and cable paths connecting a paper card to database cylinder, message queue, vector nodes and compass, tiny key and checkbox cards, sakura petals and brass ruler, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner",
+	},
+	{
+		slug: "mcp-security-and-idempotency-star",
+		prompt:
+			"Warm hand-drawn engineering journal collage on a dark walnut desk: sketched shield with a small lock and key, a paper checklist with checkmarks, a database cylinder behind a red-tinted velvet rope, a repeat-arrows loop stamp next to a clipboard, tiny magnifying glass and padlock, sakura petals and brass ruler, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner",
+	},
+	{
 		slug: "i18n-locale-switch-without-reload",
 		prompt:
 			"Warm hand-drawn travel journal collage on a dark walnut desk: two overlapping open notebooks, one with Chinese-style ink marks and one with English-style letterforms, connected by a small glowing orb and curved arrows, scattered sakura petals, soft candlelight, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner",

@@ -10,7 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
-  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，远程只读工具）
+  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，均支持标准 MCP Streamable HTTP；远程套件在每次工具调用的 arguments.connection 中动态传入连接信息，兼容 Playground JSON 信封）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
 

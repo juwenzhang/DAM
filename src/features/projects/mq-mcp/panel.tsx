@@ -9,6 +9,7 @@ export function MqMcpPanel() {
 			subtitle={m.mcp_mq_subtitle()}
 			description={m.mcp_mq_desc()}
 			endpointPath="/api/mq"
+			serverName="dam-mq"
 			engines={MQ_ENGINES}
 			toolsByEngine={MQ_TOOLS}
 		/>

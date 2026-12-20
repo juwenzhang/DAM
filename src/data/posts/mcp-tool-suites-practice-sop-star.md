@@ -211,13 +211,14 @@ Database / MQ / Vector / Register & Config 套件当前采用统一请求格式�
 - **先验证能力与安全边界**：SSRF、只读、超时、限流这些逻辑与协议无关，先把执行器做稳；
 - **减少一次性复杂度**：动态 import 服务端驱动、统一错误结构、限流都可以在薄传输层里先稳定。
 
-**代价也很明确**：这些远程套件不能直接被标准 MCP 客户端当成 `mcpServers` 使用，需要额外适配。下一步如果要完全标准化，正确路径不是重写执行器，而是**薄封装**：
+**代价也很明确**：第一版的远程套件不能直接被标准 MCP 客户端当成 `mcpServers` 使用。后续的标准化路径不是重写执行器，而是**薄封装**（已落地）：
 
 - 保留 `runDatabaseTool` / `runMqTool` / `runVectorTool` / `runRegisterConfigTool`；
-- 用 `McpServer` 注册 `tools/call`，从 arguments 里读取 `connection` 与 `tool`；
-- 或者提供一个 MCP 适配端点，把 `tools/call` 翻译成现有执行器调用。
+- 同一个 `/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` 端点按请求体自动分流：页面 Playground 继续走 JSON 信封，标准 MCP 客户端走 Streamable HTTP（无状态 JSON 模式）；
+- 用 `McpServer` 注册各引擎工具，工具名带引擎前缀（如 `postgres_list_tables`、`kafka_list_topics`），连接信息在每次工具调用的 `arguments.connection` 中动态传入（对象或 URL 字符串），客户端配置只保留端点 URL，不写死地址和密码；
+- 页面套件页同步生成 `claude mcp add`、`.mcp.json` 与 `tools/call` 参数示例，和 GitHub MCP 一样可以直接复制接入。
 
-这个决策写下来，比假装「已经支持所有 MCP 客户端」更诚实，也避免未来重复实现。
+这个决策写下来，比假装「已经支持所有 MCP 客户端」更诚实，也避免未来重复实现；标准化也不影响原有 Playground。
 
 ### 4.2 工具设计：工具是给模型用的 UX
 
@@ -872,10 +873,10 @@ routes/projects/mcp/xxx.tsx  # 套件页 + SEO
 
 写完这五套，并不意味着 MCP 部分「完成了」。我认为接下来最有价值的方向是：
 
-1. **远程套件标准化为完整 MCP Server**
-   - 用官方 SDK 包装现有执行器；
-   - 自动生成 JSON Schema / `tools/list`；
-   - 让 Database / MQ / Vector / Register 套件也能直接进入 `.mcp.json`。
+1. **远程套件标准化为完整 MCP Server（薄封装已完成，继续补全参数 Schema）**
+   - 已用官方 SDK 包装现有执行器，5 个套件都能直接进入 `.mcp.json`；
+   - 已支持 `tools/list` 与引擎对应的工具清单；
+   - 下一步为每个工具补全参数级 JSON Schema，让模型更准确地填写 arguments。
 2. **Schema 验证升级**
    - 目前多数参数校验是手写的；
    - 可用 zod 定义每个工具的 arguments schema，并同时导出 MCP inputSchema 与 UI 表单提示。

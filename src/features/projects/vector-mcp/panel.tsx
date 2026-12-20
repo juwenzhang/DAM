@@ -9,6 +9,7 @@ export function VectorMcpPanel() {
 			subtitle={m.mcp_vector_subtitle()}
 			description={m.mcp_vector_desc()}
 			endpointPath="/api/vector"
+			serverName="dam-vector"
 			engines={VECTOR_ENGINES}
 			toolsByEngine={VECTOR_TOOLS}
 		/>

@@ -211,8 +211,9 @@ async function handleMcpRequest(request: Request): Promise<Response> {
 				id: null,
 				error: {
 					code: -32001,
-					message:
-						"Invalid GitHub token header. Use Authorization: Bearer <your GitHub token> (or X-GitHub-Token).",
+					message: auth.placeholder
+						? "Unresolved GitHub token placeholder detected. Your MCP client did not expand the environment variable (such as GITHUB_TOKEN); replace the placeholder with a real GitHub token in the client config, or configure the variable in the client's environment, then restart the client."
+						: "Invalid GitHub token header. Use Authorization: Bearer <your GitHub token> (or X-GitHub-Token).",
 				},
 			}),
 			{
