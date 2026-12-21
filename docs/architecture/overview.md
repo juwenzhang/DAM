@@ -27,6 +27,8 @@
   - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
   - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
   - `mcp/`：Blog MCP 工具与权限（`permissions.ts` 权限矩阵与工具元数据、`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`idempotency.server.ts` 写操作幂等、`execute.server.ts` 工具执行与动态注册、`functions.ts` 站内 Server Functions、`panel.tsx` `/account/mcp` 令牌管理面板）
+  - `mcp-hint.tsx`：文章卡片 / 详情页内嵌的 MCP 引导与提示词弹窗——引导配置 MCP（令牌入口 + CLI / `.mcp.json` 示例），按当前账号权限（`getMcpViewerCapabilitiesFn`）展示可复制的查 / 增 / 改 / 发布 / 删提示词
+  - `toc.tsx`：桌面端与移动端文章目录，随页面滚动高亮当前章节，并在 TOC 内部自动滚动把高亮项滚入可视区域（移动端展开目录时同步定位）
 - PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）
 - `src/features/projects/`：作品集数据、展示与 MCP 套件
   - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`

@@ -11,7 +11,11 @@ import {
 	resolveTokenPermissions,
 	resolveUserPermissions,
 } from "./permissions";
-import type { McpTokenView, McpUserAdminView } from "./types";
+import type {
+	McpTokenView,
+	McpUserAdminView,
+	McpViewerCapabilities,
+} from "./types";
 
 export const MCP_TOKEN_PREFIX = "dam_mcp_";
 export const MCP_TOKEN_MAX_TTL_DAYS = 366;
@@ -46,6 +50,47 @@ function isOwnerRecord(user: McpUserRecordLike): boolean {
 		usernames: [user.githubLogin],
 		emails: user.email ? [user.email] : [],
 	});
+}
+
+/** 文章卡片 / 详情页展示 MCP 提示词时读取权限，不产生数据库写入 */
+export async function getViewerMcpCapabilities(
+	viewer: Viewer,
+): Promise<McpViewerCapabilities> {
+	if (!viewer.signedIn || !viewer.userId) {
+		return {
+			signedIn: false,
+			isOwner: false,
+			role: null,
+			permissions: [],
+			active: true,
+		};
+	}
+	let permissionsRecord: unknown = [];
+	let active = true;
+	try {
+		const prisma = getPrisma();
+		const user = await prisma.mcpUser.findUnique({
+			where: { githubId: viewer.userId },
+			select: { permissions: true, active: true },
+		});
+		if (user) {
+			permissionsRecord = user.permissions;
+			active = user.active;
+		}
+	} catch {
+		// 权限读取失败时按只读兜底，不影响文章阅读
+	}
+	const role: McpRoleName = viewer.isOwner ? "owner" : "standard";
+	return {
+		signedIn: true,
+		isOwner: viewer.isOwner,
+		role,
+		permissions: resolveUserPermissions({
+			role,
+			permissions: permissionsRecord,
+		}),
+		active,
+	};
 }
 
 /** 登录用户在数据库中的 MCP 权限档案（首次访问 / 申请令牌时自动建档） */

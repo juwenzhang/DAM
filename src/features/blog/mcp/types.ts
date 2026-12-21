@@ -39,3 +39,12 @@ export interface McpAccessOverview {
 	tokens: McpTokenView[];
 	canManageUsers: boolean;
 }
+
+/** 文章页 MCP 提示词组件使用的轻量权限能力视图 */
+export interface McpViewerCapabilities {
+	signedIn: boolean;
+	isOwner: boolean;
+	role: McpRoleName | null;
+	permissions: McpPermission[];
+	active: boolean;
+}

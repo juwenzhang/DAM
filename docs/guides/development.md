@@ -113,6 +113,7 @@ pnpm dev
   - **PostgreSQL 表**：`mcp_users`（用户权限档案）、`mcp_access_tokens`（令牌 / scopes / 有效期 / 撤销）、`mcp_idempotency_keys`（写操作幂等记录）。首次部署后执行 `pnpm db:push` 建表。
   - **角色与工具矩阵**：站长（GitHub `juwenzhang` 或 `OWNER_EMAILS` / `OWNER_GITHUB_USERNAMES` 配置）自动为 `OWNER`，拥有全部权限与全部工具（`list_posts`、`get_post`、`create_post`、`update_post`、`publish_post`、`delete_post`、`publish_markdown`、`upload_media`）；其他访客为 `STANDARD`，默认仅 `posts:read`，只能调用 `list_posts` / `get_post` 且仅限已发布文章。站长可在 `/account/mcp` 为用户追加权限；令牌的 `scopes` 只能收窄不能放大。普通用户访问 `tools/list` 时只会看到其令牌可用的工具，调用未授权工具会被拒绝。
   - **幂等性**：所有写工具支持可选 `idempotencyKey`（8-128 字符）。按 `(tokenId, tool, idempotencyKey)` 唯一，24 小时内相同参数重放首次结果，相同键不同参数返回冲突，执行失败删除 pending 记录允许重试；`publishPost` 本身也具备内容寻址幂等快速路径。
+  - **文章页 MCP 提示词**：文章渲染卡片与详情页提供 `McpArticleHint` 弹窗：包含令牌申请入口、Claude Code CLI / `.mcp.json` 配置示例，以及按当前账号权限动态展示的可复制提示词（读取文章、写作/更新、发布、删除）。权限由 `getMcpViewerCapabilitiesFn` 只读查询，不写入数据库；未登录或只读账号仅展示读取提示词。
   - **安全**：`upload_media` 仅支持远程 URL 或 base64（解码后上限 3MB，受平台请求体限制），URL 下载复用现有 SSRF 校验（拒绝本地 / 内网地址与重定向）；`folder` 限制在 `dam-*` 目录下。
   - **客户端配置**：
     ```json

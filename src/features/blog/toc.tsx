@@ -1,5 +1,11 @@
 import { ChevronDown, List } from "lucide-react";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+	type MouseEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import type { TocItem } from "./index";
@@ -68,6 +74,47 @@ export function ArticleToc({
 	const m = useM();
 	const [activeId, setActiveId] = useActiveHeading(items);
 	const detailsRef = useRef<HTMLDetailsElement | null>(null);
+	const scrollContainerRef = useRef<HTMLElement | null>(null);
+	const itemRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+
+	// 让 TOC 内部滚动条跟随文章滚动：高亮项离开可视区域时把它居中滚入视野
+	const scrollActiveIntoView = useCallback(() => {
+		if (!activeId) return;
+		const container = scrollContainerRef.current;
+		const activeElement = itemRefs.current.get(activeId);
+		if (!container || !activeElement) return;
+		if (
+			container.clientHeight === 0 ||
+			container.scrollHeight <= container.clientHeight + 1
+		) {
+			return;
+		}
+		const containerRect = container.getBoundingClientRect();
+		const itemRect = activeElement.getBoundingClientRect();
+		const padding = 24;
+		if (
+			itemRect.top >= containerRect.top + padding &&
+			itemRect.bottom <= containerRect.bottom - padding
+		) {
+			return;
+		}
+		const reduceMotion = window.matchMedia(
+			"(prefers-reduced-motion: reduce)",
+		).matches;
+		const offset =
+			itemRect.top -
+			containerRect.top +
+			itemRect.height / 2 -
+			container.clientHeight / 2;
+		container.scrollTo({
+			top: Math.max(0, container.scrollTop + offset),
+			behavior: reduceMotion ? "auto" : "smooth",
+		});
+	}, [activeId]);
+
+	useEffect(() => {
+		scrollActiveIntoView();
+	}, [scrollActiveIntoView]);
 
 	if (items.length === 0) return null;
 
@@ -100,6 +147,10 @@ export function ArticleToc({
 						className={cn(item.level === 3 && "pl-3")}
 					>
 						<a
+							ref={(node) => {
+								if (node) itemRefs.current.set(item.id, node);
+								else itemRefs.current.delete(item.id);
+							}}
 							href={`#${item.id}`}
 							onClick={(event) => handleClick(event, item.id)}
 							aria-current={active ? "location" : undefined}
@@ -125,6 +176,11 @@ export function ArticleToc({
 		return (
 			<details
 				ref={detailsRef}
+				onToggle={(event) => {
+					if (event.currentTarget.open) {
+						requestAnimationFrame(() => scrollActiveIntoView());
+					}
+				}}
 				className="group mb-8 rounded-2xl border border-(--line) bg-(--chip-bg) xl:hidden"
 			>
 				<summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-mono text-xs tracking-[0.12em] text-(--sakura) [&::-webkit-details-marker]:hidden">
@@ -140,6 +196,9 @@ export function ArticleToc({
 					/>
 				</summary>
 				<nav
+					ref={(node) => {
+						scrollContainerRef.current = node;
+					}}
 					aria-label={m.blog_toc_aria()}
 					className="max-h-[min(60vh,26rem)] overflow-y-auto border-t border-(--line) px-4 py-3"
 				>
@@ -160,7 +219,12 @@ export function ArticleToc({
 					<p className="display-title mt-1 text-base font-bold text-(--ink)">
 						{m.blog_toc_title()}
 					</p>
-					<div className="mt-4 max-h-[calc(100vh-11rem)] overflow-y-auto pr-1">
+					<div
+						ref={(node) => {
+							scrollContainerRef.current = node;
+						}}
+						className="mt-4 max-h-[calc(100vh-11rem)] overflow-y-auto pr-1"
+					>
 						{list}
 					</div>
 				</nav>

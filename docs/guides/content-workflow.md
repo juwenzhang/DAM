@@ -47,6 +47,8 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
    - 站长（`juwenzhang`，全部权限）：`list_posts`、`get_post`（含草稿与后台元数据）、`create_post`、`update_post`、`publish_post`、`delete_post`（需 `confirm=true`）、`publish_markdown`、`upload_media`。
 4. 写工具支持 `idempotencyKey`（8-128 字符）：同一令牌 + 工具 + 幂等键在 24 小时内重放首次结果；相同键但参数不同会报冲突；失败会清理 pending 记录允许重试。
 5. 权限数据保存在 PostgreSQL：`mcp_users`（站长自动 OWNER；普通访客 STANDARD，可在 `/account/mcp` 由站长追加授权）、`mcp_access_tokens`、`mcp_idempotency_keys`。首次部署新增表后执行一次 `pnpm db:push`。
+6. 文章卡片与文章详情页顶部均提供「MCP 提示词」入口：弹窗内可复制 MCP 配置引导（令牌入口、Claude Code CLI / `.mcp.json` 示例）以及当前文章的提示词。提示词按当前登录用户的 MCP 权限展示：所有账号都有查 / 获取提示词；拥有 `posts:write` 追加新建 / 更新提示词；拥有 `posts:publish` 追加发布提示词；拥有 `posts:delete` 追加删除提示词；站长（全部权限）会看到完整增删改查更新提示词。
+7. 文章详情页桌面端 TOC 除高亮当前章节外，目录内部滚动条会自动跟随文章滚动，把高亮项滚入可视区域；移动端展开目录时也会定位到当前章节。
 
 ### 访问控制与缓存
 - 未登录访客在博客详情页只拿到摘要与受限标记，正文 HTML / TOC / 内部文件路径不会下发；

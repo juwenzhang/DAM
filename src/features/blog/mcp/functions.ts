@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { McpRoleName } from "./permissions";
-import type { McpAccessOverview, McpUserAdminView } from "./types";
+import type {
+	McpAccessOverview,
+	McpUserAdminView,
+	McpViewerCapabilities,
+} from "./types";
 
 const createTokenSchema = z.object({
 	name: z
@@ -55,6 +59,15 @@ export const getMcpAccessOverviewFn = createServerFn({ method: "GET" }).handler(
 		};
 	},
 );
+
+export const getMcpViewerCapabilitiesFn = createServerFn({
+	method: "GET",
+}).handler(async (): Promise<McpViewerCapabilities> => {
+	const { getViewer } = await import("#/features/auth/auth.server");
+	const viewer = await getViewer();
+	const { getViewerMcpCapabilities } = await import("./tokens.server");
+	return getViewerMcpCapabilities(viewer);
+});
 
 export const createMcpTokenFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => {

@@ -29,6 +29,7 @@ import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import type { Post, PostMeta } from "./index";
 import { localizedPostDescription, localizedPostTitle } from "./index";
+import { McpArticleHint } from "./mcp-hint";
 import { recordPostViewFn } from "./server";
 import { createShareLinkFn } from "./share.functions";
 import { ArticleToc } from "./toc";
@@ -124,6 +125,7 @@ export function PostCard({ post }: { post: PostMeta }) {
 					</div>
 				</div>
 			</Link>
+			<McpArticleHint slug={post.slug} title={title} variant="card" />
 		</Card>
 	);
 }
@@ -305,6 +307,7 @@ export function PostDetail({
 					</time>
 					<div className="flex flex-wrap items-center gap-2">
 						<TagRow tags={post.tags} />
+						<McpArticleHint slug={post.slug} title={title} />
 						<Button
 							type="button"
 							size="xs"
