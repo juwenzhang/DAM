@@ -1,5 +1,13 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Github, LogIn, LogOut, Menu, Twitter, X } from "lucide-react";
+import {
+	Github,
+	KeyRound,
+	LogIn,
+	LogOut,
+	Menu,
+	Twitter,
+	X,
+} from "lucide-react";
 import { useState } from "react";
 import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
@@ -151,6 +159,17 @@ function AuthControls() {
 			<span className="hidden max-w-24 truncate text-xs text-(--ink-soft) lg:inline">
 				{viewer.name}
 			</span>
+			<Button
+				asChild
+				variant="ghost"
+				size="icon"
+				aria-label={m.nav_mcp_tokens()}
+				title={m.nav_mcp_tokens()}
+			>
+				<Link to="/account/mcp" preload="intent">
+					<KeyRound size={15} aria-hidden="true" />
+				</Link>
+			</Button>
 			<form action="/api/auth/logout" method="post">
 				<Button
 					type="submit"

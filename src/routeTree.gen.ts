@@ -22,6 +22,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as AccountMcpRouteImport } from './routes/account/mcp'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as BlogManageRouteImport } from './routes/blog/manage'
@@ -29,6 +30,7 @@ import { Route as BlogNewRouteImport } from './routes/blog/new'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
+import { Route as ApimcpBlogRouteImport } from './routes/api/(mcp)/blog'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
 import { Route as ApimcpMqRouteImport } from './routes/api/(mcp)/mq'
@@ -120,6 +122,11 @@ const WorkRoute = WorkRouteImport.update({
   path: '/work',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountMcpRoute = AccountMcpRouteImport.update({
+  id: '/account/mcp',
+  path: '/account/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -153,6 +160,11 @@ const ProjectsMaterialIconsRoute = ProjectsMaterialIconsRouteImport.update({
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
   path: '/share/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApimcpBlogRoute = ApimcpBlogRouteImport.update({
+  id: '/api/(mcp)/blog',
+  path: '/api/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApimcpDatabaseRoute = ApimcpDatabaseRouteImport.update({
@@ -302,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
+  '/account/mcp': typeof AccountMcpRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
@@ -310,6 +323,7 @@ export interface FileRoutesByFullPath {
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
+  '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
   '/api/mq': typeof ApimcpMqRoute
@@ -347,6 +361,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
+  '/account/mcp': typeof AccountMcpRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
@@ -354,6 +369,7 @@ export interface FileRoutesByTo {
   '/share/$token': typeof ShareTokenRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
   '/api/mq': typeof ApimcpMqRoute
@@ -393,6 +409,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
+  '/account/mcp': typeof AccountMcpRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
@@ -401,6 +418,7 @@ export interface FileRoutesById {
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
+  '/api/(mcp)/blog': typeof ApimcpBlogRoute
   '/api/(mcp)/database': typeof ApimcpDatabaseRoute
   '/api/(mcp)/github': typeof ApimcpGithubRoute
   '/api/(mcp)/mq': typeof ApimcpMqRoute
@@ -442,6 +460,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap.xml'
     | '/work'
+    | '/account/mcp'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
@@ -450,6 +469,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
+    | '/api/blog'
     | '/api/database'
     | '/api/github'
     | '/api/mq'
@@ -487,6 +507,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap.xml'
     | '/work'
+    | '/account/mcp'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
@@ -494,6 +515,7 @@ export interface FileRouteTypes {
     | '/share/$token'
     | '/blog'
     | '/projects'
+    | '/api/blog'
     | '/api/database'
     | '/api/github'
     | '/api/mq'
@@ -532,6 +554,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap.xml'
     | '/work'
+    | '/account/mcp'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
@@ -540,6 +563,7 @@ export interface FileRouteTypes {
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
+    | '/api/(mcp)/blog'
     | '/api/(mcp)/database'
     | '/api/(mcp)/github'
     | '/api/(mcp)/mq'
@@ -580,7 +604,9 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRoute
+  AccountMcpRoute: typeof AccountMcpRoute
   ShareTokenRoute: typeof ShareTokenRoute
+  ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
   ApimcpGithubRoute: typeof ApimcpGithubRoute
   ApimcpMqRoute: typeof ApimcpMqRoute
@@ -683,6 +709,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/mcp': {
+      id: '/account/mcp'
+      path: '/account/mcp'
+      fullPath: '/account/mcp'
+      preLoaderRoute: typeof AccountMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -730,6 +763,13 @@ declare module '@tanstack/react-router' {
       path: '/share/$token'
       fullPath: '/share/$token'
       preLoaderRoute: typeof ShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/(mcp)/blog': {
+      id: '/api/(mcp)/blog'
+      path: '/api/blog'
+      fullPath: '/api/blog'
+      preLoaderRoute: typeof ApimcpBlogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/(mcp)/database': {
@@ -1017,7 +1057,9 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRoute,
+  AccountMcpRoute: AccountMcpRoute,
   ShareTokenRoute: ShareTokenRoute,
+  ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
   ApimcpGithubRoute: ApimcpGithubRoute,
   ApimcpMqRoute: ApimcpMqRoute,

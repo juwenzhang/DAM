@@ -48,6 +48,7 @@ Markdown 文章：
 - 发布入口：站长工作台 `/blog/new`、`/blog/edit/$slug`（仅站长）或 `pnpm blog:publish <file.md>`
 - 必须处理缓存刷新 / 版本参数（`blog:version` + `BLOG_CACHE_SCHEMA`），避免更新后读到旧内容；仓库内不再保留 `src/data/posts`、`posts-index.json` 或 `public/` 本地副本
 - 草稿不得放公开路径
+- 博客能力同时以远程 MCP 暴露于 `/api/blog`：站内 `/account/mcp` 申请限时令牌，PostgreSQL `mcp_users` / `mcp_access_tokens` / `mcp_idempotency_keys` 控制权限与写操作幂等（站长全权限，普通访客仅只读已发布文章），详见 `docs/guides/development.md`
 
 ## 5. 工作与实习经历数据规则
 - 数据优先放仓库内 JSON/TS 文件

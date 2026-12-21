@@ -28,6 +28,26 @@ pnpm blog:publish path/to/article.md --draft
 ```
 frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，可选 `titleEn`、`descriptionEn`、`coverPrompt`、`coverImage`。脚本走与工作台相同的 `publishPost` 服务端逻辑。
 
+### 方式三：MCP 客户端
+1. 登录站点后打开 `/account/mcp` 申请限时令牌（`dam_mcp_...`，有效期 1-366 天，可按权限范围 scopes 收窄；明文只展示一次）。
+2. MCP 客户端接入 `POST /api/blog`，请求头携带 `Authorization: Bearer dam_mcp_...`（兼容 `X-MCP-Token`）：
+   ```json
+   {
+     "mcpServers": {
+       "dam-blog": {
+         "type": "http",
+         "url": "https://dam.luhanxin.com/api/blog",
+         "headers": { "Authorization": "Bearer dam_mcp_xxx" }
+       }
+     }
+   }
+   ```
+3. 工具与权限：
+   - 普通访客（默认 `posts:read`）：`list_posts`、`get_post`，仅能读取已发布文章元数据 / 正文（HTML、TOC）。
+   - 站长（`juwenzhang`，全部权限）：`list_posts`、`get_post`（含草稿与后台元数据）、`create_post`、`update_post`、`publish_post`、`delete_post`（需 `confirm=true`）、`publish_markdown`、`upload_media`。
+4. 写工具支持 `idempotencyKey`（8-128 字符）：同一令牌 + 工具 + 幂等键在 24 小时内重放首次结果；相同键但参数不同会报冲突；失败会清理 pending 记录允许重试。
+5. 权限数据保存在 PostgreSQL：`mcp_users`（站长自动 OWNER；普通访客 STANDARD，可在 `/account/mcp` 由站长追加授权）、`mcp_access_tokens`、`mcp_idempotency_keys`。首次部署新增表后执行一次 `pnpm db:push`。
+
 ### 访问控制与缓存
 - 未登录访客在博客详情页只拿到摘要与受限标记，正文 HTML / TOC / 内部文件路径不会下发；
 - 登录用户可查看全文；

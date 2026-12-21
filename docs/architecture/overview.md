@@ -10,7 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
-  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，均支持标准 MCP Streamable HTTP；远程套件在每次工具调用的 arguments.connection 中动态传入连接信息，兼容 Playground JSON 信封）
+  ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，均支持标准 MCP Streamable HTTP；远程套件在每次工具调用的 arguments.connection 中动态传入连接信息，兼容 Playground JSON 信封）、/api/blog（站内令牌鉴权、工具级权限与写操作幂等）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
 
@@ -20,12 +20,14 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{github,database,mq,vector,register-config}` 套件页、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径
-  - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
+  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限管理）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径
+  - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/features/blog/`：文章索引与 Markdown 解析、渲染
   - `repository.ts`：远程读取链路（Redis → PostgreSQL + MongoDB → ImageKit）；`publish.server.ts`：发布 / 草稿 / 导入服务；`content.ts` 与本地 fallback 已移除
   - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
   - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
+  - `mcp/`：Blog MCP 工具与权限（`permissions.ts` 权限矩阵与工具元数据、`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`idempotency.server.ts` 写操作幂等、`execute.server.ts` 工具执行与动态注册、`functions.ts` 站内 Server Functions、`panel.tsx` `/account/mcp` 令牌管理面板）
+- PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）
 - `src/features/projects/`：作品集数据、展示与 MCP 套件
   - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`
   - `components/mcp/`：`market-page.tsx`、`suite-page.tsx`、`shared.tsx`、`remote-mcp-panel.tsx`——MCP Market（`/projects/mcp`）、5 个套件页共用壳层与通用远程 Panel / Playground

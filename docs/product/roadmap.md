@@ -42,6 +42,7 @@
 - [x] 缓存策略（GitHub 内存缓存 + TanStack Query staleTime + 路由预加载缓存）
 - [x] Vercel 部署说明（含 GitHub Token 配置见 `docs/guides/development.md`）
 - [x] 文档更新（架构、PRD、SOP、ADR）
+- [x] Blog MCP：`/api/blog` 远程端点（站内令牌鉴权、`mcp_users` 权限表、工具级权限、写操作幂等、`/account/mcp` 令牌与权限管理页）
 
 验收：生产构建下页面 SSR 正常、SEO 标签完整、404 状态码正确、导航有骨架屏与预加载
 

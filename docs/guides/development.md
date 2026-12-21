@@ -107,7 +107,26 @@ pnpm dev
   }
   ```
   每次调用独立连接，仅允许公网远程主机，所有工具只读。
-- **MCP 代码目录**：`src/features/projects/` 按套件拆分：`github-mcp/`、`database-mcp/`、`mq-mcp/`、`vector-mcp/`、`register-config-mcp/`，通用视图在 `components/`（MCP 公共组件在 `components/mcp/`），跨套件远程连接与路由工具在 `shared/`。
+- **MCP 代码目录**：`src/features/projects/` 按套件拆分：`github-mcp/`、`database-mcp/`、`mq-mcp/`、`vector-mcp/`、`register-config-mcp/`，通用视图在 `components/`（MCP 公共组件在 `components/mcp/`），跨套件远程连接与路由工具在 `shared/`；Blog MCP 位于 `src/features/blog/mcp/`。
+- **Blog MCP（`/api/blog`）**：面向站内用户的远程博客管理 MCP，支持标准 MCP Streamable HTTP（无状态 JSON 模式）。
+  - **令牌与权限**：登录站点后在 `/account/mcp` 申请令牌（`dam_mcp_...`）。数据库只保存 SHA-256 哈希与可识别前缀，明文仅在创建时返回一次；有效期 1-366 天（30 / 60 / 90 / 180 / 365 天预设或自定义天数，类似 GitHub PAT），可随时撤销并记录最近使用时间。请求头使用 `Authorization: Bearer <token>`（兼容 `X-MCP-Token`）。
+  - **PostgreSQL 表**：`mcp_users`（用户权限档案）、`mcp_access_tokens`（令牌 / scopes / 有效期 / 撤销）、`mcp_idempotency_keys`（写操作幂等记录）。首次部署后执行 `pnpm db:push` 建表。
+  - **角色与工具矩阵**：站长（GitHub `juwenzhang` 或 `OWNER_EMAILS` / `OWNER_GITHUB_USERNAMES` 配置）自动为 `OWNER`，拥有全部权限与全部工具（`list_posts`、`get_post`、`create_post`、`update_post`、`publish_post`、`delete_post`、`publish_markdown`、`upload_media`）；其他访客为 `STANDARD`，默认仅 `posts:read`，只能调用 `list_posts` / `get_post` 且仅限已发布文章。站长可在 `/account/mcp` 为用户追加权限；令牌的 `scopes` 只能收窄不能放大。普通用户访问 `tools/list` 时只会看到其令牌可用的工具，调用未授权工具会被拒绝。
+  - **幂等性**：所有写工具支持可选 `idempotencyKey`（8-128 字符）。按 `(tokenId, tool, idempotencyKey)` 唯一，24 小时内相同参数重放首次结果，相同键不同参数返回冲突，执行失败删除 pending 记录允许重试；`publishPost` 本身也具备内容寻址幂等快速路径。
+  - **安全**：`upload_media` 仅支持远程 URL 或 base64（解码后上限 3MB，受平台请求体限制），URL 下载复用现有 SSRF 校验（拒绝本地 / 内网地址与重定向）；`folder` 限制在 `dam-*` 目录下。
+  - **客户端配置**：
+    ```json
+    {
+      "mcpServers": {
+        "dam-blog": {
+          "type": "http",
+          "url": "https://dam.luhanxin.com/api/blog",
+          "headers": { "Authorization": "Bearer dam_mcp_xxx" }
+        }
+      }
+    }
+    ```
+    或在 Claude Code CLI 中：`claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog --header "Authorization: Bearer dam_mcp_xxx"`。
 - **组织仓库（lhx-space）token 策略**：部分组织禁止「有效期 > 366 天的 fine-grained token」访问；如遇到 403 `forbids access via a fine-grained personal access tokens if the token's lifetime is greater than 366 days`，可重新生成一个有效期 ≤ 366 天的 fine-grained token 作为 `GITHUB_ORG_TOKEN`（或使用 Classic token），与个人 `GITHUB_TOKEN` 分开配置。
 - 作品集统计只计入自有仓库（**排除 fork**），范围包括个人 `juwenzhang` 与组织 `lhx-space` 的仓库。
 - 服务端有内存缓存：仓库概览 30 分钟、仓库信息 5 分钟、活动数据 10 分钟。

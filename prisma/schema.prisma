@@ -111,3 +111,69 @@ model MediaAsset {
 
   @@map("media_assets")
 }
+
+// ───────────────────────── Blog MCP 权限与访问令牌 ─────────────────────────
+
+enum McpRole {
+  OWNER    @map("owner")
+  STANDARD @map("standard")
+}
+
+/// 网站用户对应的 MCP 权限档案：站长恒为 OWNER（全部权限），
+/// 其他访客默认 STANDARD（仅可读已发布文章），可通过 permissions 追加授权。
+model McpUser {
+  id          String           @id @default(uuid()) @db.Uuid
+  githubId    String           @unique @map("github_id")
+  githubLogin String           @map("github_login")
+  name        String
+  email       String?
+  role        McpRole          @default(STANDARD)
+  permissions Json             @default("[]") @map("permissions")
+  active      Boolean          @default(true)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  tokens      McpAccessToken[]
+
+  @@index([githubLogin])
+  @@map("mcp_users")
+}
+
+/// 站内申请的 MCP 访问令牌：仅保存 SHA-256 哈希与可识别前缀，明文只在创建时返回一次。
+model McpAccessToken {
+  id              String                @id @default(uuid()) @db.Uuid
+  userId          String                @map("user_id") @db.Uuid
+  user            McpUser               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  tokenPrefix     String                @map("token_prefix")
+  tokenHash       String                @unique @map("token_hash")
+  /// 令牌级权限范围；空数组表示继承账号权限
+  scopes          Json                  @default("[]") @map("scopes")
+  expiresAt       DateTime              @map("expires_at")
+  revokedAt       DateTime?             @map("revoked_at")
+  lastUsedAt      DateTime?             @map("last_used_at")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  idempotencyKeys McpIdempotencyKey[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("mcp_access_tokens")
+}
+
+/// 写操作幂等记录：按 (令牌, 工具, 幂等键) 唯一，缓存 24 小时内的完成结果。
+model McpIdempotencyKey {
+  id             String          @id @default(uuid()) @db.Uuid
+  tokenId        String          @map("token_id") @db.Uuid
+  token          McpAccessToken  @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  toolName       String          @map("tool_name")
+  idempotencyKey String          @map("idempotency_key")
+  requestHash    String          @map("request_hash")
+  status         String          @default("pending")
+  responseJson   Json?           @map("response_json")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  completedAt    DateTime?       @map("completed_at")
+  expiresAt      DateTime        @map("expires_at")
+
+  @@unique([tokenId, toolName, idempotencyKey])
+  @@index([expiresAt])
+  @@map("mcp_idempotency_keys")
+}
