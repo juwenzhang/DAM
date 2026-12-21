@@ -1,0 +1,214 @@
+import { getMongoCollection } from "#/features/media/mongo.server";
+import { bumpBlogCacheVersion } from "#/features/media/redis.server";
+import {
+	createNotification,
+	notifyOwners,
+} from "#/features/notifications/notifications.server";
+import {
+	NotificationType,
+	PostStatus,
+	PostVisibility,
+} from "#/generated/prisma/client";
+import { getPrisma } from "#/lib/prisma.server";
+import { getEditablePost, listAdminPosts, publishPost } from "./publish.server";
+
+export interface SubmitForReviewResult {
+	slug: string;
+	status: string;
+	version: string;
+	submittedAt: string;
+	notificationCreated: boolean;
+}
+
+export async function submitPostForReview(input: {
+	slug: string;
+	actorUserId: string;
+	note?: string;
+}): Promise<SubmitForReviewResult> {
+	const editable = await getEditablePost(input.slug);
+	if (!editable) throw new Error(`文章不存在：${input.slug}`);
+
+	const result = await publishPost(
+		{ ...editable, status: "pending_review" },
+		{ actorUserId: input.actorUserId },
+	);
+
+	const prisma = getPrisma();
+	const actor = await prisma.user.findUnique({
+		where: { id: input.actorUserId },
+		select: { name: true, githubLogin: true },
+	});
+	const authorName = actor?.name || actor?.githubLogin || "作者";
+	const noteLine = input.note?.trim() ? `\n提交说明：${input.note.trim()}` : "";
+	const postId = (
+		await prisma.post.findUnique({
+			where: { slug: input.slug },
+			select: { id: true },
+		})
+	)?.id;
+	const notification = await notifyOwners({
+		type: NotificationType.POST_SUBMITTED,
+		title: `新的文章待审核：${editable.title}`,
+		body: `作者：${authorName}（@${actor?.githubLogin || "unknown"}）\n文章：${editable.title}（/${input.slug}）${noteLine}`,
+		link: "/blog/review",
+		actorUserId: input.actorUserId,
+		postId: postId ?? null,
+		metadata: { slug: input.slug, version: result.version },
+		dedupeKey: `post-submitted:${input.slug}:${result.version}`,
+	}).catch((error) => {
+		console.warn(
+			"[review] 创建提交通知失败：",
+			error instanceof Error ? error.message : error,
+		);
+		return null;
+	});
+
+	return {
+		slug: input.slug,
+		status: "pending_review",
+		version: result.version,
+		submittedAt: new Date().toISOString(),
+		notificationCreated: Boolean(notification),
+	};
+}
+
+export async function listPendingReviews() {
+	const posts = await listAdminPosts();
+	return posts.filter((post) => post.status === "pending_review");
+}
+
+export interface ReviewPostInput {
+	slug: string;
+	reviewerUserId: string;
+	action: "approve" | "reject";
+	note?: string;
+}
+
+export interface ReviewPostResult {
+	slug: string;
+	action: "approve" | "reject";
+	status: "published" | "draft";
+	visibility: "public" | "private";
+	version?: string;
+	url: string;
+	reviewNote?: string;
+}
+
+export async function reviewPost(
+	input: ReviewPostInput,
+): Promise<ReviewPostResult> {
+	const prisma = getPrisma();
+	const record = await prisma.post.findUnique({
+		where: { slug: input.slug },
+		select: {
+			id: true,
+			title: true,
+			status: true,
+			visibility: true,
+			authorUserId: true,
+			submittedByUserId: true,
+			submittedBy: { select: { email: true, name: true } },
+		},
+	});
+	if (!record) throw new Error(`文章不存在：${input.slug}`);
+	if (record.status !== PostStatus.PENDING_REVIEW) {
+		throw new Error("文章当前不在待审核状态");
+	}
+	const editable = await getEditablePost(input.slug);
+	if (!editable) throw new Error(`文章不存在：${input.slug}`);
+
+	const reviewedAt = new Date();
+	const note = input.note?.trim() || null;
+	const recipientUserId = record.authorUserId || record.submittedByUserId;
+
+	if (input.action === "approve") {
+		const result = await publishPost(
+			{ ...editable, status: "published" },
+			{
+				actorUserId:
+					record.authorUserId || record.submittedByUserId || undefined,
+			},
+		);
+		await prisma.post.update({
+			where: { slug: input.slug },
+			data: {
+				reviewedByUserId: input.reviewerUserId,
+				reviewedAt,
+				reviewNote: note,
+			},
+		});
+		if (recipientUserId) {
+			await createNotification({
+				recipientUserId,
+				type: NotificationType.POST_APPROVED,
+				title: `文章已通过审核：${record.title}`,
+				body: `你的文章《${record.title}》已发布。${note ? `\n审核意见：${note}` : ""}`,
+				link:
+					result.visibility === "public"
+						? `/blog/${input.slug}`
+						: "/account/posts",
+				actorUserId: input.reviewerUserId,
+				postId: record.id,
+				metadata: { slug: input.slug, version: result.version },
+				dedupeKey: `post-approved:${input.slug}:${result.version}`,
+			}).catch(() => {});
+		}
+		return {
+			slug: input.slug,
+			action: "approve",
+			status: "published",
+			visibility: result.visibility,
+			version: result.version,
+			url: result.url,
+			reviewNote: note ?? undefined,
+		};
+	}
+
+	// 驳回：退回草稿并保存审核意见
+	await prisma.post.update({
+		where: { slug: input.slug },
+		data: {
+			status: PostStatus.DRAFT,
+			reviewNote: note || "请修改后重新提交审核",
+			reviewedByUserId: input.reviewerUserId,
+			reviewedAt,
+		},
+	});
+	const collection = await getMongoCollection<{
+		_id: string;
+		status?: string;
+		updatedAt?: string;
+	}>("post_documents");
+	if (collection) {
+		await collection
+			.updateOne(
+				{ _id: input.slug },
+				{ $set: { status: "draft", updatedAt: reviewedAt.toISOString() } },
+			)
+			.catch(() => {});
+	}
+	await bumpBlogCacheVersion();
+
+	if (recipientUserId) {
+		await createNotification({
+			recipientUserId,
+			type: NotificationType.POST_REJECTED,
+			title: `文章需要修改：${record.title}`,
+			body: `你的文章《${record.title}》未通过审核。${note ? `\n审核意见：${note}` : ""}`,
+			link: "/account/posts",
+			actorUserId: input.reviewerUserId,
+			postId: record.id,
+			metadata: { slug: input.slug },
+			dedupeKey: `post-rejected:${input.slug}:${record.id}:${reviewedAt.getTime()}`,
+		}).catch(() => {});
+	}
+	return {
+		slug: input.slug,
+		action: "reject",
+		status: "draft",
+		visibility:
+			record.visibility === PostVisibility.PRIVATE ? "private" : "public",
+		url: "/account/posts",
+		reviewNote: note || "请修改后重新提交审核",
+	};
+}

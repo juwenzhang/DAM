@@ -10,47 +10,77 @@ datasource db {
 }
 
 enum PostStatus {
-  DRAFT     @map("draft")
-  PUBLISHED @map("published")
-  ARCHIVED  @map("archived")
+  DRAFT          @map("draft")
+  PENDING_REVIEW @map("pending_review")
+  PUBLISHED      @map("published")
+  ARCHIVED       @map("archived")
+}
+
+enum PostVisibility {
+  PUBLIC  @map("public")
+  PRIVATE @map("private")
+}
+
+enum PostCollaboratorRole {
+  AUTHOR       @map("author")
+  COLLABORATOR @map("collaborator")
+}
+
+enum SiteRole {
+  OWNER @map("owner")
+  USER  @map("user")
 }
 
 model Post {
-  id              String            @id @default(uuid()) @db.Uuid
-  slug            String            @unique
-  status          PostStatus        @default(DRAFT)
-  title           String
-  description     String
-  publishedDate   DateTime          @map("published_date") @db.Date
-  coverImagePath  String?           @map("cover_image_path")
-  markdownPath    String?           @map("markdown_path")
-  markdownVersion String            @map("markdown_version")
-  contentHash     String            @map("content_hash")
-  viewCount       Int               @default(0) @map("view_count")
-  createdAt       DateTime          @default(now()) @map("created_at")
-  updatedAt       DateTime          @updatedAt @map("updated_at")
-  publishedAt     DateTime?         @map("published_at")
-  translations    PostTranslation[]
-  tags            PostTag[]
-  versions        PostVersion[]
-  shareTokens     PostShareToken[]
+  id                String             @id @default(uuid()) @db.Uuid
+  slug              String             @unique
+  status            PostStatus         @default(DRAFT)
+  title             String
+  description       String
+  publishedDate     DateTime           @map("published_date") @db.Date
+  coverImagePath    String?            @map("cover_image_path")
+  markdownPath      String?            @map("markdown_path")
+  markdownVersion   String             @map("markdown_version")
+  contentHash       String             @map("content_hash")
+  viewCount         Int                @default(0) @map("view_count")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  publishedAt       DateTime?          @map("published_at")
+  visibility        PostVisibility     @default(PUBLIC) @map("visibility")
+  authorUserId      String?            @map("author_user_id") @db.Uuid
+  author            User?              @relation("PostAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  submittedByUserId String?            @map("submitted_by_user_id") @db.Uuid
+  submittedBy       User?              @relation("PostSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
+  submittedAt       DateTime?          @map("submitted_at")
+  reviewNote        String?            @map("review_note")
+  reviewedByUserId  String?            @map("reviewed_by_user_id") @db.Uuid
+  reviewedBy        User?              @relation("PostReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  reviewedAt        DateTime?          @map("reviewed_at")
+  searchText        String?            @map("search_text")
+  translations      PostTranslation[]
+  tags              PostTag[]
+  versions          PostVersion[]
+  shareTokens       PostShareToken[]
+  collaborators     PostCollaborator[]
 
+  @@index([status, visibility])
+  @@index([authorUserId])
   @@map("posts")
 }
 
 model PostShareToken {
-  id           String    @id @default(uuid()) @db.Uuid
-  tokenHash    String    @unique @map("token_hash")
-  postId       String    @map("post_id") @db.Uuid
-  post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  createdBy    String?   @map("created_by")
-  sharerName   String?   @map("sharer_name")
-  maxUses      Int       @default(10) @map("max_uses")
-  usedCount    Int       @default(0) @map("used_count")
-  expiresAt    DateTime  @map("expires_at")
-  revokedAt    DateTime? @map("revoked_at")
-  lastUsedAt   DateTime? @map("last_used_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id         String    @id @default(uuid()) @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  postId     String    @map("post_id") @db.Uuid
+  post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdBy  String?   @map("created_by")
+  sharerName String?   @map("sharer_name")
+  maxUses    Int       @default(10) @map("max_uses")
+  usedCount  Int       @default(0) @map("used_count")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
 
   @@index([postId])
   @@map("post_share_tokens")
@@ -68,9 +98,9 @@ model PostTranslation {
 }
 
 model Tag {
-  id       BigInt    @id @default(autoincrement())
-  slug     String    @unique
-  posts    PostTag[]
+  id    BigInt    @id @default(autoincrement())
+  slug  String    @unique
+  posts PostTag[]
 
   @@map("tags")
 }
@@ -112,6 +142,102 @@ model MediaAsset {
   @@map("media_assets")
 }
 
+// ───────────────────────── 站点用户 / 协作者 / 通知 / 权限申请 ─────────────────────────
+
+model User {
+  id               String             @id @default(uuid()) @db.Uuid
+  githubId         String             @unique @map("github_id")
+  githubLogin      String             @unique @map("github_login")
+  name             String
+  email            String?
+  avatarUrl        String?            @map("avatar_url")
+  role             SiteRole           @default(USER)
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  mcpProfile       McpUser?           @relation(fields: [mcpUserId], references: [id])
+  collaborators    PostCollaborator[]
+  notifications    Notification[]     @relation("NotificationRecipient")
+  accessRequests   McpAccessRequest[] @relation("AccessRequester")
+  reviewedRequests McpAccessRequest[] @relation("AccessReviewer")
+  authoredPosts    Post[]             @relation("PostAuthor")
+  submittedPosts   Post[]             @relation("PostSubmitter")
+  reviewedPosts    Post[]             @relation("PostReviewer")
+  mcpUserId        String?            @db.Uuid
+
+  @@index([githubLogin])
+  @@map("users")
+}
+
+model PostCollaborator {
+  postId    String               @map("post_id") @db.Uuid
+  userId    String               @map("user_id") @db.Uuid
+  role      PostCollaboratorRole @default(COLLABORATOR)
+  sortOrder Int                  @default(0) @map("sort_order")
+  createdAt DateTime             @default(now()) @map("created_at")
+  post      Post                 @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+  @@map("post_collaborators")
+}
+
+enum NotificationType {
+  POST_SUBMITTED       @map("post_submitted")
+  POST_APPROVED        @map("post_approved")
+  POST_REJECTED        @map("post_rejected")
+  PERMISSION_REQUESTED @map("permission_requested")
+  PERMISSION_APPROVED  @map("permission_approved")
+  PERMISSION_REJECTED  @map("permission_rejected")
+}
+
+model Notification {
+  id              String           @id @default(uuid()) @db.Uuid
+  recipientUserId String           @map("recipient_user_id") @db.Uuid
+  recipient       User             @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  type            NotificationType
+  title           String
+  body            String
+  link            String?
+  actorUserId     String?          @map("actor_user_id") @db.Uuid
+  postId          String?          @map("post_id") @db.Uuid
+  metadata        Json             @default("{}")
+  dedupeKey       String?          @unique @map("dedupe_key")
+  readAt          DateTime?        @map("read_at")
+  emailSentAt     DateTime?        @map("email_sent_at")
+  emailError      String?          @map("email_error")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@index([recipientUserId, readAt, createdAt])
+  @@index([recipientUserId, createdAt])
+  @@map("notifications")
+}
+
+enum McpRequestStatus {
+  PENDING   @map("pending")
+  APPROVED  @map("approved")
+  REJECTED  @map("rejected")
+  CANCELLED @map("cancelled")
+}
+
+model McpAccessRequest {
+  id                   String           @id @default(uuid()) @db.Uuid
+  requesterUserId      String           @map("requester_user_id") @db.Uuid
+  requester            User             @relation("AccessRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  requestedPermissions Json             @map("requested_permissions")
+  reason               String
+  status               McpRequestStatus @default(PENDING)
+  reviewerUserId       String?          @map("reviewer_user_id") @db.Uuid
+  reviewer             User?            @relation("AccessReviewer", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+  reviewNote           String?          @map("review_note")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  reviewedAt           DateTime?        @map("reviewed_at")
+
+  @@index([requesterUserId, status])
+  @@index([status, createdAt])
+  @@map("mcp_access_requests")
+}
+
 // ───────────────────────── Blog MCP 权限与访问令牌 ─────────────────────────
 
 enum McpRole {
@@ -123,6 +249,7 @@ enum McpRole {
 /// 其他访客默认 STANDARD（仅可读已发布文章），可通过 permissions 追加授权。
 model McpUser {
   id          String           @id @default(uuid()) @db.Uuid
+  userId      String?          @map("user_id") @db.Uuid
   githubId    String           @unique @map("github_id")
   githubLogin String           @map("github_login")
   name        String
@@ -133,25 +260,27 @@ model McpUser {
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
   tokens      McpAccessToken[]
+  users       User[]
 
   @@index([githubLogin])
+  @@index([userId])
   @@map("mcp_users")
 }
 
 /// 站内申请的 MCP 访问令牌：仅保存 SHA-256 哈希与可识别前缀，明文只在创建时返回一次。
 model McpAccessToken {
-  id              String                @id @default(uuid()) @db.Uuid
-  userId          String                @map("user_id") @db.Uuid
-  user            McpUser               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @map("user_id") @db.Uuid
+  user            McpUser             @relation(fields: [userId], references: [id], onDelete: Cascade)
   name            String
-  tokenPrefix     String                @map("token_prefix")
-  tokenHash       String                @unique @map("token_hash")
+  tokenPrefix     String              @map("token_prefix")
+  tokenHash       String              @unique @map("token_hash")
   /// 令牌级权限范围；空数组表示继承账号权限
-  scopes          Json                  @default("[]") @map("scopes")
-  expiresAt       DateTime              @map("expires_at")
-  revokedAt       DateTime?             @map("revoked_at")
-  lastUsedAt      DateTime?             @map("last_used_at")
-  createdAt       DateTime              @default(now()) @map("created_at")
+  scopes          Json                @default("[]") @map("scopes")
+  expiresAt       DateTime            @map("expires_at")
+  revokedAt       DateTime?           @map("revoked_at")
+  lastUsedAt      DateTime?           @map("last_used_at")
+  createdAt       DateTime            @default(now()) @map("created_at")
   idempotencyKeys McpIdempotencyKey[]
 
   @@index([userId])
@@ -161,17 +290,17 @@ model McpAccessToken {
 
 /// 写操作幂等记录：按 (令牌, 工具, 幂等键) 唯一，缓存 24 小时内的完成结果。
 model McpIdempotencyKey {
-  id             String          @id @default(uuid()) @db.Uuid
-  tokenId        String          @map("token_id") @db.Uuid
-  token          McpAccessToken  @relation(fields: [tokenId], references: [id], onDelete: Cascade)
-  toolName       String          @map("tool_name")
-  idempotencyKey String          @map("idempotency_key")
-  requestHash    String          @map("request_hash")
-  status         String          @default("pending")
-  responseJson   Json?           @map("response_json")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  completedAt    DateTime?       @map("completed_at")
-  expiresAt      DateTime        @map("expires_at")
+  id             String         @id @default(uuid()) @db.Uuid
+  tokenId        String         @map("token_id") @db.Uuid
+  token          McpAccessToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  toolName       String         @map("tool_name")
+  idempotencyKey String         @map("idempotency_key")
+  requestHash    String         @map("request_hash")
+  status         String         @default("pending")
+  responseJson   Json?          @map("response_json")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  completedAt    DateTime?      @map("completed_at")
+  expiresAt      DateTime       @map("expires_at")
 
   @@unique([tokenId, toolName, idempotencyKey])
   @@index([expiresAt])

@@ -11,6 +11,8 @@ const config = defineConfig({
 	resolve: { tsconfigPaths: true },
 	server: {
 		port: 3000,
+		// 本地域名开发：配合 caddy/Caddyfile 的 443 反代，允许 Host: dam.luhanxin.com
+		allowedHosts: ["dam.luhanxin.com"],
 	},
 	plugins: [
 		devtools(),

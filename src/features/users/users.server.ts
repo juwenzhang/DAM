@@ -1,0 +1,130 @@
+import {
+	getOwnerEmails,
+	getOwnerGithubUsernames,
+	isOwnerIdentity,
+} from "#/features/auth/auth.server";
+import type { Viewer } from "#/features/auth/types";
+import { SiteRole, type User } from "#/generated/prisma/client";
+import { getPrisma } from "#/lib/prisma.server";
+
+function normalizeLogin(value: string | null | undefined): string {
+	return (value || "").trim().toLowerCase();
+}
+
+/** 登录用户落地到统一 users 表（OAuth 回调、文章归属、协作者、通知都会引用） */
+export async function ensureSiteUser(viewer: Viewer): Promise<User | null> {
+	if (!viewer.signedIn || !viewer.userId) return null;
+	const prisma = getPrisma();
+	const githubLogin = viewer.login || viewer.name || `user-${viewer.userId}`;
+	const name = viewer.name || githubLogin;
+	const role = viewer.isOwner ? SiteRole.OWNER : SiteRole.USER;
+	return prisma.user.upsert({
+		where: { githubId: viewer.userId },
+		create: {
+			githubId: viewer.userId,
+			githubLogin,
+			name,
+			email: viewer.email,
+			avatarUrl: viewer.imageUrl,
+			role,
+		},
+		update: {
+			githubLogin,
+			name,
+			email: viewer.email,
+			avatarUrl: viewer.imageUrl,
+			role,
+		},
+	});
+}
+
+export async function findSiteUserId(viewer: Viewer): Promise<string | null> {
+	if (!viewer.signedIn || !viewer.userId) return null;
+	try {
+		const prisma = getPrisma();
+		const user = await prisma.user.findUnique({
+			where: { githubId: viewer.userId },
+			select: { id: true },
+		});
+		return user?.id ?? null;
+	} catch {
+		return null;
+	}
+}
+
+export async function upsertSiteUserFromSession(session: {
+	id: string;
+	login: string;
+	name: string;
+	email: string | null;
+	avatarUrl: string | null;
+}): Promise<User> {
+	const prisma = getPrisma();
+	const role = isOwnerIdentity({
+		emails: session.email ? [session.email] : [],
+		usernames: [session.login],
+	})
+		? SiteRole.OWNER
+		: SiteRole.USER;
+	return prisma.user.upsert({
+		where: { githubId: session.id },
+		create: {
+			githubId: session.id,
+			githubLogin: session.login,
+			name: session.name || session.login,
+			email: session.email,
+			avatarUrl: session.avatarUrl,
+			role,
+		},
+		update: {
+			githubLogin: session.login,
+			name: session.name || session.login,
+			email: session.email,
+			avatarUrl: session.avatarUrl,
+			role,
+		},
+	});
+}
+
+/** 站长用户（通知接收人、历史文章默认作者）；不存在时幂等创建 */
+export async function getPrimaryOwnerUser(): Promise<User> {
+	const prisma = getPrisma();
+	const ownerLogins = new Set(getOwnerGithubUsernames().map(normalizeLogin));
+	const ownerEmails = new Set(getOwnerEmails().map(normalizeLogin));
+	const existing = await prisma.user.findFirst({
+		where: {
+			OR: [
+				{ role: SiteRole.OWNER },
+				{ githubLogin: { in: [...ownerLogins] } },
+				{ email: { in: [...ownerEmails] } },
+			],
+		},
+		orderBy: { createdAt: "asc" },
+	});
+	if (existing) return existing;
+
+	const login = [...ownerLogins][0] || "juwenzhang";
+	const email = [...ownerEmails][0] || null;
+	return prisma.user.upsert({
+		where: { githubId: `owner-${login}` },
+		create: {
+			githubId: `owner-${login}`,
+			githubLogin: login,
+			name: "luhanxin",
+			email,
+			role: SiteRole.OWNER,
+		},
+		update: { role: SiteRole.OWNER },
+	});
+}
+
+export async function getUsersByLogins(logins: string[]): Promise<User[]> {
+	const normalized = Array.from(
+		new Set(logins.map((item) => item.trim().toLowerCase()).filter(Boolean)),
+	);
+	if (normalized.length === 0) return [];
+	const prisma = getPrisma();
+	return prisma.user.findMany({
+		where: { githubLogin: { in: normalized } },
+	});
+}

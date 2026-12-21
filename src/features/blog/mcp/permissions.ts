@@ -9,9 +9,11 @@
 
 export const MCP_PERMISSIONS = [
 	"posts:read",
+	"posts:read_own",
 	"posts:read_draft",
 	"posts:write",
 	"posts:publish",
+	"posts:review",
 	"posts:delete",
 	"media:write",
 ] as const;
@@ -41,6 +43,14 @@ export const MCP_PERMISSION_META: Record<McpPermission, McpPermissionMeta> = {
 		descriptionEn:
 			"List and read published post metadata and content (HTML / TOC).",
 	},
+	"posts:read_own": {
+		key: "posts:read_own",
+		label: "读取自己的草稿与私有文章",
+		labelEn: "Read own drafts and private posts",
+		description: "查看自己作为作者/协作者的文章（含草稿、待审核、私有）。",
+		descriptionEn:
+			"View own posts as author/collaborator (drafts, pending review, private).",
+	},
 	"posts:read_draft": {
 		key: "posts:read_draft",
 		label: "查看草稿与后台列表",
@@ -55,6 +65,14 @@ export const MCP_PERMISSION_META: Record<McpPermission, McpPermissionMeta> = {
 		labelEn: "Create and edit posts",
 		description: "新建、更新草稿以及导入 Markdown。",
 		descriptionEn: "Create and update drafts, and import Markdown.",
+	},
+	"posts:review": {
+		key: "posts:review",
+		label: "审核文章",
+		labelEn: "Review posts",
+		description: "查看待审核列表，通过或驳回作者提交的文章。",
+		descriptionEn:
+			"List pending submissions and approve or reject posts submitted by authors.",
 	},
 	"posts:publish": {
 		key: "posts:publish",
@@ -101,7 +119,7 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "文章列表",
 		titleEn: "List posts",
 		description:
-			"列出博客文章，支持按状态、标签、关键字搜索与分页。普通权限只能看到已发布文章；拥有 posts:read_draft 的站长可查看草稿与后台字段。",
+			"列出博客文章，支持按状态、标签、关键字搜索与分页；mine=true 时（需要 posts:read_own）返回自己的全部文章。普通权限只能看到已发布公开文章；拥有 posts:read_draft 的站长可查看草稿、待审核与后台字段。",
 		descriptionEn:
 			"List blog posts with status, tag, keyword and pagination filters. Standard tokens only see published posts; tokens with posts:read_draft can also see drafts and admin fields.",
 		permission: "posts:read",
@@ -125,7 +143,7 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "新建文章",
 		titleEn: "Create post",
 		description:
-			"新建文章（默认草稿）。传 status=published 还需要 posts:publish 权限。已存在同名 slug 时默认报错，可传 overwrite=true 覆盖。",
+			"新建文章（默认草稿）。传 status=published 需要 posts:publish 权限，非站长作者请使用 submit_for_review；支持 visibility=public/private 与 collaborators（GitHub login 数组）。已存在同名 slug 时默认报错，可传 overwrite=true 覆盖。",
 		descriptionEn:
 			"Create a post (draft by default). status=published additionally requires posts:publish. Fails when the slug exists unless overwrite=true.",
 		permission: "posts:write",
@@ -136,7 +154,7 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "更新文章",
 		titleEn: "Update post",
 		description:
-			"按 slug 更新文章的指定字段，未传字段保留原值。目标状态为 published 时需要 posts:publish 权限。",
+			"按 slug 更新文章的指定字段，未传字段保留原值。非站长只能编辑自己的文章；目标状态为 published 需要 posts:publish，已发布文章的作者修改会进入待审核；支持 visibility 与 collaborators。",
 		descriptionEn:
 			"Update selected fields of a post by slug; omitted fields keep their current values. Targeting status=published requires posts:publish.",
 		permission: "posts:write",
@@ -147,7 +165,7 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "发布文章",
 		titleEn: "Publish post",
 		description:
-			"把指定 slug 的最新内容发布到博客（自动生成/上传封面、上传 Markdown、写 PG / Mongo / Redis）。",
+			"把指定 slug 的最新内容发布到博客（自动生成/上传封面、上传 Markdown、写 PG / Mongo / Redis）；需要 posts:publish 权限。",
 		descriptionEn:
 			"Publish the latest content of a post (auto cover generation/upload, Markdown upload, PG / Mongo / Redis sync).",
 		permission: "posts:publish",
@@ -170,10 +188,43 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "导入 / 发布 Markdown",
 		titleEn: "Publish Markdown",
 		description:
-			"解析 Markdown（frontmatter + 正文）并保存或发布文章，对应 `pnpm blog:publish` 工作流。默认 status=published（需要 posts:publish），可传 status=draft。",
+			"解析 Markdown（frontmatter + 正文，支持 visibility/collaborators）并保存、提交审核或发布文章。站长默认发布；非站长作者请使用 status=draft 或 pending_review，再通过 submit_for_review 提交审核。",
 		descriptionEn:
 			"Parse Markdown (frontmatter + body) and save or publish a post — the MCP equivalent of `pnpm blog:publish`. Defaults to status=published (requires posts:publish); pass status=draft to save a draft.",
 		permission: "posts:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "submit_for_review",
+		title: "提交文章审核",
+		titleEn: "Submit for review",
+		description:
+			"把草稿或修改提交给站长审核（status=pending_review），待审核内容不上传公开 CDN；提交后通知站长审核。",
+		descriptionEn:
+			"Submit a draft or revision to the site owner for review (status=pending_review). Pending content is never uploaded to public CDN; the owner is notified.",
+		permission: "posts:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "list_pending_reviews",
+		title: "待审核文章列表",
+		titleEn: "List pending reviews",
+		description: "列出当前处于待审核状态的文章（仅站长 / posts:review 权限）。",
+		descriptionEn:
+			"List posts currently pending review (owner or posts:review permission only).",
+		permission: "posts:review",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "review_post",
+		title: "审核文章",
+		titleEn: "Review post",
+		description:
+			"审核待审核文章：approve 通过并发布，reject 驳回并记录审核意见；结果会通知作者（仅站长 / posts:review 权限）。",
+		descriptionEn:
+			"Review a pending post: approve publishes it, reject returns it to draft with a note; the author is notified (owner or posts:review permission only).",
+		permission: "posts:review",
 		supportsIdempotency: true,
 	},
 	{
@@ -222,6 +273,7 @@ export function resolveUserPermissions(input: {
 		...STANDARD_PERMISSIONS,
 		...normalizePermissionList(input.permissions),
 	]);
+	if (granted.has("posts:write")) granted.add("posts:read_own");
 	return MCP_PERMISSIONS.filter((permission) => granted.has(permission));
 }
 

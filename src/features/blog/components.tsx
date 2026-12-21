@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	Check,
@@ -10,9 +10,10 @@ import {
 	MoveRight,
 	PenLine,
 	RefreshCw,
+	Search,
 	Share2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -23,12 +24,15 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { PROFILE } from "#/data/profile";
 import { useViewer } from "#/features/auth/use-viewer";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import type { Post, PostMeta } from "./index";
-import { localizedPostDescription, localizedPostTitle } from "./index";
+import type { Post, PostCollaboratorView, PostMeta } from "./index";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+	resolvePostCollaborators,
+} from "./index";
 import { McpArticleHint } from "./mcp-hint";
 import { recordPostViewFn } from "./server";
 import { createShareLinkFn } from "./share.functions";
@@ -55,6 +59,203 @@ function TagRow({ tags }: { tags: string[] }) {
 				</Badge>
 			))}
 		</div>
+	);
+}
+
+export function CollaboratorRow({
+	collaborators,
+	interactive = false,
+}: {
+	collaborators?: PostCollaboratorView[];
+	interactive?: boolean;
+}) {
+	const m = useM();
+	const list = resolvePostCollaborators({ collaborators });
+	if (list.length === 0) return null;
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+			{list.map((person) => {
+				const label = (
+					<>
+						<span className="inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] text-(--sakura)">
+							{person.avatarUrl ? (
+								<img
+									src={person.avatarUrl}
+									alt=""
+									width={24}
+									height={24}
+									loading="lazy"
+									referrerPolicy="no-referrer"
+									className="h-full w-full object-cover"
+								/>
+							) : (
+								person.name.slice(0, 1).toUpperCase()
+							)}
+						</span>
+						<span className="text-[0.72rem] text-(--ink-soft)">
+							{person.name}
+						</span>
+						<span className="font-mono text-[0.58rem] text-(--sakura-deep)">
+							{person.role === "author"
+								? m.blog_author_label()
+								: m.blog_collaborator_label()}
+						</span>
+					</>
+				);
+				return (
+					<span
+						key={`${person.login}-${person.role}`}
+						className="inline-flex items-center gap-1.5"
+						title={interactive ? `@${person.login}` : undefined}
+					>
+						{label}
+					</span>
+				);
+			})}
+		</div>
+	);
+}
+
+export interface BlogFiltersProps {
+	query: { q: string; tag: string; collaborator: string };
+	tags: string[];
+	collaborators: Array<{
+		login: string;
+		name: string;
+		avatarUrl: string | null;
+	}>;
+	total: number;
+	totalPublished: number;
+}
+
+export function BlogFilters({ result }: { result: BlogFiltersProps }) {
+	const m = useM();
+	const navigate = useNavigate();
+	const [q, setQ] = useState(result.query.q);
+
+	useEffect(() => {
+		setQ(result.query.q);
+	}, [result.query.q]);
+
+	const applySearch = useCallback(
+		(next: { q: string; tag: string; collaborator: string }) => {
+			void navigate({
+				to: "/blog",
+				search: {
+					q: next.q || undefined,
+					tag: next.tag || undefined,
+					collaborator: next.collaborator || undefined,
+				},
+				replace: true,
+			});
+		},
+		[navigate],
+	);
+
+	useEffect(() => {
+		const trimmed = q.trim();
+		if (trimmed === result.query.q) return;
+		const timer = window.setTimeout(() => {
+			applySearch({
+				q: trimmed,
+				tag: result.query.tag,
+				collaborator: result.query.collaborator,
+			});
+		}, 300);
+		return () => window.clearTimeout(timer);
+	}, [
+		q,
+		result.query.q,
+		result.query.tag,
+		result.query.collaborator,
+		applySearch,
+	]);
+
+	const hasFilter = Boolean(
+		result.query.q || result.query.tag || result.query.collaborator,
+	);
+
+	return (
+		<Card className="island-shell hud-corners rounded-2xl p-4 md:p-5">
+			<div className="flex flex-wrap items-center gap-3">
+				<label className="relative min-w-[12rem] flex-1">
+					<span className="sr-only">{m.blog_filter_search_label()}</span>
+					<Search
+						size={15}
+						aria-hidden="true"
+						className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--ink-soft)"
+					/>
+					<input
+						value={q}
+						onChange={(event) => setQ(event.target.value)}
+						placeholder={m.blog_filter_search_placeholder()}
+						className="w-full rounded-xl border border-(--line) bg-(--chip-bg) py-2 pr-3 pl-9 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)"
+					/>
+				</label>
+				<select
+					value={result.query.tag}
+					onChange={(event) =>
+						applySearch({
+							q: result.query.q,
+							tag: event.target.value,
+							collaborator: result.query.collaborator,
+						})
+					}
+					aria-label={m.blog_filter_tag_label()}
+					className="rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
+				>
+					<option value="">{m.blog_filter_all_tags()}</option>
+					{result.tags.map((tag) => (
+						<option key={tag} value={tag}>
+							{tag}
+						</option>
+					))}
+				</select>
+				<select
+					value={result.query.collaborator}
+					onChange={(event) =>
+						applySearch({
+							q: result.query.q,
+							tag: result.query.tag,
+							collaborator: event.target.value,
+						})
+					}
+					aria-label={m.blog_filter_collaborator_label()}
+					className="rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
+				>
+					<option value="">{m.blog_filter_all_collaborators()}</option>
+					{result.collaborators.map((person) => (
+						<option key={person.login} value={person.login}>
+							{person.name} (@{person.login})
+						</option>
+					))}
+				</select>
+				{hasFilter && (
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						onClick={() => {
+							setQ("");
+							applySearch({ q: "", tag: "", collaborator: "" });
+						}}
+					>
+						{m.blog_filter_clear()}
+					</Button>
+				)}
+			</div>
+			<div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.68rem] text-(--ink-soft)">
+				<span>
+					{hasFilter
+						? m.blog_filter_result({
+								count: `${result.total}`,
+								total: `${result.totalPublished}`,
+							})
+						: m.blog_filter_total({ count: `${result.totalPublished}` })}
+				</span>
+				<span>{m.blog_filter_content_hint()}</span>
+			</div>
+		</Card>
 	);
 }
 
@@ -114,6 +315,9 @@ export function PostCard({ post }: { post: PostMeta }) {
 						<p className="mt-2 text-sm leading-7 text-(--ink-soft)">
 							{description}
 						</p>
+						<div className="mt-3">
+							<CollaboratorRow collaborators={post.collaborators} />
+						</div>
 						<span className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura)">
 							{m.blog_read_post()}
 							<MoveRight
@@ -343,24 +547,19 @@ export function PostDetail({
 						</p>
 					</div>
 				)}
-				<p className="mt-4 font-mono text-[0.7rem] text-(--ink-soft)">
-					{m.blog_author_label()}{" "}
-					<Link
-						to="/about"
-						preload="intent"
-						className="text-(--sakura) no-underline hover:text-(--blush)"
-					>
-						{PROFILE.name}
-					</Link>
-					<span className="mx-1.5 text-(--sakura-deep)">{"//"}</span>
-					{m.blog_published_label()}{" "}
-					<time dateTime={post.date}>{post.date}</time>
-					<span className="mx-1.5 text-(--sakura-deep)">{"//"}</span>
-					<span className="inline-flex items-center gap-1 align-middle">
-						<Eye size={12} aria-hidden="true" />
-						{m.blog_views({ count: `${views}` })}
+				<div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+					<CollaboratorRow collaborators={post.collaborators} interactive />
+					<span className="font-mono text-[0.7rem] text-(--ink-soft)">
+						<span className="mx-1 text-(--sakura-deep)">{"//"}</span>
+						{m.blog_published_label()}{" "}
+						<time dateTime={post.date}>{post.date}</time>
+						<span className="mx-1.5 text-(--sakura-deep)">{"//"}</span>
+						<span className="inline-flex items-center gap-1 align-middle">
+							<Eye size={12} aria-hidden="true" />
+							{m.blog_views({ count: `${views}` })}
+						</span>
 					</span>
-				</p>
+				</div>
 				{post.coverImage && (
 					<figure className="hud-corners mt-8 overflow-hidden rounded-2xl border border-(--line) bg-(--chip-bg)">
 						<img

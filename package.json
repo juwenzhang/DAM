@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:domain": "vite dev --port 3000 --host 0.0.0.0",
     "generate-bg": "node scripts/generate-bg.mjs",
     "generate-og": "node scripts/generate-og.mjs",
     "generate-covers": "node scripts/generate-blog-covers.mjs",
@@ -21,7 +22,8 @@
     "db:generate": "prisma generate",
     "db:push": "sh -c 'set -a; source .env.local; set +a; prisma db push'",
     "blog:publish": "tsx scripts/publish-blog.ts",
-    "assets:upload-imagekit": "tsx scripts/upload-public-to-imagekit.ts"
+    "assets:upload-imagekit": "tsx scripts/upload-public-to-imagekit.ts",
+    "db:backfill": "tsx scripts/backfill-iteration.ts"
   },
   "dependencies": {
     "@imagekit/nodejs": "^7.15.0",

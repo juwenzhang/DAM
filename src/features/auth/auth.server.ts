@@ -22,13 +22,13 @@ function csvEnv(name: string): string[] {
 		.filter(Boolean);
 }
 
-function getOwnerEmails(): string[] {
+export function getOwnerEmails(): string[] {
 	return [...DEFAULT_OWNER_EMAILS, ...csvEnv("OWNER_EMAILS")].map((item) =>
 		item.toLowerCase(),
 	);
 }
 
-function getOwnerGithubUsernames(): string[] {
+export function getOwnerGithubUsernames(): string[] {
 	return [...DEFAULT_OWNER_GITHUB, ...csvEnv("OWNER_GITHUB_USERNAMES")].map(
 		(item) => item.toLowerCase(),
 	);

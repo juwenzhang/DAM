@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isOwnerIdentity } from "#/features/auth/auth.server";
 import type { Viewer } from "#/features/auth/types";
-import { McpRole } from "#/generated/prisma/client";
+import { ensureSiteUser } from "#/features/users/users.server";
+import { McpRole, type User } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import {
 	MCP_PERMISSIONS,
@@ -99,6 +100,7 @@ export async function ensureMcpUser(viewer: Viewer) {
 		throw new Error("请先登录后再管理 MCP 令牌");
 	}
 	const prisma = getPrisma();
+	const siteUser = await ensureSiteUser(viewer).catch(() => null);
 	const githubId = viewer.userId;
 	const githubLogin = viewer.login || viewer.name || `user-${githubId}`;
 	const name = viewer.name || githubLogin;
@@ -108,15 +110,41 @@ export async function ensureMcpUser(viewer: Viewer) {
 		where: { githubId },
 		create: {
 			githubId,
+			userId: siteUser?.id ?? null,
 			githubLogin,
 			name,
 			email: viewer.email,
 			role,
 		},
 		update: {
+			userId: siteUser?.id ?? undefined,
 			githubLogin,
 			name,
 			email: viewer.email,
+			role,
+		},
+	});
+}
+
+/** 由统一 users 记录建立/获取 MCP 档案（权限审批等后台流程使用） */
+export async function ensureMcpUserForUser(user: User) {
+	const prisma = getPrisma();
+	const role = user.role === "OWNER" ? McpRole.OWNER : McpRole.STANDARD;
+	return prisma.mcpUser.upsert({
+		where: { githubId: user.githubId },
+		create: {
+			githubId: user.githubId,
+			userId: user.id,
+			githubLogin: user.githubLogin,
+			name: user.name,
+			email: user.email,
+			role,
+		},
+		update: {
+			userId: user.id,
+			githubLogin: user.githubLogin,
+			name: user.name,
+			email: user.email,
 			role,
 		},
 	});
@@ -282,6 +310,7 @@ export interface McpAuthContext {
 	tokenPrefix: string;
 	user: {
 		id: string;
+		siteUserId: string | null;
 		githubId: string;
 		githubLogin: string;
 		name: string;
@@ -367,6 +396,17 @@ export async function resolveMcpToken(
 			tokenPrefix: record.tokenPrefix,
 			user: {
 				id: record.user.id,
+				siteUserId:
+					record.user.userId ??
+					(
+						await prisma.user
+							.findUnique({
+								where: { githubId: record.user.githubId },
+								select: { id: true },
+							})
+							.catch(() => null)
+					)?.id ??
+					null,
 				githubId: record.user.githubId,
 				githubLogin: record.user.githubLogin,
 				name: record.user.name,

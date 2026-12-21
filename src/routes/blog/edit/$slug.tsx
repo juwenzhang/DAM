@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { OwnerGate, OwnerOnlyNotice } from "#/components/auth/AuthGate";
+import { AuthGate, OwnerOnlyNotice } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { getEditablePostFn } from "#/features/blog/admin.functions";
 import { BlogEditor } from "#/features/blog/editor";
@@ -25,14 +25,7 @@ export const Route = createFileRoute("/blog/edit/$slug")({
 function EditPostPage() {
 	const m = useM();
 	const loaderData = Route.useLoaderData();
-	if (!loaderData.allowed) {
-		return (
-			<div className="page-wrap pt-14 pb-24">
-				<OwnerOnlyNotice />
-			</div>
-		);
-	}
-	if (!loaderData.post) {
+	if (loaderData.allowed && !loaderData.post) {
 		throw notFound();
 	}
 	return (
@@ -40,16 +33,20 @@ function EditPostPage() {
 			<PageHeader
 				kicker={m.editor_kicker()}
 				title={m.editor_title_edit()}
-				sub={loaderData.post.slug}
+				sub={loaderData.post?.slug ?? ""}
 			/>
 			<div className="mt-10">
-				<OwnerGate>
-					<BlogEditor
-						mode="edit"
-						initial={loaderData.post}
-						initialCoverUrl={loaderData.coverImageUrl}
-					/>
-				</OwnerGate>
+				<AuthGate>
+					{loaderData.allowed && loaderData.post ? (
+						<BlogEditor
+							mode="edit"
+							initial={loaderData.post}
+							initialCoverUrl={loaderData.coverImageUrl}
+						/>
+					) : (
+						<OwnerOnlyNotice />
+					)}
+				</AuthGate>
 			</div>
 		</div>
 	);

@@ -77,12 +77,41 @@ export const savePostFn = createServerFn({ method: "POST" })
 		return data as SavePostPayload;
 	})
 	.handler(async (ctx): Promise<PublishResult> => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录");
+		const { ensureSiteUser } = await import("#/features/users/users.server");
+		const siteUser = await ensureSiteUser(viewer);
+		if (!siteUser) throw new Error("无法读取用户信息");
+		const { getPrisma } = await import("#/lib/prisma.server");
+		const existing = await getPrisma().post.findUnique({
+			where: { slug: ctx.data.slug },
+			select: { authorUserId: true },
+		});
+		let canEdit = viewer.isOwner;
+		const { getViewerMcpCapabilities } = await import("./mcp/tokens.server");
+		const capabilities = await getViewerMcpCapabilities(viewer);
+		const hasWrite = capabilities.permissions.includes("posts:write");
+		if (!canEdit && hasWrite) {
+			if (existing) {
+				canEdit = existing.authorUserId === siteUser.id;
+			} else {
+				canEdit = true;
+			}
+		}
+		if (!canEdit) {
+			throw new Error("需要 posts:write 权限，且只能编辑自己的文章");
+		}
+		if (!viewer.isOwner && ctx.data.status === "published") {
+			throw new Error("发布文章需要站长审核，请保存草稿后提交审核");
+		}
 		const { coverImageDataUrl, ...postInput } = ctx.data;
 		const coverBuffer = decodeCoverDataUrl(coverImageDataUrl);
 		const { publishPost } = await import("./publish.server");
-		return publishPost(postInput, { coverBuffer });
+		return publishPost(
+			{ ...postInput, authorUserId: existing?.authorUserId ?? siteUser.id },
+			{ coverBuffer, actorUserId: siteUser.id },
+		);
 	});
 
 export const parseMarkdownImportFn = createServerFn({ method: "POST" })
@@ -103,8 +132,9 @@ export const parseMarkdownImportFn = createServerFn({ method: "POST" })
 		};
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录");
 		const { parseImportedMarkdown } = await import("./publish.server");
 		return parseImportedMarkdown(ctx.data.raw, ctx.data.filename);
 	});
@@ -119,8 +149,9 @@ export const renderMarkdownPreviewFn = createServerFn({ method: "POST" })
 		return { content: payload.content.slice(0, MAX_PREVIEW_CONTENT_LENGTH) };
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录");
 		const { parseMarkdown } = await import("./markdown");
 		const parsed = await parseMarkdown(ctx.data.content);
 		return { html: parsed.html, toc: parsed.toc };
@@ -129,8 +160,9 @@ export const renderMarkdownPreviewFn = createServerFn({ method: "POST" })
 export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => readCoverPreviewInput(data))
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录");
 		const { resolveCoverPrompt } = await import(
 			"#/features/media/cover.server"
 		);
@@ -144,8 +176,9 @@ export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 export const generateCoverPreviewFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => readCoverPreviewInput(data))
 	.handler(async (ctx): Promise<CoverPreviewResponse> => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录");
 		const input = ctx.data;
 		const cacheKey = JSON.stringify([
 			input.slug,
@@ -201,12 +234,19 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 	.handler(async (ctx) => {
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
-		if (!viewer.isOwner) {
+		if (!viewer.signedIn) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
 		const { getEditablePost } = await import("./publish.server");
-		const { imagekitUrl } = await import("#/features/media/imagekit-paths");
 		const post = await getEditablePost(ctx.data);
+		if (!viewer.isOwner) {
+			const { findSiteUserId } = await import("#/features/users/users.server");
+			const siteUserId = await findSiteUserId(viewer);
+			if (!post || !siteUserId || post.authorUserId !== siteUserId) {
+				return { allowed: false, post: null, coverImageUrl: undefined };
+			}
+		}
+		const { imagekitUrl } = await import("#/features/media/imagekit-paths");
 		return {
 			allowed: true,
 			post,

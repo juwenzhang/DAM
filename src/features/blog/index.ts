@@ -1,5 +1,12 @@
 /** 缓存结构版本：缓存字段 / URL 语义变化时 +1，自动隔离旧缓存 */
-export const BLOG_CACHE_SCHEMA = 3;
+export const BLOG_CACHE_SCHEMA = 4;
+
+export interface PostCollaboratorView {
+	login: string;
+	name: string;
+	avatarUrl: string | null;
+	role: "author" | "collaborator";
+}
 
 export interface PostMeta {
 	slug: string;
@@ -11,6 +18,9 @@ export interface PostMeta {
 	tags: string[];
 	coverImage: string;
 	viewCount: number;
+	/** 公开列表 / 详情可展示的作者与协作者（旧文章为空时由前端回退站长） */
+	collaborators?: PostCollaboratorView[];
+	visibility?: "public" | "private";
 	/** 仅服务端内部使用，不随列表 / 访客响应下发给浏览器 */
 	filePath?: string;
 	updatedAt?: string;
@@ -40,4 +50,19 @@ export function localizedPostDescription(
 	return locale === "en" && post.descriptionEn
 		? post.descriptionEn
 		: post.description;
+}
+
+export const FALLBACK_COLLABORATOR: PostCollaboratorView = {
+	login: "juwenzhang",
+	name: "luhanxin",
+	avatarUrl: null,
+	role: "author",
+};
+
+export function resolvePostCollaborators(
+	post: Pick<PostMeta, "collaborators">,
+): PostCollaboratorView[] {
+	return post.collaborators && post.collaborators.length > 0
+		? post.collaborators
+		: [FALLBACK_COLLABORATOR];
 }

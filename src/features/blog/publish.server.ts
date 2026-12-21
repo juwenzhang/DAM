@@ -22,11 +22,18 @@ import {
 	cacheSetJson,
 	getBlogCacheVersion,
 } from "#/features/media/redis.server";
-import { PostStatus } from "#/generated/prisma/client";
+import {
+	PostCollaboratorRole,
+	PostStatus,
+	PostVisibility,
+} from "#/generated/prisma/client";
 import { formatDateInTimeZone } from "#/lib/date";
 import { getPrisma } from "#/lib/prisma.server";
 import { BLOG_CACHE_SCHEMA, type TocItem } from "./index";
 import { parseMarkdown } from "./markdown";
+
+export type PostEditorStatus = "draft" | "pending_review" | "published";
+export type PostEditorVisibility = "public" | "private";
 
 export type PostEditorInput = {
 	slug: string;
@@ -38,8 +45,14 @@ export type PostEditorInput = {
 	tags: string[];
 	coverImage?: string;
 	coverPrompt?: string;
-	status: "draft" | "published";
+	status: PostEditorStatus;
 	content: string;
+	visibility?: PostEditorVisibility;
+	// 只读附属信息（getEditablePost 返回，供权限判断与 UI 展示）
+	authorUserId?: string | null;
+	submittedByUserId?: string | null;
+	submittedAt?: string | null;
+	reviewNote?: string | null;
 };
 
 const postInputSchema = z.object({
@@ -59,7 +72,8 @@ const postInputSchema = z.object({
 	tags: z.array(z.string().trim().min(1)).max(30).default([]),
 	coverImage: z.string().trim().optional().or(z.literal("")),
 	coverPrompt: z.string().trim().max(1000).optional().or(z.literal("")),
-	status: z.enum(["draft", "published"]),
+	status: z.enum(["draft", "pending_review", "published"]),
+	visibility: z.enum(["public", "private"]).optional(),
 	content: z.string().min(1, "正文不能为空"),
 });
 
@@ -109,6 +123,34 @@ function buildVersion(key: string): string {
 	return sha256(key).slice(0, 16);
 }
 
+export function buildSearchText(input: {
+	title: string;
+	titleEn?: string;
+	description: string;
+	descriptionEn?: string;
+	tags: string[];
+	content: string;
+}): string {
+	const plain = input.content
+		.replace(/```[\s\S]*?```/g, " ")
+		.replace(/`[^`]*`/g, " ")
+		.replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+		.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+		.replace(/[#>*_~\-|]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+	return [
+		input.title,
+		input.titleEn ?? "",
+		input.description,
+		input.descriptionEn ?? "",
+		input.tags.join(" "),
+		plain,
+	]
+		.join(" ")
+		.slice(0, 20_000);
+}
+
 function buildMarkdown(
 	input: PostEditorInput,
 	coverImage: string,
@@ -124,6 +166,7 @@ function buildMarkdown(
 	if (input.titleEn) data.titleEn = input.titleEn;
 	if (input.descriptionEn) data.descriptionEn = input.descriptionEn;
 	if (input.coverPrompt) data.coverPrompt = input.coverPrompt;
+	if (input.visibility === "private") data.visibility = "private";
 	return {
 		source: matter.stringify(input.content.trim(), data),
 		format: "yaml",
@@ -133,11 +176,16 @@ function buildMarkdown(
 export interface PublishOptions {
 	/** 迁移旧文章时传入本地封面图 Buffer，直接上传 ImageKit */
 	coverBuffer?: Buffer;
+	/** 当前操作者（统一 users.id），用于归属作者与协作者 */
+	actorUserId?: string;
+	/** 覆盖协作者列表（users.id 数组）；不传则保留原状 */
+	collaboratorUserIds?: string[];
 }
 
 export interface PublishResult {
 	slug: string;
-	status: "draft" | "published";
+	status: PostEditorStatus;
+	visibility: PostEditorVisibility;
 	version: string;
 	markdownPath: string | null;
 	coverImagePath: string | null;
@@ -151,12 +199,98 @@ interface PostDocument {
 	slug: string;
 	version: string;
 	contentHash: string;
-	status: "draft" | "published";
+	status: "draft" | "pending_review" | "published";
+	visibility?: "public" | "private";
 	meta: Record<string, unknown>;
 	html: string;
 	toc: TocItem[];
 	sourceMarkdown: string;
 	updatedAt: string;
+}
+
+function mapStatus(status: PostStatus): PostEditorStatus {
+	if (status === PostStatus.PUBLISHED) return "published";
+	if (status === PostStatus.PENDING_REVIEW) return "pending_review";
+	return "draft";
+}
+
+function mapVisibility(
+	visibility: PostVisibility | null | undefined,
+): PostEditorVisibility {
+	return visibility === PostVisibility.PRIVATE ? "private" : "public";
+}
+
+function toPrismaVisibility(visibility: PostEditorVisibility): PostVisibility {
+	return visibility === "private"
+		? PostVisibility.PRIVATE
+		: PostVisibility.PUBLIC;
+}
+
+async function syncCollaborators(
+	postId: string,
+	authorUserId: string | null,
+	actorUserId?: string,
+	collaboratorUserIds?: string[],
+): Promise<void> {
+	const prisma = getPrisma();
+	const finalAuthorId = authorUserId || actorUserId || null;
+	if (finalAuthorId) {
+		await prisma.postCollaborator.upsert({
+			where: { postId_userId: { postId, userId: finalAuthorId } },
+			create: {
+				postId,
+				userId: finalAuthorId,
+				role: PostCollaboratorRole.AUTHOR,
+				sortOrder: 0,
+			},
+			update: { role: PostCollaboratorRole.AUTHOR },
+		});
+	}
+	if (collaboratorUserIds !== undefined) {
+		const uniqueIds = Array.from(new Set(collaboratorUserIds)).filter(
+			(id) => id && id !== finalAuthorId,
+		);
+		await prisma.postCollaborator.deleteMany({
+			where: { postId, role: PostCollaboratorRole.COLLABORATOR },
+		});
+		if (uniqueIds.length > 0) {
+			await prisma.postCollaborator.createMany({
+				data: uniqueIds.map((userId, index) => ({
+					postId,
+					userId,
+					role: PostCollaboratorRole.COLLABORATOR,
+					sortOrder: index + 1,
+				})),
+				skipDuplicates: true,
+			});
+		}
+	}
+}
+
+async function syncOwnershipOnFastPath(
+	postId: string,
+	existingAuthorUserId: string | null,
+	authorUserId: string | null,
+	options: PublishOptions,
+): Promise<void> {
+	const needsAuthorFix = !existingAuthorUserId && Boolean(authorUserId);
+	const needsCollabSync =
+		options.collaboratorUserIds !== undefined || needsAuthorFix;
+	if (!needsAuthorFix && !needsCollabSync) return;
+	const prisma = getPrisma();
+	if (needsAuthorFix && authorUserId) {
+		await prisma.post.update({
+			where: { id: postId },
+			data: { authorUserId },
+		});
+	}
+	await syncCollaborators(
+		postId,
+		authorUserId,
+		options.actorUserId,
+		options.collaboratorUserIds,
+	);
+	await bumpBlogCacheVersion();
 }
 
 export async function publishPost(
@@ -180,6 +314,16 @@ export async function publishPost(
 	const existing = await prisma.post.findUnique({
 		where: { slug: input.slug },
 	});
+	const visibility: PostEditorVisibility =
+		input.visibility === "private"
+			? "private"
+			: input.visibility === "public"
+				? "public"
+				: existing
+					? mapVisibility(existing.visibility)
+					: "public";
+	const authorUserId = existing?.authorUserId ?? options.actorUserId ?? null;
+	const searchText = buildSearchText(input);
 
 	const contentFingerprint = sha256(
 		JSON.stringify({
@@ -192,6 +336,7 @@ export async function publishPost(
 			tags: input.tags,
 			coverPrompt: input.coverPrompt || "",
 			content: input.content,
+			visibility,
 		}),
 	);
 
@@ -201,13 +346,9 @@ export async function publishPost(
 	let markdownPath: string | null = existing?.markdownPath ?? null;
 	let version = "";
 
-	if (input.status === "published") {
+	if (input.status === "published" && visibility === "public") {
 		let coverBuffer: Buffer | null = options.coverBuffer ?? null;
 
-		// 1) 封面解析：
-		//    - 显式传入 coverImage / coverBuffer：使用新的封面
-		//    - 否则已有文章复用已有封面，避免重复发布时反复生成/上传
-		//    - 首次发布且没有任何封面时才自动生成
 		if (coverImagePath) {
 			coverSource = "provided";
 		} else if (coverBuffer) {
@@ -227,9 +368,9 @@ export async function publishPost(
 			coverSource = generated.source;
 		}
 
-		// 幂等快速路径：正文与元数据完全一致，且复用了已有封面路径
 		if (
 			existing?.status === PostStatus.PUBLISHED &&
+			existing.visibility === PostVisibility.PUBLIC &&
 			existing.markdownPath &&
 			existing.markdownVersion &&
 			existing.coverImagePath &&
@@ -238,9 +379,16 @@ export async function publishPost(
 		) {
 			const candidateHash = sha256(buildMarkdown(input, coverImagePath).source);
 			if (existing.contentHash === candidateHash) {
+				await syncOwnershipOnFastPath(
+					existing.id,
+					existing.authorUserId,
+					authorUserId,
+					options,
+				);
 				return {
 					slug: input.slug,
 					status: "published",
+					visibility: "public",
 					version: existing.markdownVersion,
 					markdownPath: existing.markdownPath,
 					coverImagePath: existing.coverImagePath,
@@ -255,9 +403,9 @@ export async function publishPost(
 			: `path:${coverImagePath || ""}`;
 		version = buildVersion(`${contentFingerprint}\n${coverFingerprint}`);
 
-		// 内容寻址命中：同一份正文与封面已经发布过，直接返回，避免重复写入
 		if (
 			existing?.status === PostStatus.PUBLISHED &&
+			existing.visibility === PostVisibility.PUBLIC &&
 			existing.markdownVersion === version &&
 			existing.markdownPath === postMarkdownPath(input.slug, version) &&
 			existing.coverImagePath &&
@@ -266,9 +414,16 @@ export async function publishPost(
 			existing.contentHash ===
 				sha256(buildMarkdown(input, existing.coverImagePath).source)
 		) {
+			await syncOwnershipOnFastPath(
+				existing.id,
+				existing.authorUserId,
+				authorUserId,
+				options,
+			);
 			return {
 				slug: input.slug,
 				status: "published",
+				visibility: "public",
 				version: existing.markdownVersion,
 				markdownPath: existing.markdownPath,
 				coverImagePath: existing.coverImagePath,
@@ -278,7 +433,6 @@ export async function publishPost(
 			};
 		}
 
-		// 2) 上传封面（仅当本次有新的封面 Buffer，且目标路径尚未存在时）
 		if (coverBuffer) {
 			const expectedCoverPath = blogCoverPath(input.slug, version);
 			const existingCoverAsset = await prisma.mediaAsset.findUnique({
@@ -309,7 +463,6 @@ export async function publishPost(
 			}
 		}
 
-		// 3) 组装 Markdown；同一版本路径已存在时跳过重复上传
 		const { source } = buildMarkdown(input, coverImagePath || "");
 		const contentHash = sha256(source);
 		const expectedMarkdownPath = postMarkdownPath(input.slug, version);
@@ -376,6 +529,7 @@ export async function publishPost(
 			create: {
 				slug: input.slug,
 				status: PostStatus.PUBLISHED,
+				visibility: PostVisibility.PUBLIC,
 				title: input.title,
 				description: input.description,
 				publishedDate: new Date(`${input.date}T00:00:00.000Z`),
@@ -384,11 +538,16 @@ export async function publishPost(
 				markdownVersion: version,
 				contentHash,
 				publishedAt,
+				authorUserId,
+				searchText,
+				submittedByUserId: null,
+				submittedAt: null,
 				translations: { create: publishedTranslations },
 				tags: { create: publishedTagCreates },
 			},
 			update: {
 				status: PostStatus.PUBLISHED,
+				visibility: PostVisibility.PUBLIC,
 				title: input.title,
 				description: input.description,
 				publishedDate: new Date(`${input.date}T00:00:00.000Z`),
@@ -397,6 +556,10 @@ export async function publishPost(
 				markdownVersion: version,
 				contentHash,
 				publishedAt,
+				authorUserId,
+				searchText,
+				submittedByUserId: null,
+				submittedAt: null,
 				translations: { deleteMany: {}, create: publishedTranslations },
 				tags: { deleteMany: {}, create: publishedTagCreates },
 			},
@@ -455,6 +618,12 @@ export async function publishPost(
 			);
 		}
 		await prisma.$transaction(sideEffects);
+		await syncCollaborators(
+			post.id,
+			authorUserId,
+			options.actorUserId,
+			options.collaboratorUserIds,
+		);
 
 		await upsertMongoDocument({
 			_id: input.slug,
@@ -462,6 +631,7 @@ export async function publishPost(
 			version,
 			contentHash,
 			status: "published",
+			visibility: "public",
 			meta: {
 				slug: input.slug,
 				title: input.title,
@@ -497,6 +667,7 @@ export async function publishPost(
 		return {
 			slug: input.slug,
 			status: "published",
+			visibility: "public",
 			version,
 			markdownPath,
 			coverImagePath,
@@ -506,13 +677,163 @@ export async function publishPost(
 		};
 	}
 
-	// 草稿：不上传 ImageKit 公开目录，原文保存在 MongoDB，PRD/DB 记录元数据
-	const draftMarkdown = buildMarkdown(input, coverImagePath || "").source;
-	const draftHash = createHash("sha256").update(draftMarkdown).digest("hex");
-	version = `draft-${buildVersion(draftMarkdown)}`;
-	const parsedDraft = await parseMarkdown(draftMarkdown);
+	if (input.status === "published" && visibility === "private") {
+		// 私有发布：不上传公开 ImageKit CDN；原文保存在 MongoDB，详情仅 owner/author 可读
+		const safeCover =
+			coverImagePath && /^https?:\/\//i.test(coverImagePath)
+				? coverImagePath
+				: null;
+		coverImagePath = safeCover;
+		version = buildVersion(
+			`${contentFingerprint}\nprivate:${coverImagePath || ""}`,
+		);
+		const { source } = buildMarkdown(input, coverImagePath || "");
+		const contentHash = sha256(source);
+		const parsedDoc = await parseMarkdown(source);
+		const publishedAt = existing?.publishedAt ?? new Date();
 
-	const draftTranslations = [
+		const privateTranslations = [
+			{
+				locale: "zh-CN",
+				title: input.title,
+				description: input.description,
+			},
+		];
+		if (input.titleEn || input.descriptionEn) {
+			privateTranslations.push({
+				locale: "en",
+				title: input.titleEn || input.title,
+				description: input.descriptionEn || input.description,
+			});
+		}
+		const privateTagCreates = input.tags.map((tagSlug) => ({
+			tag: {
+				connectOrCreate: {
+					where: { slug: tagSlug },
+					create: { slug: tagSlug },
+				},
+			},
+		}));
+
+		const post = await prisma.post.upsert({
+			where: { slug: input.slug },
+			create: {
+				slug: input.slug,
+				status: PostStatus.PUBLISHED,
+				visibility: PostVisibility.PRIVATE,
+				title: input.title,
+				description: input.description,
+				publishedDate: new Date(`${input.date}T00:00:00.000Z`),
+				coverImagePath,
+				markdownPath: null,
+				markdownVersion: version,
+				contentHash,
+				publishedAt,
+				authorUserId,
+				searchText,
+				translations: { create: privateTranslations },
+				tags: { create: privateTagCreates },
+			},
+			update: {
+				status: PostStatus.PUBLISHED,
+				visibility: PostVisibility.PRIVATE,
+				title: input.title,
+				description: input.description,
+				publishedDate: new Date(`${input.date}T00:00:00.000Z`),
+				coverImagePath,
+				markdownPath: null,
+				markdownVersion: version,
+				contentHash,
+				publishedAt,
+				authorUserId,
+				searchText,
+				translations: { deleteMany: {}, create: privateTranslations },
+				tags: { deleteMany: {}, create: privateTagCreates },
+			},
+		});
+		await syncCollaborators(
+			post.id,
+			authorUserId,
+			options.actorUserId,
+			options.collaboratorUserIds,
+		);
+
+		// 切为私有：撤销已有公开分享令牌
+		await prisma.postShareToken
+			.updateMany({
+				where: { postId: post.id, revokedAt: null },
+				data: { revokedAt: new Date() },
+			})
+			.catch(() => {});
+
+		await upsertMongoDocument({
+			_id: input.slug,
+			slug: input.slug,
+			version,
+			contentHash,
+			status: "published",
+			visibility: "private",
+			meta: {
+				slug: input.slug,
+				title: input.title,
+				titleEn: input.titleEn || undefined,
+				description: input.description,
+				descriptionEn: input.descriptionEn || undefined,
+				date: input.date,
+				tags: input.tags,
+				coverImage: coverImagePath || "",
+				filePath: undefined,
+			},
+			html: parsedDoc.html,
+			toc: parsedDoc.toc,
+			sourceMarkdown: source,
+			updatedAt: new Date().toISOString(),
+		});
+
+		// 清理曾经公开上传的 ImageKit 资源（公开转私有时的安全兜底）
+		const oldAssets = await prisma.mediaAsset.findMany({
+			where: { ownerId: input.slug },
+		});
+		if (oldAssets.length > 0) {
+			const ids = oldAssets
+				.map((asset) => asset.fileId)
+				.filter((id): id is string => Boolean(id));
+			await deleteImageKitFiles(ids).catch(() => {});
+			await prisma.mediaAsset
+				.deleteMany({ where: { ownerId: input.slug } })
+				.catch(() => {});
+		}
+
+		await bumpBlogCacheVersion();
+
+		return {
+			slug: input.slug,
+			status: "published",
+			visibility: "private",
+			version,
+			markdownPath: null,
+			coverImagePath,
+			coverImageUrl: coverImagePath ? imagekitUrl(coverImagePath) : "",
+			coverSource: coverImagePath ? "provided" : undefined,
+			url: `/blog/${input.slug}`,
+		};
+	}
+
+	// 草稿 / 待审核：不上传 ImageKit 公开目录，原文保存在 MongoDB
+	const mongoStatus: "draft" | "pending_review" =
+		input.status === "pending_review" ? "pending_review" : "draft";
+	const workingMarkdown = buildMarkdown(input, coverImagePath || "").source;
+	const workingHash = createHash("sha256")
+		.update(workingMarkdown)
+		.digest("hex");
+	version = `${mongoStatus === "pending_review" ? "pending" : "draft"}-${buildVersion(workingMarkdown)}`;
+	const parsedWorking = await parseMarkdown(workingMarkdown);
+	const prismaStatus =
+		mongoStatus === "pending_review"
+			? PostStatus.PENDING_REVIEW
+			: PostStatus.DRAFT;
+
+	const workingTranslations = [
 		{
 			locale: "zh-CN",
 			title: input.title,
@@ -520,13 +841,13 @@ export async function publishPost(
 		},
 	];
 	if (input.titleEn || input.descriptionEn) {
-		draftTranslations.push({
+		workingTranslations.push({
 			locale: "en",
 			title: input.titleEn || input.title,
 			description: input.descriptionEn || input.description,
 		});
 	}
-	const draftTagCreates = input.tags.map((tagSlug) => ({
+	const workingTagCreates = input.tags.map((tagSlug) => ({
 		tag: {
 			connectOrCreate: {
 				where: { slug: tagSlug },
@@ -534,42 +855,70 @@ export async function publishPost(
 			},
 		},
 	}));
+	const now = new Date();
 
-	await prisma.post.upsert({
+	const post = await prisma.post.upsert({
 		where: { slug: input.slug },
 		create: {
 			slug: input.slug,
-			status: PostStatus.DRAFT,
+			status: prismaStatus,
+			visibility: toPrismaVisibility(visibility),
 			title: input.title,
 			description: input.description,
 			publishedDate: new Date(`${input.date}T00:00:00.000Z`),
 			coverImagePath,
 			markdownPath: null,
 			markdownVersion: version,
-			contentHash: draftHash,
+			contentHash: workingHash,
 			publishedAt: null,
-			translations: { create: draftTranslations },
-			tags: { create: draftTagCreates },
+			authorUserId,
+			searchText,
+			submittedByUserId:
+				mongoStatus === "pending_review" ? (options.actorUserId ?? null) : null,
+			submittedAt: mongoStatus === "pending_review" ? now : null,
+			reviewNote:
+				mongoStatus === "pending_review" ? null : existing?.reviewNote,
+			translations: { create: workingTranslations },
+			tags: { create: workingTagCreates },
 		},
 		update: {
-			status: PostStatus.DRAFT,
+			status: prismaStatus,
+			visibility: toPrismaVisibility(visibility),
 			title: input.title,
 			description: input.description,
 			publishedDate: new Date(`${input.date}T00:00:00.000Z`),
 			coverImagePath,
 			markdownVersion: version,
-			contentHash: draftHash,
-			translations: { deleteMany: {}, create: draftTranslations },
-			tags: { deleteMany: {}, create: draftTagCreates },
+			contentHash: workingHash,
+			authorUserId,
+			searchText,
+			...(mongoStatus === "pending_review"
+				? {
+						submittedByUserId: options.actorUserId ?? null,
+						submittedAt: now,
+						reviewNote: null,
+						reviewedByUserId: null,
+						reviewedAt: null,
+					}
+				: {}),
+			translations: { deleteMany: {}, create: workingTranslations },
+			tags: { deleteMany: {}, create: workingTagCreates },
 		},
 	});
+	await syncCollaborators(
+		post.id,
+		authorUserId,
+		options.actorUserId,
+		options.collaboratorUserIds,
+	);
 
 	await upsertMongoDocument({
 		_id: input.slug,
 		slug: input.slug,
 		version,
-		contentHash: draftHash,
-		status: "draft",
+		contentHash: workingHash,
+		status: mongoStatus,
+		visibility,
 		meta: {
 			slug: input.slug,
 			title: input.title,
@@ -581,16 +930,17 @@ export async function publishPost(
 			coverImage: coverImagePath ? imagekitUrl(coverImagePath) : "",
 			filePath: markdownPath,
 		},
-		html: parsedDraft.html,
-		toc: parsedDraft.toc,
-		sourceMarkdown: draftMarkdown,
+		html: parsedWorking.html,
+		toc: parsedWorking.toc,
+		sourceMarkdown: workingMarkdown,
 		updatedAt: new Date().toISOString(),
 	});
 	await bumpBlogCacheVersion();
 
 	return {
 		slug: input.slug,
-		status: "draft",
+		status: mongoStatus,
+		visibility,
 		version,
 		markdownPath,
 		coverImagePath,
@@ -599,7 +949,7 @@ export async function publishPost(
 	};
 }
 
-async function upsertMongoDocument(doc: PostDocument): Promise<void> {
+export async function upsertMongoDocument(doc: PostDocument): Promise<void> {
 	const collection = await getMongoCollection<PostDocument>("post_documents");
 	if (!collection) return;
 	try {
@@ -637,6 +987,7 @@ export interface MarkdownParseResult {
 	tags: string[];
 	coverImage?: string;
 	coverPrompt?: string;
+	visibility?: PostEditorVisibility;
 	content: string;
 }
 
@@ -675,11 +1026,17 @@ export function parseImportedMarkdown(
 		tags: normalizeTags(data.tags),
 		coverImage: data.coverImage ? String(data.coverImage) : undefined,
 		coverPrompt: data.coverPrompt ? String(data.coverPrompt) : undefined,
+		visibility:
+			data.visibility === "private"
+				? "private"
+				: data.visibility === "public"
+					? "public"
+					: undefined,
 		content: content.trim(),
 	};
 }
 
-/** 读取可编辑文章（所有者）：优先 Mongo 原文，其次 ImageKit 原文 */
+/** 读取可编辑文章（站长 / 作者）：优先 Mongo 原文，其次 ImageKit 原文 */
 export async function getEditablePost(
 	slug: string,
 ): Promise<PostEditorInput | null> {
@@ -712,6 +1069,8 @@ export async function getEditablePost(
 
 	const en = post.translations.find((item) => item.locale === "en");
 	const zh = post.translations.find((item) => item.locale === "zh-CN");
+	const status = mapStatus(post.status);
+	const visibility = mapVisibility(post.visibility);
 
 	if (sourceMarkdown) {
 		const parsed = parseImportedMarkdown(sourceMarkdown);
@@ -728,7 +1087,12 @@ export async function getEditablePost(
 					? parsed.tags
 					: post.tags.map((item) => item.tag.slug),
 			coverImage: parsed.coverImage || post.coverImagePath || undefined,
-			status: post.status === PostStatus.PUBLISHED ? "published" : "draft",
+			status,
+			visibility,
+			authorUserId: post.authorUserId,
+			submittedByUserId: post.submittedByUserId,
+			submittedAt: post.submittedAt?.toISOString() ?? null,
+			reviewNote: post.reviewNote,
 		};
 	}
 
@@ -742,8 +1106,71 @@ export async function getEditablePost(
 		tags: post.tags.map((item) => item.tag.slug),
 		coverImage: post.coverImagePath || undefined,
 		coverPrompt: undefined,
-		status: post.status === PostStatus.PUBLISHED ? "published" : "draft",
+		status,
+		visibility,
+		authorUserId: post.authorUserId,
+		submittedByUserId: post.submittedByUserId,
+		submittedAt: post.submittedAt?.toISOString() ?? null,
+		reviewNote: post.reviewNote,
 		content: post.description,
+	};
+}
+
+const adminPostInclude = {
+	translations: true,
+	tags: { include: { tag: true } },
+	collaborators: {
+		orderBy: { sortOrder: "asc" as const },
+		include: {
+			user: {
+				select: { githubLogin: true, name: true, avatarUrl: true },
+			},
+		},
+	},
+};
+
+function mapAdminPost(post: {
+	slug: string;
+	title: string;
+	status: PostStatus;
+	visibility: PostVisibility;
+	publishedDate: Date;
+	updatedAt: Date;
+	coverImagePath: string | null;
+	viewCount: number;
+	authorUserId: string | null;
+	submittedByUserId: string | null;
+	submittedAt: Date | null;
+	reviewNote: string | null;
+	tags: Array<{ tag: { slug: string } }>;
+	collaborators: Array<{
+		role: PostCollaboratorRole;
+		user: { githubLogin: string; name: string; avatarUrl: string | null };
+	}>;
+}) {
+	return {
+		slug: post.slug,
+		title: post.title,
+		status: mapStatus(post.status),
+		visibility: mapVisibility(post.visibility),
+		date: normalizeDateValue(post.publishedDate),
+		updatedAt: post.updatedAt.toISOString(),
+		coverImage: post.coverImagePath ? imagekitUrl(post.coverImagePath) : "",
+		viewCount: post.viewCount,
+		tags: post.tags.map((item) => item.tag.slug),
+		authorUserId: post.authorUserId,
+		submittedByUserId: post.submittedByUserId,
+		submittedAt: post.submittedAt?.toISOString() ?? null,
+		reviewNote: post.reviewNote,
+		collaborators: post.collaborators.map((row) => ({
+			login: row.user.githubLogin,
+			name: row.user.name,
+			avatarUrl: row.user.avatarUrl,
+			role:
+				row.role === PostCollaboratorRole.AUTHOR
+					? ("author" as const)
+					: ("collaborator" as const),
+		})),
 	};
 }
 
@@ -751,18 +1178,21 @@ export async function listAdminPosts() {
 	const prisma = getPrisma();
 	const posts = await prisma.post.findMany({
 		orderBy: [{ updatedAt: "desc" }],
-		include: { translations: true, tags: { include: { tag: true } } },
+		include: adminPostInclude,
 	});
-	return posts.map((post) => ({
-		slug: post.slug,
-		title: post.title,
-		status: post.status === PostStatus.PUBLISHED ? "published" : "draft",
-		date: normalizeDateValue(post.publishedDate),
-		updatedAt: post.updatedAt.toISOString(),
-		coverImage: post.coverImagePath ? imagekitUrl(post.coverImagePath) : "",
-		viewCount: post.viewCount,
-		tags: post.tags.map((item) => item.tag.slug),
-	}));
+	return posts.map(mapAdminPost);
+}
+
+export async function listPostsForUser(userId: string) {
+	const prisma = getPrisma();
+	const posts = await prisma.post.findMany({
+		where: {
+			OR: [{ authorUserId: userId }, { collaborators: { some: { userId } } }],
+		},
+		orderBy: [{ updatedAt: "desc" }],
+		include: adminPostInclude,
+	});
+	return posts.map(mapAdminPost);
 }
 
 export interface DeletePostResult {
@@ -771,11 +1201,6 @@ export interface DeletePostResult {
 	warnings: string[];
 }
 
-/**
- * 删除文章：清理 PostgreSQL（级联版本/翻译/标签）、媒体资产、
- * MongoDB 读模型、Redis 缓存版本，以及 ImageKit 上的 Markdown 与封面文件。
- * 外部存储清理失败不会回滚数据库删除，而是通过 warnings 返回。
- */
 export async function deletePost(
 	rawSlug: string,
 ): Promise<DeletePostResult | null> {

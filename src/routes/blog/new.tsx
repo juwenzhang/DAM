@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OwnerGate } from "#/components/auth/AuthGate";
+import { AuthGate } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogEditor } from "#/features/blog/editor";
 import { useM } from "#/lib/locale";
@@ -27,9 +27,9 @@ function NewPostPage() {
 				sub={m.editor_import_hint()}
 			/>
 			<div className="mt-10">
-				<OwnerGate>
+				<AuthGate>
 					<BlogEditor mode="create" />
-				</OwnerGate>
+				</AuthGate>
 			</div>
 		</div>
 	);

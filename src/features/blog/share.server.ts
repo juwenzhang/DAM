@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Viewer } from "#/features/auth/types";
-import { PostStatus } from "#/generated/prisma/client";
+import { PostStatus, PostVisibility } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import type { Post } from "./index";
 import { findPublishedPost } from "./repository";
@@ -31,7 +31,11 @@ export async function createPostShareLink(
 	}
 	const prisma = getPrisma();
 	const post = await prisma.post.findFirst({
-		where: { slug, status: PostStatus.PUBLISHED },
+		where: {
+			slug,
+			status: PostStatus.PUBLISHED,
+			visibility: PostVisibility.PUBLIC,
+		},
 		select: { id: true },
 	});
 	if (!post) throw new Error("文章不存在或尚未发布");
@@ -99,7 +103,7 @@ export async function resolveSharedPost(
 	const record = await prisma.postShareToken.findUnique({
 		where: { tokenHash: hashShareToken(token) },
 		include: {
-			post: { select: { slug: true, status: true } },
+			post: { select: { slug: true, status: true, visibility: true } },
 		},
 	});
 	if (!record || record.revokedAt) return { status: "invalid" };
@@ -108,7 +112,10 @@ export async function resolveSharedPost(
 	if (record.expiresAt.getTime() <= now.getTime()) {
 		return { status: "expired" };
 	}
-	if (record.post.status !== PostStatus.PUBLISHED) {
+	if (
+		record.post.status !== PostStatus.PUBLISHED ||
+		record.post.visibility !== PostVisibility.PUBLIC
+	) {
 		return { status: "invalid" };
 	}
 

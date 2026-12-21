@@ -23,10 +23,12 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AccountMcpRouteImport } from './routes/account/mcp'
+import { Route as AccountPostsRouteImport } from './routes/account/posts'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as BlogManageRouteImport } from './routes/blog/manage'
 import { Route as BlogNewRouteImport } from './routes/blog/new'
+import { Route as BlogReviewRouteImport } from './routes/blog/review'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
@@ -127,6 +129,11 @@ const AccountMcpRoute = AccountMcpRouteImport.update({
   path: '/account/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountPostsRoute = AccountPostsRouteImport.update({
+  id: '/account/posts',
+  path: '/account/posts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -145,6 +152,11 @@ const BlogManageRoute = BlogManageRouteImport.update({
 const BlogNewRoute = BlogNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => BlogRouteRoute,
+} as any)
+const BlogReviewRoute = BlogReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => BlogRouteRoute,
 } as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
@@ -315,9 +327,11 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRoute
+  '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
+  '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
@@ -362,9 +376,11 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRoute
+  '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
+  '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog': typeof BlogIndexRoute
@@ -410,9 +426,11 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRoute
+  '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
+  '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
@@ -461,9 +479,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/account/posts'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
+    | '/blog/review'
     | '/projects/material-icons'
     | '/share/$token'
     | '/blog/'
@@ -508,9 +528,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/account/posts'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
+    | '/blog/review'
     | '/projects/material-icons'
     | '/share/$token'
     | '/blog'
@@ -555,9 +577,11 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/account/posts'
     | '/blog/$slug'
     | '/blog/manage'
     | '/blog/new'
+    | '/blog/review'
     | '/projects/material-icons'
     | '/share/$token'
     | '/blog/'
@@ -605,6 +629,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRoute
   AccountMcpRoute: typeof AccountMcpRoute
+  AccountPostsRoute: typeof AccountPostsRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
@@ -716,6 +741,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/posts': {
+      id: '/account/posts'
+      path: '/account/posts'
+      fullPath: '/account/posts'
+      preLoaderRoute: typeof AccountPostsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -742,6 +774,13 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/blog/new'
       preLoaderRoute: typeof BlogNewRouteImport
+      parentRoute: typeof BlogRouteRoute
+    }
+    '/blog/review': {
+      id: '/blog/review'
+      path: '/review'
+      fullPath: '/blog/review'
+      preLoaderRoute: typeof BlogReviewRouteImport
       parentRoute: typeof BlogRouteRoute
     }
     '/projects/': {
@@ -954,6 +993,7 @@ interface BlogRouteRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   BlogManageRoute: typeof BlogManageRoute
   BlogNewRoute: typeof BlogNewRoute
+  BlogReviewRoute: typeof BlogReviewRoute
   BlogIndexRoute: typeof BlogIndexRoute
   BlogEditSlugRoute: typeof BlogEditSlugRoute
 }
@@ -962,6 +1002,7 @@ const BlogRouteRouteChildren: BlogRouteRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
   BlogManageRoute: BlogManageRoute,
   BlogNewRoute: BlogNewRoute,
+  BlogReviewRoute: BlogReviewRoute,
   BlogIndexRoute: BlogIndexRoute,
   BlogEditSlugRoute: BlogEditSlugRoute,
 }
@@ -1058,6 +1099,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRoute,
   AccountMcpRoute: AccountMcpRoute,
+  AccountPostsRoute: AccountPostsRoute,
   ShareTokenRoute: ShareTokenRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,

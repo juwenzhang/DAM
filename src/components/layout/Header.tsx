@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import {
+	FileText,
 	Github,
 	KeyRound,
 	LogIn,
@@ -14,6 +15,7 @@ import {
 	ContactDialog,
 	type ContactKind,
 } from "#/components/layout/ContactDialog";
+import { NotificationBell } from "#/components/layout/NotificationBell";
 import { Button } from "#/components/ui/button";
 import { PROFILE } from "#/data/profile";
 import { useViewer } from "#/features/auth/use-viewer";
@@ -159,6 +161,18 @@ function AuthControls() {
 			<span className="hidden max-w-24 truncate text-xs text-(--ink-soft) lg:inline">
 				{viewer.name}
 			</span>
+			<NotificationBell />
+			<Button
+				asChild
+				variant="ghost"
+				size="icon"
+				aria-label={m.nav_my_posts()}
+				title={m.nav_my_posts()}
+			>
+				<Link to="/account/posts" preload="intent">
+					<FileText size={15} aria-hidden="true" />
+				</Link>
+			</Button>
 			<Button
 				asChild
 				variant="ghost"
@@ -196,6 +210,7 @@ export function Header() {
 			? ([
 					{ href: "/blog/new", label: m.nav_write() },
 					{ href: "/blog/manage", label: m.nav_manage() },
+					{ href: "/blog/review", label: m.nav_review() },
 				] as const)
 			: []),
 	];

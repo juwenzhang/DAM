@@ -48,3 +48,19 @@ export interface McpViewerCapabilities {
 	permissions: McpPermission[];
 	active: boolean;
 }
+
+export interface McpAccessRequestView {
+	id: string;
+	requester: {
+		login: string;
+		name: string;
+		avatarUrl: string | null;
+		email: string | null;
+	};
+	requestedPermissions: McpPermission[];
+	reason: string;
+	status: "pending" | "approved" | "rejected" | "cancelled";
+	reviewNote: string | null;
+	createdAt: string;
+	reviewedAt: string | null;
+}

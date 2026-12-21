@@ -40,6 +40,7 @@ export const Route = createFileRoute("/blog/$slug")({
 			description,
 			path: `/blog/${post.slug}`,
 			type: "article",
+			noIndex: post.visibility === "private",
 			image: post.coverImage || undefined,
 			imageAlt: title,
 			article: {

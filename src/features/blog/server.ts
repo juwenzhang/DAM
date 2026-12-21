@@ -2,15 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import type { Post, PostMeta } from "./index";
 import { buildPostPreview } from "./preview";
 import {
-	findPublishedPost,
+	findPostForViewer,
 	listPublishedPosts,
 	recordPostView,
 } from "./repository";
+import { searchPublicPosts } from "./search.server";
 
 /**
  * 数据访问一律走 Server Functions：
  * 远程优先级：Redis 缓存 → PostgreSQL/MongoDB → ImageKit。
- * 未登录访客可查看约前一半正文预览，登录后解锁完整正文。
+ * 未登录访客可查看约前一半正文预览，登录后解锁完整正文；私有文章仅站长/作者可见。
  */
 export const getPosts = createServerFn({ method: "GET" }).handler(
 	async (): Promise<PostMeta[]> => {
@@ -28,11 +29,19 @@ export const getPostBySlug = createServerFn({ method: "GET" })
 	})
 	.handler(async (ctx): Promise<Post | undefined> => {
 		const slug = ctx.data;
-		const post = await findPublishedPost(slug);
-		if (!post) return undefined;
-
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
+		let siteUserId: string | null = null;
+		if (viewer.signedIn) {
+			const { findSiteUserId } = await import("#/features/users/users.server");
+			siteUserId = await findSiteUserId(viewer);
+		}
+		const post = await findPostForViewer(slug, {
+			isOwner: viewer.isOwner,
+			userId: siteUserId,
+		});
+		if (!post) return undefined;
+
 		if (!viewer.signedIn) {
 			const { filePath: _filePath, ...safePost } = post;
 			const preview = buildPostPreview(post.html, post.toc);
@@ -64,3 +73,21 @@ export const recordPostViewFn = createServerFn({ method: "POST" })
 		const viewCount = await recordPostView(ctx.data);
 		return { viewCount };
 	});
+
+export const searchPostsFn = createServerFn({ method: "GET" })
+	.validator((data: unknown) => {
+		const payload =
+			data && typeof data === "object" ? (data as Record<string, unknown>) : {};
+		const readString = (key: string) =>
+			typeof payload[key] === "string"
+				? (payload[key] as string).trim().slice(0, 80)
+				: "";
+		return {
+			q: readString("q"),
+			tag: readString("tag"),
+			collaborator: readString("collaborator"),
+			limit: typeof payload.limit === "number" ? payload.limit : undefined,
+			offset: typeof payload.offset === "number" ? payload.offset : undefined,
+		};
+	})
+	.handler(async (ctx) => searchPublicPosts(ctx.data));

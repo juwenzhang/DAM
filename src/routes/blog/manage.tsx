@@ -39,15 +39,26 @@ export const Route = createFileRoute("/blog/manage")({
 type AdminPost = {
 	slug: string;
 	title: string;
-	status: "draft" | "published";
+	status: "draft" | "published" | "pending_review" | "archived";
+	visibility: "public" | "private";
 	date: string;
 	updatedAt: string;
 	coverImage: string;
 	viewCount: number;
 	tags: string[];
+	reviewNote?: string | null;
 };
 
-type StatusFilter = "all" | "published" | "draft";
+type StatusFilter = "all" | "published" | "draft" | "pending_review";
+
+function adminStatusLabel(
+	status: AdminPost["status"],
+	m: ReturnType<typeof useM>,
+): string {
+	if (status === "published") return m.editor_status_published();
+	if (status === "pending_review") return m.editor_status_pending_review();
+	return m.editor_status_draft();
+}
 
 function ManagePostsPage() {
 	const m = useM();
@@ -152,6 +163,7 @@ function ManagePostsPage() {
 									[
 										["all", m.blog_manage_filter_all()],
 										["published", m.blog_manage_filter_published()],
+										["pending_review", m.editor_status_pending_review()],
 										["draft", m.blog_manage_filter_draft()],
 									] as const
 								).map(([value, label]) => (
@@ -206,9 +218,7 @@ function ManagePostsPage() {
 										/>
 									) : (
 										<div className="flex aspect-[1200/630] w-full items-center justify-center rounded-xl border border-dashed border-(--line) bg-(--chip-bg) font-mono text-[0.68rem] text-(--ink-soft) md:w-44 md:shrink-0">
-											{post.status === "published"
-												? m.editor_status_published()
-												: m.editor_status_draft()}
+											{adminStatusLabel(post.status, m)}
 										</div>
 									)}
 									<div className="min-w-0 flex-1">
@@ -219,12 +229,20 @@ function ManagePostsPage() {
 													"font-mono text-[0.65rem]",
 													post.status === "published"
 														? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-														: "border-amber-400/40 bg-amber-500/10 text-amber-200",
+														: post.status === "pending_review"
+															? "border-sky-400/40 bg-sky-500/10 text-sky-200"
+															: "border-amber-400/40 bg-amber-500/10 text-amber-200",
 												)}
 											>
-												{post.status === "published"
-													? m.editor_status_published()
-													: m.editor_status_draft()}
+												{adminStatusLabel(post.status, m)}
+											</Badge>
+											<Badge
+												variant="outline"
+												className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] text-(--ink-soft)"
+											>
+												{post.visibility === "private"
+													? m.my_posts_visibility_private()
+													: m.my_posts_visibility_public()}
 											</Badge>
 											<span className="font-mono text-[0.68rem] text-(--ink-soft)">
 												{post.date}

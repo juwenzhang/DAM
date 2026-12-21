@@ -110,6 +110,17 @@ async function handleGithubCallback(
 	try {
 		const accessToken = await exchangeGithubCode(config, code);
 		const githubUser = await fetchGithubSessionUser(accessToken);
+		try {
+			const { upsertSiteUserFromSession } = await import(
+				"#/features/users/users.server"
+			);
+			await upsertSiteUserFromSession(githubUser);
+		} catch (error) {
+			console.warn(
+				"[auth] 同步站点用户失败：",
+				error instanceof Error ? error.message : error,
+			);
+		}
 		const sessionToken = createSessionToken(githubUser);
 		return redirectResponse(verifiedState.redirect, [
 			buildCookie(

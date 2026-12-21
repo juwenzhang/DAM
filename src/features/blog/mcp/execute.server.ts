@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
 	deletePost,
 	getEditablePost,
+	listAdminPosts,
+	listPostsForUser,
 	normalizeTags,
 	type PostEditorInput,
 	parseImportedMarkdown,
@@ -14,6 +16,11 @@ import {
 	listPublishedPosts,
 } from "#/features/blog/repository";
 import {
+	listPendingReviews,
+	reviewPost,
+	submitPostForReview,
+} from "#/features/blog/review.server";
+import {
 	isImageKitConfigured,
 	uploadToImageKit,
 } from "#/features/media/imagekit.server";
@@ -23,7 +30,8 @@ import {
 	normalizeImageKitPath,
 } from "#/features/media/imagekit-paths";
 import { assertHostAllowed } from "#/features/projects/shared/remote-network";
-import { PostStatus } from "#/generated/prisma/client";
+import { getUsersByLogins } from "#/features/users/users.server";
+import { PostStatus, PostVisibility } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import { executeWithIdempotency } from "./idempotency.server";
 import {
@@ -68,6 +76,18 @@ const idempotencyKeySchema = z
 const tagsSchema = z
 	.union([z.array(z.string()), z.string()])
 	.describe("标签数组或逗号 / 空格分隔的字符串");
+
+const visibilitySchema = z
+	.enum(["public", "private"])
+	.optional()
+	.describe(
+		"文章可见性：public 公开，private 仅站长与作者可见，默认保持原值 / public",
+	);
+
+const collaboratorsSchema = z
+	.array(z.string())
+	.optional()
+	.describe("协作者 GitHub login 数组；只有作者/站长可维护");
 
 function textResult(data: unknown) {
 	return {
@@ -124,12 +144,15 @@ function normalizeUploadFolder(folder: string): string {
 	return normalized;
 }
 
-function mapPrismaStatus(
-	status: PostStatus,
-): "draft" | "published" | "archived" {
+function mapPrismaStatus(status: PostStatus): string {
 	if (status === PostStatus.PUBLISHED) return "published";
+	if (status === PostStatus.PENDING_REVIEW) return "pending_review";
 	if (status === PostStatus.ARCHIVED) return "archived";
 	return "draft";
+}
+
+function mapVisibility(visibility: PostVisibility): "public" | "private" {
+	return visibility === PostVisibility.PRIVATE ? "private" : "public";
 }
 
 function hasPermission(
@@ -146,6 +169,44 @@ function assertPermission(
 	if (!hasPermission(auth, permission)) {
 		throw new Error(`缺少 MCP 权限：${permission}`);
 	}
+}
+
+function isOwnerAuth(auth: McpAuthContext): boolean {
+	return auth.user.role === "owner";
+}
+
+async function resolveActorSiteUserId(auth: McpAuthContext): Promise<string> {
+	if (auth.user.siteUserId) return auth.user.siteUserId;
+	const prisma = getPrisma();
+	const user = await prisma.user
+		.findUnique({
+			where: { githubId: auth.user.githubId },
+			select: { id: true },
+		})
+		.catch(() => null);
+	if (!user) {
+		throw new Error("当前令牌未关联站点用户，请重新登录网站并申请令牌");
+	}
+	return user.id;
+}
+
+async function resolveCollaboratorIds(
+	collaborators: string[] | undefined,
+): Promise<string[] | undefined> {
+	if (collaborators === undefined) return undefined;
+	const logins = collaborators
+		.map((item) => item.trim().toLowerCase())
+		.filter(Boolean);
+	if (logins.length === 0) return [];
+	const users = await getUsersByLogins(logins);
+	const found = new Set(users.map((user) => user.githubLogin.toLowerCase()));
+	const missing = logins.filter((login) => !found.has(login));
+	if (missing.length > 0) {
+		throw new Error(
+			`以下协作者 GitHub 用户不存在或未登录过站点：${missing.join(", ")}`,
+		);
+	}
+	return users.map((user) => user.id);
 }
 
 function createToolRunner(auth: McpAuthContext) {
@@ -193,11 +254,130 @@ function toolConfig<T extends Record<string, z.ZodType>>(
 	};
 }
 
-/** 根据令牌有效权限注册工具（tools/list 只返回该令牌可用的工具） */
-export function createBlogMcpServer(auth: McpAuthContext): McpServer {
+async function loadAdminPostDetail(slug: string) {
+	const prisma = getPrisma();
+	const meta = await prisma.post.findUnique({
+		where: { slug },
+		include: {
+			tags: { include: { tag: true } },
+			collaborators: {
+				orderBy: { sortOrder: "asc" },
+				include: {
+					user: {
+						select: { githubLogin: true, name: true, avatarUrl: true },
+					},
+				},
+			},
+			versions: {
+				orderBy: { createdAt: "desc" },
+				take: 10,
+				select: {
+					version: true,
+					markdownPath: true,
+					note: true,
+					createdAt: true,
+				},
+			},
+		},
+	});
+	if (!meta) throw new Error(`文章不存在：${slug}`);
+	const editable = await getEditablePost(slug);
+	if (!editable) throw new Error(`文章不存在：${slug}`);
+	const visibility = mapVisibility(meta.visibility);
+	return {
+		...editable,
+		coverImage: editable.coverImage || undefined,
+		coverImageUrl: editable.coverImage ? imagekitUrl(editable.coverImage) : "",
+		visibility,
+		status: mapPrismaStatus(meta.status),
+		meta: {
+			status: mapPrismaStatus(meta.status),
+			visibility,
+			viewCount: meta.viewCount,
+			createdAt: meta.createdAt.toISOString(),
+			updatedAt: meta.updatedAt.toISOString(),
+			publishedAt: meta.publishedAt?.toISOString() ?? null,
+			coverImagePath: meta.coverImagePath,
+			markdownPath: meta.markdownPath,
+			markdownVersion: meta.markdownVersion,
+			contentHash: meta.contentHash,
+			authorUserId: meta.authorUserId,
+			submittedByUserId: meta.submittedByUserId,
+			submittedAt: meta.submittedAt?.toISOString() ?? null,
+			reviewNote: meta.reviewNote,
+			reviewedByUserId: meta.reviewedByUserId,
+			reviewedAt: meta.reviewedAt?.toISOString() ?? null,
+			tags: meta.tags.map((item) => item.tag.slug),
+			collaborators: meta.collaborators.map((row) => ({
+				login: row.user.githubLogin,
+				name: row.user.name,
+				avatarUrl: row.user.avatarUrl,
+				role:
+					row.role === "AUTHOR"
+						? ("author" as const)
+						: ("collaborator" as const),
+			})),
+			versions: meta.versions.map((version) => ({
+				version: version.version,
+				markdownPath: version.markdownPath,
+				note: version.note,
+				createdAt: version.createdAt.toISOString(),
+			})),
+		},
+	};
+}
+
+function filterPostItems(
+	items: Array<{
+		slug: string;
+		title: string;
+		description?: string;
+		titleEn?: string;
+		descriptionEn?: string;
+		status: string;
+		tags: string[];
+		[key: string]: unknown;
+	}>,
+	args: {
+		status: string;
+		tag?: string;
+		query?: string;
+		limit: number;
+		offset: number;
+	},
+) {
+	const tagFilter = args.tag?.trim().toLowerCase();
+	const keyword = args.query?.trim().toLowerCase();
+	const filtered = items.filter((item) => {
+		if (args.status !== "all" && item.status !== args.status) return false;
+		if (tagFilter && !item.tags.includes(tagFilter)) return false;
+		if (keyword) {
+			const haystack = [
+				item.slug,
+				item.title,
+				item.description ?? "",
+				item.titleEn ?? "",
+				item.descriptionEn ?? "",
+				...item.tags,
+			]
+				.join(" ")
+				.toLowerCase();
+			if (!haystack.includes(keyword)) return false;
+		}
+		return true;
+	});
+	return {
+		total: filtered.length,
+		offset: args.offset,
+		limit: args.limit,
+		posts: filtered.slice(args.offset, args.offset + args.limit),
+	};
+}
+
+function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 	const server = new McpServer({
 		name: "dam-blog",
-		version: "1.0.0",
+		version: "1.1.0",
 	});
 	const runTool = createToolRunner(auth);
 	const toolInfo = new Map(BLOG_MCP_TOOLS.map((tool) => [tool.name, tool]));
@@ -212,7 +392,7 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 			"list_posts",
 			toolConfig(getInfo("list_posts"), {
 				status: z
-					.enum(["all", "draft", "published", "archived"])
+					.enum(["all", "draft", "pending_review", "published", "archived"])
 					.optional()
 					.describe("按状态筛选，默认 all；普通权限仅支持 published / all"),
 				tag: z.string().optional().describe("按标签筛选（小写 slug）"),
@@ -220,105 +400,61 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 					.string()
 					.optional()
 					.describe("在标题 / slug / 摘要 / 标签中搜索关键字"),
+				mine: z
+					.boolean()
+					.optional()
+					.describe("mine=true 时返回自己的全部文章（需要 posts:read_own）"),
 				limit: z.number().int().min(1).max(100).optional(),
 				offset: z.number().int().min(0).optional(),
 			}),
 			async (args) =>
 				runTool("list_posts", args as Record<string, unknown>, async () => {
 					const status = args.status ?? "all";
-					const tagFilter = args.tag?.trim().toLowerCase();
-					const keyword = args.query?.trim().toLowerCase();
 					const limit = args.limit ?? 20;
 					const offset = args.offset ?? 0;
+					const filters = {
+						status,
+						tag: args.tag,
+						query: args.query,
+						limit,
+						offset,
+					};
 
-					if (!hasPermission(auth, "posts:read_draft")) {
-						if (status === "draft" || status === "archived") {
-							throw new Error("缺少 MCP 权限：posts:read_draft");
+					if (args.mine) {
+						if (!hasPermission(auth, "posts:read_own")) {
+							throw new Error("缺少 MCP 权限：posts:read_own");
 						}
-						const metas = await listPublishedPosts();
-						const items = metas
-							.map(({ filePath: _filePath, ...rest }) => ({
-								...rest,
-								status: "published" as const,
-							}))
-							.filter((item) => {
-								if (status === "published" && item.status !== "published") {
-									return false;
-								}
-								if (tagFilter && !item.tags.includes(tagFilter)) return false;
-								if (keyword) {
-									const haystack = [
-										item.slug,
-										item.title,
-										item.titleEn ?? "",
-										item.description,
-										item.descriptionEn ?? "",
-										...item.tags,
-									]
-										.join(" ")
-										.toLowerCase();
-									if (!haystack.includes(keyword)) return false;
-								}
-								return true;
-							});
+						const siteUserId = await resolveActorSiteUserId(auth);
+						const items = await listPostsForUser(siteUserId);
 						return {
-							total: items.length,
-							offset,
-							limit,
-							scope: "published",
-							posts: items.slice(offset, offset + limit),
+							...filterPostItems(items as never, filters),
+							scope: "mine",
 						};
 					}
 
-					const prisma = getPrisma();
-					const posts = await prisma.post.findMany({
-						orderBy: [{ updatedAt: "desc" }],
-						include: {
-							translations: true,
-							tags: { include: { tag: true } },
-						},
-					});
-					const items = posts
-						.map((post) => {
-							const en = post.translations.find((t) => t.locale === "en");
-							return {
-								slug: post.slug,
-								title: post.title,
-								titleEn: en?.title || undefined,
-								description: post.description,
-								descriptionEn: en?.description || undefined,
-								status: mapPrismaStatus(post.status),
-								date: post.publishedDate.toISOString().slice(0, 10),
-								updatedAt: post.updatedAt.toISOString(),
-								coverImage: post.coverImagePath
-									? imagekitUrl(post.coverImagePath)
-									: "",
-								viewCount: post.viewCount,
-								tags: post.tags.map((item) => item.tag.slug),
-							};
-						})
-						.filter((item) => {
-							if (status !== "all" && item.status !== status) return false;
-							if (tagFilter && !item.tags.includes(tagFilter)) return false;
-							if (keyword) {
-								const haystack = [
-									item.slug,
-									item.title,
-									item.description,
-									...item.tags,
-								]
-									.join(" ")
-									.toLowerCase();
-								if (!haystack.includes(keyword)) return false;
-							}
-							return true;
-						});
+					if (hasPermission(auth, "posts:read_draft")) {
+						const items = await listAdminPosts();
+						return {
+							...filterPostItems(items as never, filters),
+							scope: "admin",
+						};
+					}
+
+					if (
+						status === "draft" ||
+						status === "pending_review" ||
+						status === "archived"
+					) {
+						throw new Error("缺少 MCP 权限：posts:read_draft");
+					}
+					const metas = await listPublishedPosts();
+					const items = metas.map(({ filePath: _filePath, ...rest }) => ({
+						...rest,
+						status: "published" as const,
+					}));
 					return {
-						total: items.length,
-						offset,
-						limit,
-						scope: "admin",
-						posts: items.slice(offset, offset + limit),
+						...filterPostItems(items as never, filters),
+						scope: "published",
 					};
 				}),
 		);
@@ -328,62 +464,32 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 			toolConfig(getInfo("get_post"), { slug: slugSchema }),
 			async ({ slug }) =>
 				runTool("get_post", { slug }, async () => {
-					if (!hasPermission(auth, "posts:read_draft")) {
-						const post = await findPublishedPost(slug);
-						if (!post) throw new Error(`文章不存在或未发布：${slug}`);
-						const { filePath: _filePath, ...safePost } = post;
-						return {
-							...safePost,
-							status: "published",
-							restricted: false,
-							url: `/blog/${slug}`,
-						};
+					if (hasPermission(auth, "posts:read_draft") || isOwnerAuth(auth)) {
+						return loadAdminPostDetail(slug);
 					}
-
-					const prisma = getPrisma();
-					const meta = await prisma.post.findUnique({
-						where: { slug },
-						include: {
-							tags: { include: { tag: true } },
-							versions: {
-								orderBy: { createdAt: "desc" },
-								take: 10,
-								select: {
-									version: true,
-									markdownPath: true,
-									note: true,
-									createdAt: true,
-								},
-							},
-						},
-					});
-					if (!meta) throw new Error(`文章不存在：${slug}`);
-					const editable = await getEditablePost(slug);
-					if (!editable) throw new Error(`文章不存在：${slug}`);
+					if (hasPermission(auth, "posts:read_own")) {
+						const prisma = getPrisma();
+						const siteUserId = await resolveActorSiteUserId(auth).catch(
+							() => null,
+						);
+						if (siteUserId) {
+							const record = await prisma.post.findUnique({
+								where: { slug },
+								select: { authorUserId: true },
+							});
+							if (record?.authorUserId === siteUserId) {
+								return loadAdminPostDetail(slug);
+							}
+						}
+					}
+					const post = await findPublishedPost(slug);
+					if (!post) throw new Error(`文章不存在或未发布：${slug}`);
+					const { filePath: _filePath, ...safePost } = post;
 					return {
-						...editable,
-						coverImage: editable.coverImage || undefined,
-						coverImageUrl: editable.coverImage
-							? imagekitUrl(editable.coverImage)
-							: "",
-						meta: {
-							status: mapPrismaStatus(meta.status),
-							viewCount: meta.viewCount,
-							createdAt: meta.createdAt.toISOString(),
-							updatedAt: meta.updatedAt.toISOString(),
-							publishedAt: meta.publishedAt?.toISOString() ?? null,
-							coverImagePath: meta.coverImagePath,
-							markdownPath: meta.markdownPath,
-							markdownVersion: meta.markdownVersion,
-							contentHash: meta.contentHash,
-							tags: meta.tags.map((item) => item.tag.slug),
-							versions: meta.versions.map((version) => ({
-								version: version.version,
-								markdownPath: version.markdownPath,
-								note: version.note,
-								createdAt: version.createdAt.toISOString(),
-							})),
-						},
+						...safePost,
+						status: "published",
+						restricted: false,
+						url: `/blog/${slug}`,
 					};
 				}),
 		);
@@ -404,13 +510,15 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 				coverImage: z
 					.string()
 					.optional()
-					.describe("已有封面路径或 URL；留空时首次发布会自动生成封面"),
+					.describe("已有封面路径或 URL；留空时首次公开发布会自动生成封面"),
 				coverPrompt: z.string().max(1000).optional(),
 				coverDataUrl: z
 					.string()
 					.optional()
 					.describe("封面图片 data URL（webp/png/jpeg，base64）"),
-				status: z.enum(["draft", "published"]).optional(),
+				visibility: visibilitySchema,
+				collaborators: collaboratorsSchema,
+				status: z.enum(["draft", "pending_review", "published"]).optional(),
 				overwrite: z.boolean().optional(),
 				idempotencyKey: idempotencyKeySchema,
 			}),
@@ -431,6 +539,10 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 						);
 					}
 					const coverBuffer = decodeCoverDataUrl(args.coverDataUrl);
+					const actorUserId = await resolveActorSiteUserId(auth);
+					const collaboratorUserIds = await resolveCollaboratorIds(
+						args.collaborators,
+					);
 					const input: PostEditorInput = {
 						slug: args.slug,
 						title: args.title,
@@ -442,9 +554,14 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 						coverImage: args.coverImage,
 						coverPrompt: args.coverPrompt,
 						status,
+						visibility: args.visibility,
 						content: args.content,
 					};
-					return publishPost(input, { coverBuffer });
+					return publishPost(input, {
+						coverBuffer,
+						actorUserId,
+						collaboratorUserIds,
+					});
 				}),
 		);
 
@@ -462,13 +579,21 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 				coverImage: z.string().optional(),
 				coverPrompt: z.string().max(1000).optional(),
 				coverDataUrl: z.string().optional(),
-				status: z.enum(["draft", "published"]).optional(),
+				visibility: visibilitySchema,
+				collaborators: collaboratorsSchema,
+				status: z.enum(["draft", "pending_review", "published"]).optional(),
 				idempotencyKey: idempotencyKeySchema,
 			}),
 			async (args) =>
 				runTool("update_post", args as Record<string, unknown>, async () => {
 					const existing = await getEditablePost(args.slug);
 					if (!existing) throw new Error(`文章不存在：${args.slug}`);
+					const actorUserId = await resolveActorSiteUserId(auth);
+					const canEditAny =
+						isOwnerAuth(auth) || hasPermission(auth, "posts:read_draft");
+					if (!canEditAny && existing.authorUserId !== actorUserId) {
+						throw new Error("只能编辑自己的文章");
+					}
 					const hasChanges = [
 						args.title,
 						args.titleEn,
@@ -480,16 +605,32 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 						args.coverImage,
 						args.coverPrompt,
 						args.coverDataUrl,
+						args.visibility,
+						args.collaborators,
 						args.status,
 					].some((value) => value !== undefined);
 					if (!hasChanges) {
 						throw new Error("至少需要提供一个要更新的字段");
 					}
-					const targetStatus = args.status ?? existing.status;
-					if (targetStatus === "published") {
+					let targetStatus = args.status ?? existing.status;
+					if (!canEditAny) {
+						if (args.status === "published") {
+							assertPermission(auth, "posts:publish");
+						}
+						if (
+							existing.status === "published" &&
+							args.status === undefined &&
+							!hasPermission(auth, "posts:publish")
+						) {
+							targetStatus = "pending_review";
+						}
+					} else if (targetStatus === "published") {
 						assertPermission(auth, "posts:publish");
 					}
 					const coverBuffer = decodeCoverDataUrl(args.coverDataUrl);
+					const collaboratorUserIds = await resolveCollaboratorIds(
+						args.collaborators,
+					);
 					const merged: PostEditorInput = {
 						slug: existing.slug,
 						title: args.title ?? existing.title,
@@ -503,10 +644,15 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 								: existing.tags,
 						coverImage: args.coverImage ?? existing.coverImage,
 						coverPrompt: args.coverPrompt ?? existing.coverPrompt,
+						visibility: args.visibility ?? existing.visibility ?? "public",
 						status: targetStatus,
 						content: args.content ?? existing.content,
 					};
-					return publishPost(merged, { coverBuffer });
+					return publishPost(merged, {
+						coverBuffer,
+						actorUserId,
+						collaboratorUserIds,
+					});
 				}),
 		);
 
@@ -516,13 +662,17 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 				markdown: z
 					.string()
 					.min(1)
-					.describe("Markdown 原文（可含 YAML frontmatter）"),
+					.describe(
+						"Markdown 原文（可含 YAML frontmatter，支持 visibility/collaborators）",
+					),
 				filename: z
 					.string()
 					.max(200)
 					.optional()
 					.describe("用于缺省标题 / slug 推导的文件名"),
-				status: z.enum(["draft", "published"]).optional(),
+				visibility: visibilitySchema,
+				collaborators: collaboratorsSchema,
+				status: z.enum(["draft", "pending_review", "published"]).optional(),
 				idempotencyKey: idempotencyKeySchema,
 			}),
 			async (args) =>
@@ -535,7 +685,53 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 							assertPermission(auth, "posts:publish");
 						}
 						const parsed = parseImportedMarkdown(args.markdown, args.filename);
-						return publishPost({ ...parsed, status });
+						const actorUserId = await resolveActorSiteUserId(auth);
+						const collaboratorUserIds = await resolveCollaboratorIds(
+							args.collaborators,
+						);
+						return publishPost(
+							{
+								...parsed,
+								status,
+								visibility: args.visibility ?? parsed.visibility,
+							},
+							{ actorUserId, collaboratorUserIds },
+						);
+					},
+				),
+		);
+
+		server.registerTool(
+			"submit_for_review",
+			toolConfig(getInfo("submit_for_review"), {
+				slug: slugSchema,
+				note: z.string().max(1000).optional().describe("给站长的提交说明"),
+				idempotencyKey: idempotencyKeySchema,
+			}),
+			async (args) =>
+				runTool(
+					"submit_for_review",
+					args as Record<string, unknown>,
+					async () => {
+						const actorUserId = await resolveActorSiteUserId(auth);
+						const prisma = getPrisma();
+						const record = await prisma.post.findUnique({
+							where: { slug: args.slug },
+							select: { authorUserId: true },
+						});
+						if (!record) throw new Error(`文章不存在：${args.slug}`);
+						if (
+							!isOwnerAuth(auth) &&
+							!hasPermission(auth, "posts:read_draft") &&
+							record.authorUserId !== actorUserId
+						) {
+							throw new Error("只能提交自己的文章");
+						}
+						return submitPostForReview({
+							slug: args.slug,
+							actorUserId,
+							note: args.note,
+						});
 					},
 				),
 		);
@@ -552,12 +748,51 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 				runTool("publish_post", args as Record<string, unknown>, async () => {
 					const existing = await getEditablePost(args.slug);
 					if (!existing) throw new Error(`文章不存在：${args.slug}`);
-					return publishPost({ ...existing, status: "published" });
+					const actorUserId = await resolveActorSiteUserId(auth);
+					return publishPost(
+						{ ...existing, status: "published" },
+						{ actorUserId },
+					);
 				}),
 		);
 	}
 
-	if (hasPermission(auth, "posts:delete")) {
+	if (hasPermission(auth, "posts:review")) {
+		server.registerTool(
+			"list_pending_reviews",
+			toolConfig(getInfo("list_pending_reviews"), {}),
+			async () =>
+				runTool("list_pending_reviews", {}, async () => {
+					const posts = await listPendingReviews();
+					return { total: posts.length, posts };
+				}),
+		);
+
+		server.registerTool(
+			"review_post",
+			toolConfig(getInfo("review_post"), {
+				slug: slugSchema,
+				action: z.enum(["approve", "reject"]),
+				note: z.string().max(1000).optional().describe("审核意见 / 驳回原因"),
+				idempotencyKey: idempotencyKeySchema,
+			}),
+			async (args) =>
+				runTool("review_post", args as Record<string, unknown>, async () => {
+					const reviewerUserId = await resolveActorSiteUserId(auth);
+					return reviewPost({
+						slug: args.slug,
+						reviewerUserId,
+						action: args.action,
+						note: args.note,
+					});
+				}),
+		);
+	}
+
+	if (
+		hasPermission(auth, "posts:delete") ||
+		hasPermission(auth, "posts:write")
+	) {
 		server.registerTool(
 			"delete_post",
 			toolConfig(getInfo("delete_post"), {
@@ -571,6 +806,31 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 				runTool("delete_post", args as Record<string, unknown>, async () => {
 					if (!args.confirm) {
 						throw new Error("删除不可恢复：请传 confirm=true 确认删除");
+					}
+					const prisma = getPrisma();
+					const record = await prisma.post.findUnique({
+						where: { slug: args.slug },
+						select: {
+							slug: true,
+							authorUserId: true,
+							status: true,
+							visibility: true,
+						},
+					});
+					if (!record) throw new Error(`文章不存在或已被删除：${args.slug}`);
+					const canDeleteAny =
+						isOwnerAuth(auth) || hasPermission(auth, "posts:delete");
+					if (!canDeleteAny) {
+						const actorUserId = await resolveActorSiteUserId(auth);
+						if (record.authorUserId !== actorUserId) {
+							throw new Error("只能删除自己的文章");
+						}
+						if (
+							record.status === PostStatus.PUBLISHED &&
+							record.visibility === PostVisibility.PUBLIC
+						) {
+							throw new Error("已公开文章需要 posts:delete 权限才能删除");
+						}
 					}
 					const result = await deletePost(args.slug);
 					if (!result) throw new Error(`文章不存在或已被删除：${args.slug}`);
@@ -736,4 +996,8 @@ export function createBlogMcpServer(auth: McpAuthContext): McpServer {
 	}
 
 	return server;
+}
+
+export function createBlogMcpServer(auth: McpAuthContext): McpServer {
+	return createBlogMcpServerInner(auth);
 }

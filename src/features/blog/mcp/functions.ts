@@ -130,3 +130,75 @@ export const updateMcpUserFn = createServerFn({ method: "POST" })
 		const { updateMcpUser } = await import("./tokens.server");
 		return updateMcpUser(ctx.data);
 	});
+
+const requestPermissionsSchema = z.object({
+	permissions: z.array(z.string()).min(1, "请至少选择一项权限"),
+	reason: z.string().trim().min(4, "请填写申请理由").max(500),
+});
+
+export const createMcpAccessRequestFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = requestPermissionsSchema.safeParse(data);
+		if (!parsed.success) {
+			throw new Error(parsed.error.issues[0]?.message || "无效的权限申请");
+		}
+		return parsed.data;
+	})
+	.handler(async (ctx) => {
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) throw new Error("请先登录后再申请权限");
+		const { createAccessRequest } = await import("./requests.server");
+		return createAccessRequest(viewer, ctx.data);
+	});
+
+export const listMyMcpRequestsFn = createServerFn({ method: "GET" }).handler(
+	async () => {
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.signedIn) return { signedIn: false as const, requests: [] };
+		const { findSiteUserId } = await import("#/features/users/users.server");
+		const userId = await findSiteUserId(viewer);
+		if (!userId) return { signedIn: true as const, requests: [] };
+		const { listMyAccessRequests } = await import("./requests.server");
+		return {
+			signedIn: true as const,
+			requests: await listMyAccessRequests(userId),
+		};
+	},
+);
+
+export const listMcpAccessRequestsFn = createServerFn({
+	method: "GET",
+}).handler(async () => {
+	const { getViewer } = await import("#/features/auth/auth.server");
+	const viewer = await getViewer();
+	if (!viewer.isOwner) return { allowed: false as const, requests: [] };
+	const { listAccessRequestsForOwner } = await import("./requests.server");
+	return {
+		allowed: true as const,
+		requests: await listAccessRequestsForOwner(),
+	};
+});
+
+const reviewRequestSchema = z.object({
+	id: z.string().trim().min(1),
+	action: z.enum(["approve", "reject"]),
+	note: z.string().max(500).optional(),
+});
+
+export const reviewMcpAccessRequestFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = reviewRequestSchema.safeParse(data);
+		if (!parsed.success) {
+			throw new Error(parsed.error.issues[0]?.message || "无效的审批参数");
+		}
+		return parsed.data;
+	})
+	.handler(async (ctx) => {
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.isOwner) throw new Error("仅站点所有者可审批权限申请");
+		const { reviewAccessRequest } = await import("./requests.server");
+		return reviewAccessRequest(viewer, ctx.data);
+	});
