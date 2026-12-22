@@ -1,3 +1,4 @@
+import { ABOUT_CONTENT_SEED, type SiteAboutContent } from "#/data/about";
 import { PROFILE, type SiteProfileData } from "#/data/profile";
 import { PROJECT_SEEDS, type ProjectSeed } from "#/data/projects";
 import type { SiteBootstrapData } from "./functions";
@@ -12,6 +13,7 @@ export function siteContentFromMatches(
 	return {
 		profile: rootData?.profile ?? PROFILE,
 		projects: rootData?.projects ?? PROJECT_SEEDS,
+		about: rootData?.about ?? ABOUT_CONTENT_SEED,
 	};
 }
 
@@ -25,4 +27,10 @@ export function projectsFromMatches(
 	matches: ReadonlyArray<{ loaderData?: unknown }> | undefined,
 ): ProjectSeed[] {
 	return siteContentFromMatches(matches).projects;
+}
+
+export function aboutFromMatches(
+	matches: ReadonlyArray<{ loaderData?: unknown }> | undefined,
+): SiteAboutContent {
+	return siteContentFromMatches(matches).about;
 }

@@ -399,6 +399,14 @@ function ManagePostsPage() {
 				kicker={m.blog_manage_kicker()}
 				title={m.blog_manage_title()}
 				sub={m.blog_manage_sub()}
+				action={
+					<Button asChild variant="outline" size="sm">
+						<Link to="/settings/about" preload="intent">
+							<Pencil size={14} aria-hidden="true" />
+							{m.blog_manage_edit_about()}
+						</Link>
+					</Button>
+				}
 			/>
 
 			<nav

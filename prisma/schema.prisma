@@ -162,25 +162,26 @@ enum ProjectStatus {
 }
 
 model SiteProfile {
-  id        Int      @id @default(1)
-  name      String
-  handle    String
-  school    String   @default("")
-  schoolEn  String   @default("") @map("school_en")
-  birthday  String   @default("")
-  focus     String   @default("")
-  focusEn   String   @default("") @map("focus_en")
-  github    String   @default("")
-  twitter   String   @default("")
-  qq        String   @default("")
-  wechat    String   @default("")
-  juejin    String   @default("")
-  emails    Json     @default("[]")
-  techLogos Json     @default("[]") @map("tech_logos")
-  techStack Json     @default("[]") @map("tech_stack")
-  updatedBy String?  @map("updated_by")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id           Int      @id @default(1)
+  name         String
+  handle       String
+  school       String   @default("")
+  schoolEn     String   @default("") @map("school_en")
+  birthday     String   @default("")
+  focus        String   @default("")
+  focusEn      String   @default("") @map("focus_en")
+  github       String   @default("")
+  twitter      String   @default("")
+  qq           String   @default("")
+  wechat       String   @default("")
+  juejin       String   @default("")
+  emails       Json     @default("[]")
+  techLogos    Json     @default("[]") @map("tech_logos")
+  techStack    Json     @default("[]") @map("tech_stack")
+  aboutContent Json?    @map("about_content")
+  updatedBy    String?  @map("updated_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@map("site_profile")
 }

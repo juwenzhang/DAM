@@ -31,8 +31,27 @@ function getRedis(): Redis | null {
 
 async function ensureConnected(client: Redis): Promise<void> {
 	if (client.status === "ready") return;
-	if (client.status === "connecting" || client.status === "connect") return;
-	await client.connect();
+	if (client.status === "wait") {
+		await client.connect();
+		return;
+	}
+	// 其他并发调用可能正在连接（connecting / connect / reconnecting），
+	// 必须等待 ready，否则在 enableOfflineQueue=false 下命令会直接失败导致缓存未失效。
+	await new Promise<void>((resolve, reject) => {
+		const finish = (error?: Error) => {
+			clearTimeout(timer);
+			client.off("ready", onReady);
+			client.off("error", onError);
+			if (error) reject(error);
+			else resolve();
+		};
+		const onReady = () => finish();
+		const onError = (error: Error) => finish(error);
+		const timer = setTimeout(() => finish(new Error("Redis 连接超时")), 6_000);
+		client.once("ready", onReady);
+		client.once("error", onError);
+		if (client.status === "ready") onReady();
+	});
 }
 
 export async function cacheGetJson<T>(key: string): Promise<T | null> {

@@ -284,7 +284,7 @@ function getPageUrl(locale: string): string {
 export function ShareResumeButton({ postCount }: { postCount: number }) {
 	const m = useM();
 	const locale = useLocale();
-	const { profile, projects } = useSiteContent();
+	const { profile, projects, about } = useSiteContent();
 	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState<"card" | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -297,12 +297,18 @@ export function ShareResumeButton({ postCount }: { postCount: number }) {
 	const stats: ResumeCardData["stats"] = [
 		{ label: m.about_stat_work(), value: `${workCount}` },
 		{ label: m.about_stat_projects(), value: `${projects.length}` },
-		{ label: m.about_stat_repos(), value: m.about_stat_repos_value() },
+		{
+			label: m.about_stat_repos(),
+			value: about.reposValue || m.about_stat_repos_value(),
+		},
 		{ label: m.about_stat_posts(), value: `${postCount}` },
 	];
 	const pagePath = locale === "en" ? "/en/about" : "/about";
 	const displayUrl = `dam.luhanxin.com${pagePath}`;
-	const role = m.about_role_value();
+	const role =
+		(locale === "en"
+			? about.role.en || about.role.zh
+			: about.role.zh || about.role.en) || m.about_role_value();
 	const cardData: ResumeCardData = {
 		kicker: m.about_resume_badge(),
 		name: profile.name,

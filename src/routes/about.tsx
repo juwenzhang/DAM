@@ -21,6 +21,11 @@ import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import type {
+	AboutLocalizedText,
+	AboutSkillIcon,
+	SiteAboutContent,
+} from "#/data/about";
 import {
 	EXPERIENCE_ENTRIES,
 	type ExperienceEntry,
@@ -36,8 +41,11 @@ import {
 	localizedPostTitle,
 } from "#/features/blog/index";
 import { getPosts } from "#/features/blog/server";
-import { useSiteContent } from "#/features/site/profile-context";
-import { profileFromMatches } from "#/features/site/root-data";
+import { useSiteAbout, useSiteContent } from "#/features/site/profile-context";
+import {
+	aboutFromMatches,
+	profileFromMatches,
+} from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import {
 	jsonLdBreadcrumb,
@@ -53,19 +61,26 @@ const ABOUT_WORK_ENTRIES = EXPERIENCE_ENTRIES.filter(
 	(entry) => entry.category === "work",
 );
 
-const FEATURED_PROJECT_KEYS = [
-	"juwenzhang/DAM",
-	"juwenzhang/lhx-kit",
-	"lhx-space/agent-engine",
-	"juwenzhang/rag-workbench",
-	"juwenzhang/searchlight",
-	"lhx-space/infra-sso",
-];
+const SKILL_ICONS: Record<AboutSkillIcon, typeof Layers> = {
+	layers: Layers,
+	server: Server,
+	wrench: Wrench,
+	sparkles: Sparkles,
+};
 
-function getFeaturedProjects(projects: ProjectSeed[]): ProjectSeed[] {
-	return FEATURED_PROJECT_KEYS.map((key) =>
-		projects.find((project) => `${project.owner}/${project.repo}` === key),
-	).filter((project): project is ProjectSeed => Boolean(project));
+function pickLocalized(value: AboutLocalizedText, locale: string): string {
+	return locale === "en" ? value.en || value.zh : value.zh || value.en;
+}
+
+function getFeaturedProjects(
+	projects: ProjectSeed[],
+	keys: string[],
+): ProjectSeed[] {
+	return keys
+		.map((key) =>
+			projects.find((project) => `${project.owner}/${project.repo}` === key),
+		)
+		.filter((project): project is ProjectSeed => Boolean(project));
 }
 
 type SectionHref = "/blog" | "/experience" | "/projects/github";
@@ -101,7 +116,14 @@ function getAboutFaq(
 	locale: string,
 	profile: SiteProfileData,
 	workEntries: ExperienceEntry[] = ABOUT_WORK_ENTRIES,
+	about?: SiteAboutContent,
 ) {
+	if (about && about.faq.length > 0) {
+		return about.faq.map((item) => ({
+			question: pickLocalized(item.question, locale),
+			answer: pickLocalized(item.answer, locale),
+		}));
+	}
 	const school = locale === "en" ? profile.schoolEn : profile.school;
 	const focus = locale === "en" ? profile.focusEn : profile.focus;
 	const separator = locale === "en" ? ", " : "、";
@@ -148,7 +170,8 @@ export const Route = createFileRoute("/about")({
 	head: ({ matches }) => {
 		const locale = getLocale();
 		const profile = profileFromMatches(matches);
-		const faq = getAboutFaq(m, locale, profile);
+		const about = aboutFromMatches(matches);
+		const faq = getAboutFaq(m, locale, profile, undefined, about);
 		return pageHead({
 			title: m.about_meta_title(),
 			description: m.about_meta_description(),
@@ -337,10 +360,14 @@ function AboutPage() {
 	const locale = useLocale();
 	const { posts } = Route.useLoaderData();
 	const { profile, projects } = useSiteContent();
-	const featuredProjects = getFeaturedProjects(projects);
+	const about = useSiteAbout();
+	const featuredProjects = getFeaturedProjects(
+		projects,
+		about.featuredProjects,
+	);
 	const school = locale === "en" ? profile.schoolEn : profile.school;
 	const focus = locale === "en" ? profile.focusEn : profile.focus;
-	const faq = getAboutFaq(m, locale, profile);
+	const faq = getAboutFaq(m, locale, profile, ABOUT_WORK_ENTRIES, about);
 	const marqueePosts = [
 		...posts.map((post) => ({
 			post,
@@ -354,14 +381,9 @@ function AboutPage() {
 		})),
 	];
 
-	const interests = [
-		m.about_interest_monorepo(),
-		m.about_interest_plugins(),
-		m.about_interest_toolchain(),
-		m.about_interest_dx(),
-		m.about_interest_mcp(),
-		m.about_interest_ai(),
-	];
+	const interests = about.interests
+		.map((interest) => pickLocalized(interest, locale))
+		.filter(Boolean);
 
 	const campusEntry = EXPERIENCE_ENTRIES.find(
 		(entry) => entry.category === "campus",
@@ -389,7 +411,7 @@ function AboutPage() {
 		},
 		{
 			label: m.about_stat_repos(),
-			value: m.about_stat_repos_value(),
+			value: about.reposValue || m.about_stat_repos_value(),
 			icon: "folder-github",
 		},
 		{
@@ -399,61 +421,30 @@ function AboutPage() {
 		},
 	];
 
-	const skillGroups = [
-		{
-			key: "frontend",
-			title: m.about_skill_frontend(),
-			icon: Layers,
-			items: [
-				"React",
-				"Vue3",
-				"TanStack Start",
-				"Next.js",
-				"TypeScript",
-				"Taro",
-				"Garfish",
-				"Flutter",
-			],
-		},
-		{
-			key: "backend",
-			title: m.about_skill_backend(),
-			icon: Server,
-			items: ["Node.js", "Rust", "Python3", "PostgreSQL", "Redis", "BFF"],
-		},
-		{
-			key: "infra",
-			title: m.about_skill_infra(),
-			icon: Wrench,
-			items:
-				locale === "en"
-					? [
-							"Docker",
-							"k8s",
-							"pnpm",
-							"CDN Offline Package",
-							"Micro-frontend",
-							"Monorepo",
-						]
-					: ["Docker", "k8s", "pnpm", "CDN 离线包", "微前端", "Monorepo"],
-		},
-		{
-			key: "ai",
-			title: m.about_skill_ai(),
-			icon: Sparkles,
-			items:
-				locale === "en"
-					? ["MCP", "AI Workflow", "Agent", "RAG", "LLM"]
-					: ["MCP", "AI 工作流", "Agent", "RAG", "LLM"],
-		},
-	];
+	const skillGroups = about.skillGroups.map((group) => {
+		const title = pickLocalized(group.title, locale) || group.key;
+		const items =
+			locale === "en"
+				? group.itemsEn.length > 0
+					? group.itemsEn
+					: group.itemsZh
+				: group.itemsZh.length > 0
+					? group.itemsZh
+					: group.itemsEn;
+		return {
+			key: group.key,
+			title,
+			icon: SKILL_ICONS[group.icon] ?? Layers,
+			items,
+		};
+	});
 
 	return (
 		<div>
 			<PageHeader
 				kicker={m.about_kicker()}
 				title={profile.name}
-				sub={m.about_sub()}
+				sub={pickLocalized(about.sub, locale) || m.about_sub()}
 				action={<ShareResumeButton postCount={posts.length} />}
 			/>
 
@@ -478,10 +469,10 @@ function AboutPage() {
 							})}
 						</p>
 						<p className="mt-3 text-sm leading-7 text-(--ink-soft)">
-							{m.about_summary_2()}
+							{pickLocalized(about.summary2, locale) || m.about_summary_2()}
 						</p>
 						<p className="mt-3 text-sm leading-7 text-(--ink-soft)">
-							{m.about_summary_3()}
+							{pickLocalized(about.summary3, locale) || m.about_summary_3()}
 						</p>
 						<div className="mt-5">
 							<p className="font-mono text-[0.64rem] tracking-[0.16em] text-(--ink-soft) uppercase">
@@ -549,7 +540,7 @@ function AboutPage() {
 									{m.about_fact_role()}
 								</dt>
 								<dd className="mt-1 text-sm leading-6 text-(--ink)">
-									{m.about_role_value()}
+									{pickLocalized(about.role, locale) || m.about_role_value()}
 								</dd>
 							</div>
 							<div>
@@ -959,7 +950,8 @@ function AboutPage() {
 							<h2 className="island-kicker">{m.about_contact_heading()}</h2>
 						</div>
 						<p className="mt-3 text-sm leading-7 text-(--ink-soft)">
-							{m.about_contact_note()}
+							{pickLocalized(about.contactNote, locale) ||
+								m.about_contact_note()}
 						</p>
 						<ul className="mt-4 space-y-3">
 							{profile.emails.map((email) => (

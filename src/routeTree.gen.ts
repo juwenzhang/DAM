@@ -30,6 +30,7 @@ import { Route as BlogNewRouteImport } from './routes/blog/new'
 import { Route as BlogReviewRouteImport } from './routes/blog/review'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
+import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as SettingsManageRouteImport } from './routes/settings/manage'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
@@ -167,6 +168,11 @@ const ProjectsMaterialIconsRoute = ProjectsMaterialIconsRouteImport.update({
   id: '/material-icons',
   path: '/material-icons',
   getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/settings/about',
+  path: '/settings/about',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsManageRoute = SettingsManageRouteImport.update({
   id: '/settings/manage',
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
@@ -408,6 +415,7 @@ export interface FileRoutesByTo {
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog': typeof BlogIndexRoute
@@ -462,6 +470,7 @@ export interface FileRoutesById {
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
@@ -519,6 +528,7 @@ export interface FileRouteTypes {
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
     | '/blog/'
@@ -571,6 +581,7 @@ export interface FileRouteTypes {
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
     | '/blog'
@@ -624,6 +635,7 @@ export interface FileRouteTypes {
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
     | '/blog/'
@@ -676,6 +688,7 @@ export interface RootRouteChildren {
   WorkRoute: typeof WorkRoute
   AccountMcpRouteRoute: typeof AccountMcpRouteRouteWithChildren
   AccountPostsRoute: typeof AccountPostsRoute
+  SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsManageRoute: typeof SettingsManageRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
@@ -836,6 +849,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/material-icons'
       preLoaderRoute: typeof ProjectsMaterialIconsRouteImport
       parentRoute: typeof ProjectsRouteRoute
+    }
+    '/settings/about': {
+      id: '/settings/about'
+      path: '/settings/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/settings/manage': {
       id: '/settings/manage'
@@ -1191,6 +1211,7 @@ const rootRouteChildren: RootRouteChildren = {
   WorkRoute: WorkRoute,
   AccountMcpRouteRoute: AccountMcpRouteRouteWithChildren,
   AccountPostsRoute: AccountPostsRoute,
+  SettingsAboutRoute: SettingsAboutRoute,
   SettingsManageRoute: SettingsManageRoute,
   ShareTokenRoute: ShareTokenRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,

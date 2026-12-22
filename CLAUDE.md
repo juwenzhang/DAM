@@ -51,10 +51,10 @@ Markdown 文章：
 - 博客能力同时以远程 MCP 暴露于 `/api/blog`：站内 `/account/mcp` 申请限时令牌，PostgreSQL `mcp_users` / `mcp_access_tokens` / `mcp_idempotency_keys` 控制权限与写操作幂等（站长全权限，普通访客仅只读已发布文章），详见 `docs/guides/development.md`
 - 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/settings/manage?status=pending_review`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批；历史数据可用 `pnpm db:backfill` 幂等回填
 
-## 4.1 站点内容（个人资料 / 作品集）数据规则
-- PostgreSQL `site_profile`（单行 id=1）与 `projects` 是 `src/data/profile.ts`、`src/data/projects.ts` 文案的事实源；静态文件仅保留为 seed / 类型 / DB 异常 fallback
-- 读取链路：Redis 缓存 `site:profile:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站长（Server Functions `requireOwner()`），保存后失效缓存并刷新根布局
-- 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）与 `/settings/manage?tab=projects`（作品集 CRUD、排序、精选 / 显隐）
+## 4.1 站点内容（个人资料 / 关于页 / 作品集）数据规则
+- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）与 `projects` 是 `src/data/profile.ts`、`src/data/about.ts`、`src/data/projects.ts` 文案的事实源；静态文件仅保留为 seed / 类型 / DB 异常 fallback
+- 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站长（Server Functions `requireOwner()`），保存后失效缓存并刷新根布局
+- 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）与 `/settings/manage?tab=projects`（作品集 CRUD、排序、精选 / 显隐）
 - 首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染
 
 ## 5. 工作与实习经历数据规则

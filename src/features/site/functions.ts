@@ -1,22 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SiteAboutContent } from "#/data/about";
 import type { SiteProfileData } from "#/data/profile";
 import type { ProjectSeed } from "#/data/projects";
 
 export interface SiteBootstrapData {
 	profile: SiteProfileData;
 	projects: ProjectSeed[];
+	about: SiteAboutContent;
 }
 
 export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<SiteBootstrapData> => {
-		const { getPublicProjects, getSiteProfile } = await import(
+		const { getPublicProjects, getSiteAbout, getSiteProfile } = await import(
 			"./content.server"
 		);
-		const [profile, projects] = await Promise.all([
+		const [profile, projects, about] = await Promise.all([
 			getSiteProfile(),
 			getPublicProjects(),
+			getSiteAbout(),
 		]);
-		return { profile, projects };
+		return { profile, projects, about };
 	},
 );
 
@@ -108,3 +111,43 @@ export const reorderProjectsFn = createServerFn({ method: "POST" })
 		const { reorderProjects } = await import("./content.server");
 		return { reordered: await reorderProjects(ctx.data) };
 	});
+
+export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
+	async () => {
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.isOwner) {
+			return {
+				allowed: false as const,
+				about: null,
+				projects: [] as ProjectSeed[],
+			};
+		}
+		const { getPublicProjects, getSiteAbout } = await import(
+			"./content.server"
+		);
+		const [about, projects] = await Promise.all([
+			getSiteAbout(),
+			getPublicProjects(),
+		]);
+		return { allowed: true as const, about, projects };
+	},
+);
+
+export const updateSiteAboutFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => data)
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		const viewer = await requireOwner();
+		const { updateSiteAbout } = await import("./content.server");
+		return updateSiteAbout(ctx.data, { login: viewer.login ?? viewer.name });
+	});
+
+export const resetSiteAboutFn = createServerFn({ method: "POST" }).handler(
+	async () => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		const viewer = await requireOwner();
+		const { resetSiteAbout } = await import("./content.server");
+		return resetSiteAbout({ login: viewer.login ?? viewer.name });
+	},
+);
