@@ -5,10 +5,14 @@ import {
 	Loader2,
 	Pencil,
 	Plus,
+	RefreshCw,
 	Save,
+	Sparkles,
 	Trash2,
+	Upload,
+	Wand2,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
@@ -24,8 +28,11 @@ import type { ProjectAdminView } from "./content.server";
 import {
 	createProjectFn,
 	deleteProjectFn,
+	generateProjectCoverPreviewFn,
 	reorderProjectsFn,
+	suggestProjectCoverPromptFn,
 	updateProjectFn,
+	uploadProjectCoverFn,
 } from "./functions";
 
 const inputClass =
@@ -96,6 +103,18 @@ function splitList(value: string): string[] {
 		.filter(Boolean);
 }
 
+function fileToDataUrl(file: File): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			if (typeof reader.result === "string") resolve(reader.result);
+			else reject(new Error("无法读取图片文件"));
+		};
+		reader.onerror = () => reject(new Error("无法读取图片文件"));
+		reader.readAsDataURL(file);
+	});
+}
+
 function payloadFromForm(form: ProjectFormState) {
 	return {
 		owner: form.owner,
@@ -144,18 +163,41 @@ export function AdminProjectsPanel({
 	const [deleteTarget, setDeleteTarget] = useState<ProjectAdminView | null>(
 		null,
 	);
+	const coverFileInputRef = useRef<HTMLInputElement>(null);
+	const [coverPrompt, setCoverPrompt] = useState("");
+	const [coverBusy, setCoverBusy] = useState<
+		"upload" | "suggest" | "generate" | "apply" | null
+	>(null);
+	const [coverError, setCoverError] = useState<string | null>(null);
+	const [coverNotice, setCoverNotice] = useState<string | null>(null);
+	const [coverPreview, setCoverPreview] = useState<{
+		dataUrl: string;
+		source: "imglink" | "fallback";
+		promptSource: "provided" | "ai" | "local";
+		prompt: string;
+	} | null>(null);
+
+	const resetCoverTools = () => {
+		setCoverPrompt("");
+		setCoverBusy(null);
+		setCoverError(null);
+		setCoverNotice(null);
+		setCoverPreview(null);
+	};
 
 	const sorted = [...initial].sort((a, b) => a.sortOrder - b.sortOrder);
 
 	const openCreate = () => {
 		setForm(EMPTY_FORM);
 		setDialogError(null);
+		resetCoverTools();
 		setDialogMode("create");
 	};
 
 	const openEdit = (project: ProjectAdminView) => {
 		setForm(formFromProject(project));
 		setDialogError(null);
+		resetCoverTools();
 		setDialogMode("edit");
 	};
 
@@ -235,6 +277,132 @@ export function AdminProjectsPanel({
 		value: ProjectFormState[K],
 	) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
+	};
+
+	const coverPayload = (promptOverride?: string) => ({
+		owner: form.owner.trim(),
+		repo: form.repo.trim(),
+		title: form.title.trim(),
+		description: form.description,
+		descriptionEn: form.descriptionEn,
+		techStack: splitList(form.techStack),
+		status: form.status,
+		star: {
+			situation: form.starSituation,
+			task: form.starTask,
+			action: form.starAction,
+			result: form.starResult,
+		},
+		prompt: (promptOverride ?? coverPrompt).trim(),
+	});
+
+	const ensureCoverProject = () => {
+		if (!form.owner.trim() || !form.repo.trim()) {
+			setCoverError(m.site_projects_cover_require_project());
+			return false;
+		}
+		return true;
+	};
+
+	const handleCoverFileChange = async (file: File) => {
+		setCoverError(null);
+		setCoverNotice(null);
+		if (!ensureCoverProject()) return;
+		const allowedTypes = ["image/webp", "image/png", "image/jpeg", "image/jpg"];
+		if (!allowedTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
+			setCoverError(m.site_projects_cover_size_error());
+			return;
+		}
+		setCoverBusy("upload");
+		try {
+			const dataUrl = await fileToDataUrl(file);
+			const result = await uploadProjectCoverFn({
+				data: { ...coverPayload(), dataUrl, source: "upload" },
+			});
+			updateForm("coverImage", result.url);
+			setCoverPreview(null);
+			setCoverNotice(m.site_projects_cover_uploaded());
+		} catch (cause) {
+			setCoverError(
+				cause instanceof Error ? cause.message : m.site_projects_cover_error(),
+			);
+		} finally {
+			setCoverBusy(null);
+		}
+	};
+
+	const runGenerateCoverPreview = async (promptOverride?: string) => {
+		setCoverError(null);
+		setCoverNotice(null);
+		if (!ensureCoverProject()) return;
+		setCoverBusy("generate");
+		try {
+			const result = await generateProjectCoverPreviewFn({
+				data: coverPayload(promptOverride),
+			});
+			setCoverPreview({
+				dataUrl: result.dataUrl,
+				source: result.source,
+				promptSource: result.promptSource,
+				prompt: result.prompt,
+			});
+		} catch (cause) {
+			setCoverError(
+				cause instanceof Error ? cause.message : m.site_projects_cover_error(),
+			);
+		} finally {
+			setCoverBusy(null);
+		}
+	};
+
+	const handleSuggestCoverPrompt = async () => {
+		setCoverError(null);
+		setCoverNotice(null);
+		if (!ensureCoverProject()) return;
+		setCoverBusy("suggest");
+		try {
+			const result = await suggestProjectCoverPromptFn({
+				data: coverPayload(),
+			});
+			setCoverPrompt(result.prompt);
+			setCoverNotice(
+				result.source === "ai"
+					? m.site_projects_cover_prompt_ai()
+					: m.site_projects_cover_prompt_fallback(),
+			);
+		} catch (cause) {
+			setCoverError(
+				cause instanceof Error ? cause.message : m.site_projects_cover_error(),
+			);
+		} finally {
+			setCoverBusy(null);
+		}
+	};
+
+	const applyGeneratedCover = async () => {
+		if (!coverPreview) return;
+		setCoverError(null);
+		setCoverNotice(null);
+		if (!ensureCoverProject()) return;
+		setCoverBusy("apply");
+		try {
+			const result = await uploadProjectCoverFn({
+				data: {
+					...coverPayload(),
+					dataUrl: coverPreview.dataUrl,
+					source: "generated",
+				},
+			});
+			updateForm("coverImage", result.url);
+			setCoverPreview(null);
+			setCoverNotice(m.site_projects_cover_applied());
+		} catch (cause) {
+			setCoverError(
+				cause instanceof Error ? cause.message : m.site_projects_cover_error(),
+			);
+		} finally {
+			setCoverBusy(null);
+		}
 	};
 
 	return (
@@ -398,7 +566,7 @@ export function AdminProjectsPanel({
 			<Dialog
 				open={dialogMode !== null}
 				onOpenChange={(open) => {
-					if (!open && !saving) setDialogMode(null);
+					if (!open && !saving && !coverBusy) setDialogMode(null);
 				}}
 			>
 				<DialogContent className="max-h-[88vh] w-[min(94vw,46rem)] overflow-y-auto">
@@ -462,19 +630,187 @@ export function AdminProjectsPanel({
 								<option value="archived">{m.projects_status_archived()}</option>
 							</select>
 						</label>
-						<label className="block md:col-span-2">
-							<span className="island-kicker mb-1.5 block">
-								{m.site_projects_cover()}
-							</span>
-							<input
-								value={form.coverImage}
-								onChange={(event) =>
-									updateForm("coverImage", event.target.value)
-								}
-								placeholder="https://ik.imagekit.io/..."
-								className={inputClass}
-							/>
-						</label>
+						<div className="space-y-3 rounded-xl border border-(--line) p-3.5 md:col-span-2">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<span className="island-kicker block">
+									{m.site_projects_cover()}
+								</span>
+								<div className="flex flex-wrap items-center gap-2">
+									<input
+										ref={coverFileInputRef}
+										type="file"
+										accept="image/webp,image/png,image/jpeg,image/jpg"
+										className="hidden"
+										onChange={(event) => {
+											const file = event.target.files?.[0];
+											if (file) void handleCoverFileChange(file);
+											event.target.value = "";
+										}}
+									/>
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										disabled={Boolean(coverBusy) || saving}
+										onClick={() => coverFileInputRef.current?.click()}
+									>
+										{coverBusy === "upload" ? (
+											<Loader2 className="animate-spin" aria-hidden="true" />
+										) : (
+											<Upload aria-hidden="true" />
+										)}
+										{coverBusy === "upload"
+											? m.site_projects_cover_uploading()
+											: m.site_projects_cover_upload()}
+									</Button>
+									{form.coverImage && (
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											disabled={Boolean(coverBusy) || saving}
+											onClick={() => {
+												updateForm("coverImage", "");
+												setCoverPreview(null);
+												setCoverError(null);
+												setCoverNotice(null);
+											}}
+										>
+											<Trash2 aria-hidden="true" />
+											{m.site_projects_cover_clear()}
+										</Button>
+									)}
+								</div>
+							</div>
+							<div className="relative overflow-hidden rounded-xl border border-(--line) bg-(--chip-bg)">
+								{coverPreview?.dataUrl || form.coverImage ? (
+									<img
+										src={coverPreview?.dataUrl || form.coverImage}
+										alt={m.site_projects_cover_preview_alt()}
+										className="aspect-[1200/630] w-full object-cover"
+									/>
+								) : (
+									<div className="flex aspect-[1200/630] items-center justify-center px-4 text-center text-xs text-(--ink-soft)">
+										{m.site_projects_cover_empty()}
+									</div>
+								)}
+								{(coverBusy === "generate" ||
+									coverBusy === "apply" ||
+									coverBusy === "upload") && (
+									<div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/45 px-3 text-center text-xs text-white backdrop-blur-[2px]">
+										<Loader2
+											size={15}
+											className="animate-spin"
+											aria-hidden="true"
+										/>
+										{coverBusy === "generate"
+											? m.site_projects_cover_generating()
+											: coverBusy === "apply"
+												? m.site_projects_cover_applying()
+												: m.site_projects_cover_uploading()}
+									</div>
+								)}
+							</div>
+							{coverPreview?.source === "fallback" && (
+								<p className="text-xs leading-5 text-amber-300">
+									{m.site_projects_cover_preview_fallback()}
+								</p>
+							)}
+							<label className="block">
+								<span className="mb-1.5 block text-xs text-(--ink-soft)">
+									{m.site_projects_cover_url()}
+								</span>
+								<input
+									value={form.coverImage}
+									onChange={(event) => {
+										updateForm("coverImage", event.target.value);
+										setCoverPreview(null);
+									}}
+									placeholder="https://ik.imagekit.io/..."
+									className={inputClass}
+								/>
+							</label>
+							<div>
+								<label
+									htmlFor="project-cover-prompt"
+									className="mb-1.5 block text-xs text-(--ink-soft)"
+								>
+									{m.site_projects_cover_prompt()}
+								</label>
+								<textarea
+									id="project-cover-prompt"
+									rows={3}
+									value={coverPrompt}
+									onChange={(event) => setCoverPrompt(event.target.value)}
+									placeholder={m.site_projects_cover_prompt_placeholder()}
+									className={inputClass}
+								/>
+								<div className="mt-3 flex flex-wrap gap-2">
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										disabled={Boolean(coverBusy) || saving}
+										onClick={() => void handleSuggestCoverPrompt()}
+									>
+										{coverBusy === "suggest" ? (
+											<Loader2 className="animate-spin" aria-hidden="true" />
+										) : (
+											<Wand2 aria-hidden="true" />
+										)}
+										{coverBusy === "suggest"
+											? m.site_projects_cover_suggesting()
+											: m.site_projects_cover_suggest()}
+									</Button>
+									<Button
+										type="button"
+										size="sm"
+										variant="outline"
+										disabled={Boolean(coverBusy) || saving}
+										onClick={() => void runGenerateCoverPreview()}
+									>
+										{coverBusy === "generate" ? (
+											<Loader2 className="animate-spin" aria-hidden="true" />
+										) : (
+											<RefreshCw aria-hidden="true" />
+										)}
+										{coverBusy === "generate"
+											? m.site_projects_cover_generating()
+											: m.site_projects_cover_generate()}
+									</Button>
+									{coverPreview && (
+										<Button
+											type="button"
+											size="sm"
+											disabled={Boolean(coverBusy) || saving}
+											onClick={() => void applyGeneratedCover()}
+										>
+											{coverBusy === "apply" ? (
+												<Loader2 className="animate-spin" aria-hidden="true" />
+											) : (
+												<Sparkles aria-hidden="true" />
+											)}
+											{coverBusy === "apply"
+												? m.site_projects_cover_applying()
+												: m.site_projects_cover_apply()}
+										</Button>
+									)}
+								</div>
+							</div>
+							{coverNotice && (
+								<p className="rounded-lg border border-(--line-strong) bg-(--chip-bg) px-3 py-2 text-xs text-(--sakura)">
+									{coverNotice}
+								</p>
+							)}
+							{coverError && (
+								<p className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+									{coverError}
+								</p>
+							)}
+							<p className="text-xs leading-6 text-(--ink-soft)">
+								{m.site_projects_cover_hint()}
+							</p>
+						</div>
 						<label className="block md:col-span-2">
 							<span className="island-kicker mb-1.5 block">
 								{m.site_projects_description()}
@@ -611,14 +947,14 @@ export function AdminProjectsPanel({
 						<Button
 							type="button"
 							variant="outline"
-							disabled={saving}
+							disabled={saving || Boolean(coverBusy)}
 							onClick={() => setDialogMode(null)}
 						>
 							{m.common_cancel()}
 						</Button>
 						<Button
 							type="button"
-							disabled={saving}
+							disabled={saving || Boolean(coverBusy)}
 							onClick={() => void saveProject()}
 						>
 							{saving ? (

@@ -47,6 +47,8 @@ export interface ExperienceEntry {
 	departmentEn?: string;
 	/** 卡片背景图（如公司官网首屏视觉），用于简历经历卡片装饰 */
 	backgroundImage?: string;
+	/** 作品集项目封面图（来自 PostgreSQL Project.coverImage）；没有时沿用原卡片样式 */
+	coverImage?: string;
 	location: string;
 	locationEn?: string;
 	startDate: string;
@@ -299,6 +301,7 @@ function buildProjectEntries(projects: ProjectSeed[]): ExperienceEntry[] {
 				company: key,
 				companyEn: key,
 				companyLogo: "",
+				coverImage: seed.coverImage,
 				role: title,
 				roleEn: title,
 				department: "",

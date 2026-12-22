@@ -10,6 +10,9 @@ const MAX_AI_PROMPT_LENGTH = 800;
 const STYLE_SUFFIX =
 	"warm hand-drawn engineering journal collage on a dark walnut desk, cream paper texture, muted sakura pink and ember orange accents, cozy editorial illustration, top-down flat lay, no readable text, no watermark, wide banner";
 
+const PROJECT_STYLE_SUFFIX =
+	"clean isometric product showcase illustration, deep-space navy and obsidian background with faint technical grid, luminous sakura pink and soft violet accents, glassmorphism panels, modular system blocks, subtle glow and rim light, polished 3D editorial tech art, three-quarter composition, no readable text, no letters, no logos, no watermark, wide banner";
+
 export interface CoverPromptInput {
 	slug: string;
 	title: string;
@@ -39,6 +42,182 @@ export function buildCoverPrompt(input: CoverPromptInput): string {
 		base.includes("no readable text") ||
 		base.includes("no watermark");
 	return hasStyle ? base : `${base}, ${STYLE_SUFFIX}`;
+}
+
+export interface ProjectCoverPromptInput {
+	slug: string;
+	title: string;
+	description?: string;
+	descriptionEn?: string;
+	techStack?: string[];
+	status?: string;
+	star?: {
+		situation?: string;
+		task?: string;
+		action?: string;
+		result?: string;
+	};
+	prompt?: string;
+}
+
+function buildProjectCoverPromptBase(input: ProjectCoverPromptInput): string {
+	const custom = input.prompt?.trim();
+	if (custom) return custom;
+	const star = input.star
+		? [
+				input.star.situation,
+				input.star.task,
+				input.star.action,
+				input.star.result,
+			]
+				.map((item) => item?.trim())
+				.filter(Boolean)
+				.join("; ")
+				.slice(0, 260)
+		: "";
+	const topics = [
+		`project: ${input.title}`,
+		input.description?.slice(0, 160),
+		input.descriptionEn?.slice(0, 120),
+		input.techStack?.length
+			? `tech stack: ${input.techStack.slice(0, 12).join(", ")}`
+			: "",
+		input.status ? `status: ${input.status}` : "",
+		star ? `highlights: ${star}` : "",
+	]
+		.filter(Boolean)
+		.join("；");
+	return `Portfolio project showcase illustration about: ${topics}.`;
+}
+
+export function buildProjectCoverPrompt(
+	input: ProjectCoverPromptInput,
+): string {
+	const base = buildProjectCoverPromptBase(input);
+	const hasStyle =
+		base.includes("no text") ||
+		base.includes("no readable text") ||
+		base.includes("no watermark");
+	return hasStyle ? base : `${base}, ${PROJECT_STYLE_SUFFIX}`;
+}
+
+async function requestOpenRouterProjectCoverPrompt(
+	input: ProjectCoverPromptInput,
+): Promise<string | null> {
+	const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+	if (!apiKey) return null;
+	const model =
+		process.env.OPENROUTER_PROJECT_COVER_PROMPT_MODEL?.trim() ||
+		process.env.OPENROUTER_COVER_PROMPT_MODEL?.trim() ||
+		DEFAULT_OPENROUTER_PROMPT_MODEL;
+	const existing = input.prompt?.trim();
+	const star = input.star
+		? [
+				input.star.situation,
+				input.star.task,
+				input.star.action,
+				input.star.result,
+			]
+				.map((item) => item?.trim())
+				.filter(Boolean)
+				.join("; ")
+		: "";
+	const context = [
+		`Project name: ${input.title}`,
+		input.description ? `Summary (zh): ${input.description.slice(0, 400)}` : "",
+		input.descriptionEn
+			? `Summary (en): ${input.descriptionEn.slice(0, 400)}`
+			: "",
+		input.techStack?.length
+			? `Tech stack: ${input.techStack.slice(0, 20).join(", ")}`
+			: "",
+		input.status ? `Project status: ${input.status}` : "",
+		star ? `STAR highlights: ${star.slice(0, 600)}` : "",
+		existing ? `User direction to refine (keep its intent): ${existing}` : "",
+	]
+		.filter(Boolean)
+		.join("\n");
+
+	const response = await fetch(OPENROUTER_CHAT_ENDPOINT, {
+		method: "POST",
+		headers: {
+			Authorization: `Bearer ${apiKey}`,
+			"Content-Type": "application/json",
+			"HTTP-Referer": process.env.VITE_SITE_URL || "https://dam.luhanxin.com",
+			"X-Title": "DAM Project Cover Prompt",
+		},
+		body: JSON.stringify({
+			model,
+			temperature: 0.7,
+			max_tokens: 320,
+			messages: [
+				{
+					role: "system",
+					content:
+						"You are an art director for a personal developer portfolio. Write one concise English image-generation prompt for a wide 1200x630 portfolio project cover. Describe a visual metaphor for the project's product and architecture, key objects, composition, mood and lighting, fitting a deep-space sakura-pink clean tech aesthetic. Keep it under 80 words. Do not mention readable text, letters, logos or watermarks. Return only the prompt without quotes, markdown or explanation.",
+				},
+				{ role: "user", content: context },
+			],
+		}),
+		signal: AbortSignal.timeout(25_000),
+	});
+	if (!response.ok) {
+		const detail = await response.text().catch(() => "");
+		throw new Error(
+			`OpenRouter project prompt failed: ${response.status} ${detail.slice(0, 200)}`,
+		);
+	}
+	const data = (await response.json()) as {
+		choices?: Array<{ message?: { content?: unknown } }>;
+	};
+	const raw = parseOpenRouterContent(data.choices?.[0]?.message?.content)
+		.trim()
+		.replace(/^["'`]+|["'`]+$/g, "")
+		.replace(/^prompt:\s*/i, "")
+		.trim();
+	if (!raw) throw new Error("OpenRouter returned an empty project prompt");
+	return raw.slice(0, MAX_AI_PROMPT_LENGTH);
+}
+
+export async function generateProjectCoverPromptAI(
+	input: ProjectCoverPromptInput,
+): Promise<string | null> {
+	try {
+		return await requestOpenRouterProjectCoverPrompt(input);
+	} catch (error) {
+		console.warn(
+			"[cover] 作品集提示词生成失败，降级使用本地提示词：",
+			error instanceof Error ? error.message : error,
+		);
+		return null;
+	}
+}
+
+export async function resolveProjectCoverPrompt(
+	input: ProjectCoverPromptInput,
+	options: { forceAI?: boolean } = {},
+): Promise<ResolvedCoverPrompt> {
+	const custom = input.prompt?.trim();
+	if (custom && !options.forceAI) {
+		return {
+			rawPrompt: custom,
+			prompt: buildProjectCoverPrompt(input),
+			source: "provided",
+		};
+	}
+	const aiPrompt = await generateProjectCoverPromptAI(input);
+	if (aiPrompt) {
+		return {
+			rawPrompt: aiPrompt,
+			prompt: buildProjectCoverPrompt({ ...input, prompt: aiPrompt }),
+			source: "ai",
+		};
+	}
+	return {
+		rawPrompt: buildProjectCoverPromptBase(input),
+		prompt: buildProjectCoverPrompt(input),
+		source: "local",
+	};
 }
 
 function parseOpenRouterContent(content: unknown): string {
@@ -173,10 +352,21 @@ export function coverPromptHash(prompt: string): string {
 	return createHash("sha256").update(prompt).digest("hex").slice(0, 16);
 }
 
-async function renderFallbackCover(slug: string): Promise<Buffer> {
+async function renderFallbackCover(
+	slug: string,
+	variant: "blog" | "project" = "blog",
+): Promise<Buffer> {
 	const hash = createHash("sha256").update(slug).digest("hex");
 	const hueA = Number.parseInt(hash.slice(0, 2), 16) % 40;
 	const hueB = Number.parseInt(hash.slice(2, 4), 16) % 40;
+	const gradientStops =
+		variant === "project"
+			? `<stop offset="0%" stop-color="hsl(${225 + hueA}, 42%, 16%)"/>
+      <stop offset="55%" stop-color="hsl(${250 + hueB}, 38%, 20%)"/>
+      <stop offset="100%" stop-color="hsl(${335 + hueB}, 36%, 18%)"/>`
+			: `<stop offset="0%" stop-color="hsl(${340 + hueA}, 28%, 18%)"/>
+      <stop offset="55%" stop-color="hsl(${18 + hueB}, 30%, 22%)"/>
+      <stop offset="100%" stop-color="hsl(${345 + hueB}, 26%, 14%)"/>`;
 	const circle = (index: number, size: number, opacity: number) => {
 		const x =
 			120 +
@@ -190,9 +380,7 @@ async function renderFallbackCover(slug: string): Promise<Buffer> {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="hsl(${340 + hueA}, 28%, 18%)"/>
-      <stop offset="55%" stop-color="hsl(${18 + hueB}, 30%, 22%)"/>
-      <stop offset="100%" stop-color="hsl(${345 + hueB}, 26%, 14%)"/>
+      ${gradientStops}
     </linearGradient>
     <radialGradient id="glow" cx="78%" cy="18%" r="55%">
       <stop offset="0%" stop-color="#e8b4c4" stop-opacity="0.5"/>
@@ -260,6 +448,25 @@ export async function generateCoverBuffer(
 			error instanceof Error ? error.message : error,
 		);
 		const buffer = await renderFallbackCover(input.slug);
+		return { buffer, source: "fallback", prompt, promptHash, promptSource };
+	}
+}
+
+export async function generateProjectCoverBuffer(
+	input: ProjectCoverPromptInput,
+): Promise<GeneratedCover> {
+	const resolved = await resolveProjectCoverPrompt(input);
+	const { prompt, source: promptSource } = resolved;
+	const promptHash = coverPromptHash(prompt);
+	try {
+		const buffer = await generateViaImglink(prompt);
+		return { buffer, source: "imglink", prompt, promptHash, promptSource };
+	} catch (error) {
+		console.warn(
+			"[cover] 作品集封面生成失败，使用本地降级封面：",
+			error instanceof Error ? error.message : error,
+		);
+		const buffer = await renderFallbackCover(input.slug, "project");
 		return { buffer, source: "fallback", prompt, promptHash, promptSource };
 	}
 }

@@ -105,6 +105,7 @@ export interface ProjectRepo {
 	title: string;
 	description: string;
 	descriptionEn?: string;
+	coverImage?: string;
 	url: string;
 	homepage: string | null;
 	language: string | null;
@@ -155,6 +156,7 @@ function seedFallback(seed: ProjectSeed): ProjectRepo {
 		title: seed.title ?? seed.repo,
 		description: seed.description ?? "",
 		descriptionEn: seed.descriptionEn,
+		coverImage: seed.coverImage,
 		url: `https://github.com/${fullName}`,
 		homepage: null,
 		language: null,

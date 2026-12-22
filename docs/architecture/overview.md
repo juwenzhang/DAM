@@ -42,7 +42,7 @@
   - `shared/`：`remote-types.ts`、`remote-network.ts`（SSRF 校验、URL 解析、鉴权头）、`remote-result.ts`、`remote-mcp-route.ts`（远程 MCP 端点统一限流与响应）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
-- `src/features/site/`：站点内容服务与后台面板（`content.server.ts` 负责 `SiteProfile`（含关于页 `aboutContent`）/ `Project` 的 Redis → PostgreSQL → seed fallback、CRUD 与缓存失效；`functions.ts` 站长 Server Functions；`profile-context.tsx` / `root-data.ts` 根布局注入与 head 读取；`admin-profile-panel.tsx` / `admin-about-panel.tsx` / `admin-projects-panel.tsx`）
+- `src/features/site/`：站点内容服务与后台面板（`content.server.ts` 负责 `SiteProfile`（含关于页 `aboutContent`）/ `Project` 的 Redis → PostgreSQL → seed fallback、CRUD 与缓存失效；`functions.ts` 站长 Server Functions；`profile-context.tsx` / `root-data.ts` 根布局注入与 head 读取；`admin-profile-panel.tsx` / `admin-about-panel.tsx` / `admin-projects-panel.tsx`；`project-cover.server.ts` 负责作品集封面本地上传、AI 提示词与预览生成）
 - `src/data/`：`profile.ts`、`projects.ts`（DB 化后保留为 seed / 类型 / fallback）、`experience.ts`、`material-icons.ts`、`material-icon-map.ts`（文章与静态图片资源已迁移到 ImageKit / PostgreSQL / MongoDB）
 - `src/components/layout/`：Header / Footer / PageHeader / StatStrip / RouteStates（骨架屏 + 错误 + 404）
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）

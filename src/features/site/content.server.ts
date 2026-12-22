@@ -707,6 +707,58 @@ function parseProjectInput(data: unknown): ProjectInput {
 	return parsed.data;
 }
 
+function normalizeProjectCoverPath(value: string | null | undefined): string {
+	if (!value) return "";
+	const trimmed = value.trim();
+	if (!trimmed) return "";
+	if (/^https?:\/\//i.test(trimmed)) {
+		try {
+			const url = new URL(trimmed);
+			if (!/(^|\.)imagekit\.io$/i.test(url.hostname)) return "";
+			const pathname = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+			// ImageKit 完整 URL 形如 /<endpoint>/dam-...，落库路径不含 endpoint 前缀
+			const damIndex = pathname.indexOf("dam-");
+			return damIndex > 0 ? pathname.slice(damIndex) : pathname;
+		} catch {
+			return "";
+		}
+	}
+	return trimmed.replace(/^\/+/, "");
+}
+
+/** 作品集封面被替换 / 清空时，清理旧的托管封面文件与 media_assets 记录 */
+async function cleanupReplacedProjectCover(
+	oldCoverValue: string | null | undefined,
+	owner: string,
+	repo: string,
+): Promise<void> {
+	const oldPath = normalizeProjectCoverPath(oldCoverValue);
+	if (!oldPath.startsWith("dam-projects/covers/")) return;
+	try {
+		const prisma = getPrisma();
+		const asset = await prisma.mediaAsset.findUnique({
+			where: { path: oldPath },
+		});
+		if (
+			!asset ||
+			asset.ownerType !== "project" ||
+			asset.ownerId !== `${owner}/${repo}`
+		) {
+			return;
+		}
+		const { deleteImageKitFiles } = await import(
+			"#/features/media/imagekit.server"
+		);
+		if (asset.fileId) await deleteImageKitFiles([asset.fileId]);
+		await prisma.mediaAsset.deleteMany({ where: { path: oldPath } });
+	} catch (error) {
+		console.warn(
+			"[site] 清理旧作品集封面失败（不影响更新结果）：",
+			error instanceof Error ? error.message : error,
+		);
+	}
+}
+
 function projectDbData(input: ProjectInput) {
 	return {
 		owner: input.owner,
@@ -766,6 +818,15 @@ export async function updateProject(
 		where: { id },
 		data: projectDbData(input),
 	});
+	const oldCoverPath = normalizeProjectCoverPath(existing.coverImage);
+	const newCoverPath = normalizeProjectCoverPath(input.coverImage);
+	if (oldCoverPath && oldCoverPath !== newCoverPath) {
+		await cleanupReplacedProjectCover(
+			existing.coverImage,
+			existing.owner,
+			existing.repo,
+		);
+	}
 	await invalidateSiteContentCache();
 	return mapProjectRow(row);
 }

@@ -151,3 +151,36 @@ export const resetSiteAboutFn = createServerFn({ method: "POST" }).handler(
 		return resetSiteAbout({ login: viewer.login ?? viewer.name });
 	},
 );
+
+export const uploadProjectCoverFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => data)
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { uploadProjectCoverImage } = await import("./project-cover.server");
+		return uploadProjectCoverImage(ctx.data);
+	});
+
+export const generateProjectCoverPreviewFn = createServerFn({
+	method: "POST",
+})
+	.validator((data: unknown) => data)
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { generateProjectCoverPreview } = await import(
+			"./project-cover.server"
+		);
+		return generateProjectCoverPreview(ctx.data);
+	});
+
+export const suggestProjectCoverPromptFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => data)
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { suggestProjectCoverPrompt } = await import(
+			"./project-cover.server"
+		);
+		return suggestProjectCoverPrompt(ctx.data);
+	});

@@ -28,6 +28,25 @@ export function blogCoverPath(slug: string, version: string): string {
 	return `${IMAGEKIT_DIRS.blogCovers}/${slug}/${version}.webp`;
 }
 
+export function projectCoverKey(owner: string, repo: string): string {
+	return `${owner}-${repo}`
+		.toLowerCase()
+		.replace(/[^a-z0-9._-]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+}
+
+export function projectCoverFolder(owner: string, repo: string): string {
+	return `/${IMAGEKIT_DIRS.projects}/covers/${projectCoverKey(owner, repo)}`;
+}
+
+export function projectCoverPath(
+	owner: string,
+	repo: string,
+	version: string,
+): string {
+	return `${IMAGEKIT_DIRS.projects}/covers/${projectCoverKey(owner, repo)}/${version}.webp`;
+}
+
 export function normalizeImageKitPath(path: string): string {
 	return path.replace(/^\/+/, "");
 }

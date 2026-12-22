@@ -103,11 +103,27 @@ export function ExperienceCard({ entry }: { entry: ExperienceEntry }) {
 					"border-2 border-(--sakura)/55 shadow-[0_22px_60px_-26px_var(--sakura-deep),0_0_32px_-14px_var(--sakura)]",
 			)}
 		>
+			{localized.backgroundImage && (
+				<>
+					<img
+						src={localized.backgroundImage}
+						alt=""
+						aria-hidden="true"
+						loading="lazy"
+						decoding="async"
+						className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-45 saturate-[0.85]"
+					/>
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,color-mix(in_oklab,var(--void)_93%,transparent)_0%,color-mix(in_oklab,var(--void)_76%,transparent)_58%,color-mix(in_oklab,var(--void)_88%,transparent)_100%)]"
+					/>
+				</>
+			)}
 			{isWork && (
 				<>
 					<span
 						aria-hidden="true"
-						className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--sakura),var(--ember),var(--sakura-deep))]"
+						className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 bg-[linear-gradient(90deg,var(--sakura),var(--ember),var(--sakura-deep))]"
 					/>
 					<span
 						aria-hidden="true"
@@ -270,9 +286,30 @@ export function ExperienceCompactCard({ entry }: { entry: ExperienceEntry }) {
 	const locale = useLocale();
 	const localized = localizeExperienceEntry(entry, locale);
 
+	const coverLink = localized.links[0]?.url;
+
 	return (
 		<Card className="feature-card island-shell hud-corners rounded-xl">
 			<div className="p-4 md:p-5">
+				{localized.coverImage && (
+					<a
+						href={coverLink}
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label={`${localized.role} cover`}
+						className="group/cover mb-3 block aspect-[1200/630] overflow-hidden rounded-lg border border-(--line) bg-(--void-deep) no-underline"
+					>
+						<img
+							src={localized.coverImage}
+							alt={`${localized.role} cover`}
+							width={1200}
+							height={630}
+							loading="lazy"
+							decoding="async"
+							className="h-full w-full object-cover transition-transform duration-500 group-hover/cover:scale-[1.04]"
+						/>
+					</a>
+				)}
 				<div className="flex flex-wrap items-start justify-between gap-2">
 					<div className="min-w-0">
 						<h3 className="display-title text-base font-bold text-(--ink)">

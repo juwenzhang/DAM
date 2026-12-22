@@ -192,7 +192,7 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 5. 作品集与经历
 
-- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/settings/manage?tab=projects` 在线增删改 / 排序 / 显隐）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
+- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/settings/manage?tab=projects` 在线增删改 / 排序 / 显隐；封面支持本地上传自动裁切 1200×630 WebP 入 ImageKit，也支持针对作品集风格的 AI 提示词 + 封面预览生成后上传；封面会展示在 `/projects/github` 列表与项目详情、`/about` 精选项目与 `/experience` 项目经历卡片，无封面时沿用原卡片样式，替换封面会清理旧托管文件）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
 - **Material Icons**：`/projects/material-icons` 图标库
 - **工作与实习经历**：`/experience` 合并页，支持类型筛选；旧 `/work`、`/internship` 307 重定向
 - **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD（个人资料来自 PostgreSQL，可在 `/settings/manage?tab=profile` 编辑；关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ 可在 `/settings/about` 在线编辑）

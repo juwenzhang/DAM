@@ -104,6 +104,19 @@ function RepoHeader({ repo }: { repo: ProjectRepo }) {
 	return (
 		<Card className="feature-card island-shell hud-corners mt-6 rounded-2xl">
 			<div className="p-6 md:p-8">
+				{repo.coverImage && (
+					<div className="mb-6 aspect-[1200/630] overflow-hidden rounded-xl border border-(--line) bg-(--void-deep)">
+						<img
+							src={repo.coverImage}
+							alt={`${repo.title} cover`}
+							width={1200}
+							height={630}
+							loading="eager"
+							decoding="sync"
+							className="h-full w-full object-cover"
+						/>
+					</div>
+				)}
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<span className="font-mono text-xs text-(--ink-soft)">
 						{formatMonth(repo.createdAt)} — {formatMonth(repo.pushedAt)}

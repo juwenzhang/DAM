@@ -107,6 +107,25 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 	return (
 		<Card className="feature-card island-shell hud-corners group rounded-2xl">
 			<div className="flex h-full flex-col p-6 md:p-7">
+				{project.coverImage && (
+					<Link
+						to="/projects/github/$owner/$repo"
+						params={{ owner: project.owner, repo: project.repo }}
+						preload="intent"
+						aria-label={`${project.title} cover`}
+						className="group/cover mb-5 block aspect-[1200/630] overflow-hidden rounded-xl border border-(--line) bg-(--void-deep) no-underline"
+					>
+						<img
+							src={project.coverImage}
+							alt={`${project.title} cover`}
+							width={1200}
+							height={630}
+							loading="lazy"
+							decoding="async"
+							className="h-full w-full object-cover transition-transform duration-500 group-hover/cover:scale-[1.04]"
+						/>
+					</Link>
+				)}
 				<div className="flex items-center justify-between gap-3">
 					<span className="font-mono text-xs text-(--ink-soft)">
 						{formatMonth(project.createdAt)} — {formatMonth(project.pushedAt)}
