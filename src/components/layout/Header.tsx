@@ -207,11 +207,7 @@ export function Header() {
 	const navItems = [
 		...getNavItems(m),
 		...(viewer?.isOwner
-			? ([
-					{ href: "/blog/new", label: m.nav_write() },
-					{ href: "/blog/manage", label: m.nav_manage() },
-					{ href: "/blog/review", label: m.nav_review() },
-				] as const)
+			? ([{ href: "/blog/manage", label: m.nav_manage() }] as const)
 			: []),
 	];
 

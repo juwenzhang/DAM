@@ -1,6 +1,20 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { Eye, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+	createFileRoute,
+	Link,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
+import {
+	Check,
+	Eye,
+	Loader2,
+	Pencil,
+	Plus,
+	Search,
+	Trash2,
+	X,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { OwnerOnlyNotice } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
@@ -17,12 +31,29 @@ import {
 	deletePostFn,
 	listAdminPostsFn,
 } from "#/features/blog/admin.functions";
+import { reviewPostFn } from "#/features/blog/review.functions";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages";
 
+type StatusFilter = "all" | "published" | "draft" | "pending_review";
+
 export const Route = createFileRoute("/blog/manage")({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { status?: StatusFilter } => {
+		const status = search.status;
+		if (
+			status === "all" ||
+			status === "published" ||
+			status === "draft" ||
+			status === "pending_review"
+		) {
+			return { status };
+		}
+		return {};
+	},
 	head: () =>
 		pageHead({
 			title: `${m.blog_manage_title()} | DAM`,
@@ -47,9 +78,8 @@ type AdminPost = {
 	viewCount: number;
 	tags: string[];
 	reviewNote?: string | null;
+	submittedAt?: string | null;
 };
-
-type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
 function adminStatusLabel(
 	status: AdminPost["status"],
@@ -63,13 +93,33 @@ function adminStatusLabel(
 function ManagePostsPage() {
 	const m = useM();
 	const router = useRouter();
+	const navigate = useNavigate();
+	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
 	const [query, setQuery] = useState("");
-	const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+		search.status ?? "all",
+	);
 	const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	const [rejectTarget, setRejectTarget] = useState<AdminPost | null>(null);
+	const [rejectNote, setRejectNote] = useState("");
+	const [reviewing, setReviewing] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
+
+	useEffect(() => {
+		setStatusFilter(search.status ?? "all");
+	}, [search.status]);
+
+	const changeStatusFilter = (value: StatusFilter) => {
+		setStatusFilter(value);
+		void navigate({
+			to: "/blog/manage",
+			search: { status: value === "all" ? undefined : value },
+			replace: true,
+		});
+	};
 
 	if (!loaderData.allowed) {
 		return (
@@ -80,6 +130,9 @@ function ManagePostsPage() {
 	}
 
 	const posts = loaderData.posts as AdminPost[];
+	const pendingCount = posts.filter(
+		(post) => post.status === "pending_review",
+	).length;
 	const keyword = query.trim().toLowerCase();
 	const filtered = posts.filter((post) => {
 		if (statusFilter !== "all" && post.status !== statusFilter) return false;
@@ -90,6 +143,49 @@ function ManagePostsPage() {
 			post.tags.some((tag) => tag.toLowerCase().includes(keyword))
 		);
 	});
+
+	async function handleApprove(post: AdminPost) {
+		setReviewing(`approve:${post.slug}`);
+		setError(null);
+		setNotice(null);
+		try {
+			await reviewPostFn({ data: { slug: post.slug, action: "approve" } });
+			setNotice(m.review_approved_notice({ title: post.title || post.slug }));
+			await router.invalidate();
+		} catch (reviewError) {
+			setError(
+				reviewError instanceof Error ? reviewError.message : m.review_error(),
+			);
+		} finally {
+			setReviewing(null);
+		}
+	}
+
+	async function handleReject() {
+		if (!rejectTarget) return;
+		setReviewing(`reject:${rejectTarget.slug}`);
+		setError(null);
+		setNotice(null);
+		try {
+			await reviewPostFn({
+				data: {
+					slug: rejectTarget.slug,
+					action: "reject",
+					note: rejectNote.trim() || undefined,
+				},
+			});
+			setNotice(m.review_rejected_notice({ title: rejectTarget.title }));
+			setRejectTarget(null);
+			setRejectNote("");
+			await router.invalidate();
+		} catch (reviewError) {
+			setError(
+				reviewError instanceof Error ? reviewError.message : m.review_error(),
+			);
+		} finally {
+			setReviewing(null);
+		}
+	}
 
 	async function handleDelete() {
 		if (!deleteTarget) return;
@@ -163,14 +259,19 @@ function ManagePostsPage() {
 									[
 										["all", m.blog_manage_filter_all()],
 										["published", m.blog_manage_filter_published()],
-										["pending_review", m.editor_status_pending_review()],
+										[
+											"pending_review",
+											pendingCount > 0
+												? `${m.editor_status_pending_review()} (${pendingCount})`
+												: m.editor_status_pending_review(),
+										],
 										["draft", m.blog_manage_filter_draft()],
 									] as const
 								).map(([value, label]) => (
 									<button
 										key={value}
 										type="button"
-										onClick={() => setStatusFilter(value)}
+										onClick={() => changeStatusFilter(value)}
 										className={cn(
 											"rounded-md px-3 py-1.5 text-xs transition-colors",
 											statusFilter === value
@@ -263,6 +364,11 @@ function ManagePostsPage() {
 										<p className="mt-1 font-mono text-xs text-(--ink-soft)">
 											/{post.slug}
 										</p>
+										{post.reviewNote && (
+											<p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-100">
+												{m.my_posts_review_note({ note: post.reviewNote })}
+											</p>
+										)}
 										{post.tags.length > 0 && (
 											<div className="mt-2 flex flex-wrap gap-1.5">
 												{post.tags.map((tag) => (
@@ -278,6 +384,40 @@ function ManagePostsPage() {
 										)}
 									</div>
 									<div className="flex flex-wrap items-center gap-2 md:justify-end">
+										{post.status === "pending_review" && (
+											<>
+												<Button
+													type="button"
+													size="sm"
+													disabled={Boolean(reviewing)}
+													onClick={() => void handleApprove(post)}
+												>
+													{reviewing === `approve:${post.slug}` ? (
+														<Loader2
+															className="animate-spin"
+															aria-hidden="true"
+														/>
+													) : (
+														<Check aria-hidden="true" />
+													)}
+													{m.review_approve()}
+												</Button>
+												<Button
+													type="button"
+													size="sm"
+													variant="outline"
+													className="border-red-400/40 text-red-300 hover:bg-red-500/10"
+													disabled={Boolean(reviewing)}
+													onClick={() => {
+														setRejectNote("");
+														setRejectTarget(post);
+													}}
+												>
+													<X aria-hidden="true" />
+													{m.review_reject()}
+												</Button>
+											</>
+										)}
 										{post.status === "published" && (
 											<Button asChild size="sm" variant="outline">
 												<Link
@@ -356,6 +496,56 @@ function ManagePostsPage() {
 							{deleting
 								? m.blog_manage_deleting()
 								: m.blog_manage_delete_confirm()}
+						</Button>
+					</div>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog
+				open={Boolean(rejectTarget)}
+				onOpenChange={(open) => {
+					if (!open) setRejectTarget(null);
+				}}
+			>
+				<DialogContent>
+					<DialogTitle>{m.review_reject_title()}</DialogTitle>
+					<DialogDescription className="mt-2 leading-7">
+						{m.review_reject_desc({
+							title: rejectTarget?.title || rejectTarget?.slug || "",
+						})}
+					</DialogDescription>
+					<label className="mt-4 block">
+						<span className="island-kicker mb-2 block">
+							{m.review_note_label()}
+						</span>
+						<textarea
+							value={rejectNote}
+							onChange={(event) => setRejectNote(event.target.value)}
+							rows={4}
+							maxLength={1000}
+							placeholder={m.review_note_placeholder()}
+							className="w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
+						/>
+					</label>
+					<div className="mt-5 flex justify-end gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={Boolean(reviewing)}
+							onClick={() => setRejectTarget(null)}
+						>
+							{m.common_cancel()}
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							disabled={Boolean(reviewing)}
+							onClick={() => void handleReject()}
+						>
+							{reviewing?.startsWith("reject:") && (
+								<Loader2 className="animate-spin" aria-hidden="true" />
+							)}
+							{m.review_reject_submit()}
 						</Button>
 					</div>
 				</DialogContent>

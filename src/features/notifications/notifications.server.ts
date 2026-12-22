@@ -95,6 +95,7 @@ export async function createNotification(
 				title: input.title,
 				body: input.body,
 				link: input.link,
+				type: String(input.type),
 			});
 			if (result.status === "sent") {
 				await prisma.notification

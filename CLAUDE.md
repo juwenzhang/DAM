@@ -49,7 +49,7 @@ Markdown 文章：
 - 必须处理缓存刷新 / 版本参数（`blog:version` + `BLOG_CACHE_SCHEMA`），避免更新后读到旧内容；仓库内不再保留 `src/data/posts`、`posts-index.json` 或 `public/` 本地副本
 - 草稿不得放公开路径
 - 博客能力同时以远程 MCP 暴露于 `/api/blog`：站内 `/account/mcp` 申请限时令牌，PostgreSQL `mcp_users` / `mcp_access_tokens` / `mcp_idempotency_keys` 控制权限与写操作幂等（站长全权限，普通访客仅只读已发布文章），详见 `docs/guides/development.md`
-- 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/blog/review`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批；历史数据可用 `pnpm db:backfill` 幂等回填
+- 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/blog/manage（待审核）`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批；历史数据可用 `pnpm db:backfill` 幂等回填
 
 ## 5. 工作与实习经历数据规则
 - 数据优先放仓库内 JSON/TS 文件

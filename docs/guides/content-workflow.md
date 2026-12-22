@@ -53,7 +53,7 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
 ### 多用户协作、审核与可见性
 - **协作者**：`post_collaborators` 关联 `users`，文章卡片与详情页顶部展示作者/协作者头像与名字；旧文章回填站长为作者。
 - **可见性**：文章支持 `public` / `private`。公开文章所有用户可见（未登录仍只展示预览）；私有文章仅站长与发布者可见，不进入公开列表、搜索、sitemap、llms、分享链接，也不上传到公开 ImageKit 路径。
-- **审核流**：非站长作者通过工作台 / MCP `submit_for_review` 提交后进入 `pending_review`，待审核内容不生成公开资源；站长在 `/blog/review` 通过或驳回，系统写入通知并按配置发送邮件。
+- **审核流**：非站长作者通过工作台 / MCP `submit_for_review` 提交后进入 `pending_review`，待审核内容不生成公开资源；站长在 `/blog/manage（待审核）` 通过或驳回，系统写入通知并按配置发送邮件。
 - **个人文章管理**：登录用户可在 `/account/posts` 管理自己的文章（筛选、编辑、提交审核、公开/私有切换、删除草稿 / 私有文章）；公开需要站长审核。
 - **权限申请**：访客在 `/account/mcp` 提交权限申请与理由，站长审批后权限立即生效并通知申请人。
 - **搜索筛选**：`/blog` 顶部支持全文内容、标签、协作者组合筛选；发布 / 更新时维护 `searchText`，旧数据可运行 `pnpm db:backfill` 回填。
