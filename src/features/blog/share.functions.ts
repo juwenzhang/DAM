@@ -135,3 +135,53 @@ export const deleteShareTokenFn = createServerFn({ method: "POST" })
 		const { deleteShareTokenById } = await import("./share.server");
 		return { deleted: await deleteShareTokenById(ctx.data) };
 	});
+
+const renewShareTokenSchema = (
+	data: unknown,
+): {
+	id: string;
+	expiresInDays: number;
+	resetUsedCount: boolean;
+} | null => {
+	if (typeof data !== "object" || data === null) return null;
+	const payload = data as {
+		id?: unknown;
+		expiresInDays?: unknown;
+		resetUsedCount?: unknown;
+	};
+	if (typeof payload.id !== "string" || !payload.id.trim()) return null;
+	const id = payload.id.trim();
+	if (id.length > 64) return null;
+	const daysRaw = payload.expiresInDays ?? 7;
+	if (
+		typeof daysRaw !== "number" ||
+		!Number.isInteger(daysRaw) ||
+		daysRaw < 1 ||
+		daysRaw > 365
+	) {
+		return null;
+	}
+	return {
+		id,
+		expiresInDays: daysRaw,
+		resetUsedCount: Boolean(payload.resetUsedCount),
+	};
+};
+
+export const renewShareTokenFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = renewShareTokenSchema(data);
+		if (!parsed) throw new Error("无效的续期参数");
+		return parsed;
+	})
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { renewShareTokenById } = await import("./share.server");
+		const token = await renewShareTokenById(ctx.data.id, {
+			expiresInDays: ctx.data.expiresInDays,
+			resetUsedCount: ctx.data.resetUsedCount,
+		});
+		if (!token) throw new Error("分享令牌不存在");
+		return { token };
+	});

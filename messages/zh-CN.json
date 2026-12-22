@@ -865,5 +865,16 @@
 	"blog_manage_share_working": "处理中…",
 	"blog_manage_share_action_failed": "操作失败，请稍后重试",
 	"blog_manage_share_revoked_notice": "已撤销分享链接",
-	"blog_manage_share_deleted_notice": "已删除分享记录"
+	"blog_manage_share_deleted_notice": "已删除分享记录",
+	"blog_manage_share_renew": "续期",
+	"blog_manage_share_renew_title": "续期分享链接",
+	"blog_manage_share_renew_desc": "延长分享令牌的有效期；若令牌已过期，将从现在开始计算新的有效期。已撤销的令牌不能续期。",
+	"blog_manage_share_current_expires": "当前有效期至 {date}",
+	"blog_manage_share_renew_days_label": "延长天数（1-365）",
+	"blog_manage_share_renew_reset_label": "同时重置已用访客次数",
+	"blog_manage_share_renew_reset_hint": "勾选后已用访客计数清零，分享链接可以重新接待完整的未登录访客名额。",
+	"blog_manage_share_renew_confirm": "确认续期",
+	"blog_manage_share_renew_working": "续期中…",
+	"blog_manage_share_renewed_notice": "已续期，新有效期至 {date}",
+	"blog_manage_share_renew_invalid_days": "续期天数需为 1-365 的整数"
 }

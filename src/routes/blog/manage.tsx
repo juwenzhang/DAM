@@ -11,6 +11,7 @@ import {
 	Loader2,
 	Pencil,
 	Plus,
+	RefreshCw,
 	Search,
 	Share2,
 	Trash2,
@@ -37,6 +38,7 @@ import { reviewPostFn } from "#/features/blog/review.functions";
 import {
 	deleteShareTokenFn,
 	listShareTokensFn,
+	renewShareTokenFn,
 	revokeShareTokenFn,
 } from "#/features/blog/share.functions";
 import type { ShareTokenAdminView } from "#/features/blog/share.server";
@@ -161,6 +163,13 @@ function ManagePostsPage() {
 		action: "revoke" | "delete";
 	} | null>(null);
 	const [shareWorking, setShareWorking] = useState(false);
+	const [renewTarget, setRenewTarget] = useState<ShareTokenAdminView | null>(
+		null,
+	);
+	const [renewDays, setRenewDays] = useState("7");
+	const [renewResetUses, setRenewResetUses] = useState(false);
+	const [renewWorking, setRenewWorking] = useState(false);
+	const [renewError, setRenewError] = useState<string | null>(null);
 	const [shareError, setShareError] = useState<string | null>(null);
 	const [shareNotice, setShareNotice] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -187,6 +196,42 @@ function ManagePostsPage() {
 			replace: true,
 		});
 	};
+
+	async function handleRenewShareToken() {
+		if (!renewTarget) return;
+		const days = Number(renewDays);
+		if (!Number.isInteger(days) || days < 1 || days > 365) {
+			setRenewError(m.blog_manage_share_renew_invalid_days());
+			return;
+		}
+		setRenewWorking(true);
+		setRenewError(null);
+		setShareNotice(null);
+		try {
+			const result = await renewShareTokenFn({
+				data: {
+					id: renewTarget.id,
+					expiresInDays: days,
+					resetUsedCount: renewResetUses,
+				},
+			});
+			setShareNotice(
+				m.blog_manage_share_renewed_notice({
+					date: formatShareDate(result.token.expiresAt),
+				}),
+			);
+			setRenewTarget(null);
+			await router.invalidate();
+		} catch (renewErr) {
+			setRenewError(
+				renewErr instanceof Error
+					? renewErr.message
+					: m.blog_manage_share_action_failed(),
+			);
+		} finally {
+			setRenewWorking(false);
+		}
+	}
 
 	async function handleShareAction() {
 		if (!shareTarget) return;
@@ -476,6 +521,23 @@ function ManagePostsPage() {
 															<Eye aria-hidden="true" />
 															{m.blog_manage_view()}
 														</Link>
+													</Button>
+												)}
+												{token.status !== "revoked" && (
+													<Button
+														type="button"
+														size="sm"
+														variant="outline"
+														onClick={() => {
+															setRenewError(null);
+															setShareNotice(null);
+															setRenewDays("7");
+															setRenewResetUses(token.status === "exhausted");
+															setRenewTarget(token);
+														}}
+													>
+														<RefreshCw aria-hidden="true" />
+														{m.blog_manage_share_renew()}
 													</Button>
 												)}
 												{token.status === "active" ? (
@@ -895,6 +957,110 @@ function ManagePostsPage() {
 								: shareTarget?.action === "delete"
 									? m.blog_manage_share_confirm_delete()
 									: m.blog_manage_share_confirm_revoke()}
+						</Button>
+					</div>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog
+				open={Boolean(renewTarget)}
+				onOpenChange={(open) => {
+					if (!open && !renewWorking) setRenewTarget(null);
+				}}
+			>
+				<DialogContent>
+					<DialogTitle>{m.blog_manage_share_renew_title()}</DialogTitle>
+					<DialogDescription className="mt-2 leading-7">
+						{m.blog_manage_share_renew_desc()}
+					</DialogDescription>
+					{renewTarget && (
+						<div className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2.5 font-mono text-[0.68rem] leading-5 text-(--ink-soft)">
+							<p>
+								/{renewTarget.postSlug} · #{renewTarget.shortId}
+							</p>
+							<p className="mt-1">
+								{m.blog_manage_share_current_expires({
+									date: formatShareDate(renewTarget.expiresAt),
+								})}
+							</p>
+							<p className="mt-1">
+								{m.blog_manage_share_used({
+									used: `${renewTarget.usedCount}`,
+									max: `${renewTarget.maxUses}`,
+									remaining: `${renewTarget.remainingUses}`,
+								})}
+							</p>
+						</div>
+					)}
+					<label className="mt-4 block">
+						<span className="island-kicker mb-2 block">
+							{m.blog_manage_share_renew_days_label()}
+						</span>
+						<input
+							type="number"
+							min={1}
+							max={365}
+							value={renewDays}
+							onChange={(event) => setRenewDays(event.target.value)}
+							className="w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
+						/>
+					</label>
+					<div className="mt-3 flex flex-wrap items-center gap-2">
+						{([7, 30, 90, 365] as const).map((days) => (
+							<button
+								key={days}
+								type="button"
+								onClick={() => setRenewDays(String(days))}
+								className={cn(
+									"rounded-lg border px-2.5 py-1 font-mono text-[0.64rem] transition-colors",
+									renewDays === String(days)
+										? "border-(--sakura)/50 bg-(--sakura)/10 text-(--sakura)"
+										: "border-(--chip-line) text-(--ink-soft) hover:text-(--ink)",
+								)}
+							>
+								+{days}d
+							</button>
+						))}
+					</div>
+					<label className="mt-4 flex items-start gap-2.5 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2.5">
+						<input
+							type="checkbox"
+							checked={renewResetUses}
+							onChange={(event) => setRenewResetUses(event.target.checked)}
+							className="mt-0.5 accent-(--sakura)"
+						/>
+						<span>
+							<span className="block text-xs font-medium text-(--ink)">
+								{m.blog_manage_share_renew_reset_label()}
+							</span>
+							<span className="mt-0.5 block text-[0.68rem] leading-5 text-(--ink-soft)">
+								{m.blog_manage_share_renew_reset_hint()}
+							</span>
+						</span>
+					</label>
+					{renewError && (
+						<p className="mt-2 text-xs text-red-300">{renewError}</p>
+					)}
+					<div className="mt-5 flex justify-end gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={renewWorking}
+							onClick={() => setRenewTarget(null)}
+						>
+							{m.common_cancel()}
+						</Button>
+						<Button
+							type="button"
+							disabled={renewWorking}
+							onClick={() => void handleRenewShareToken()}
+						>
+							{renewWorking && (
+								<Loader2 className="animate-spin" aria-hidden="true" />
+							)}
+							{renewWorking
+								? m.blog_manage_share_renew_working()
+								: m.blog_manage_share_renew_confirm()}
 						</Button>
 					</div>
 				</DialogContent>

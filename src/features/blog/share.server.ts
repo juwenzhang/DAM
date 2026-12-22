@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Viewer } from "#/features/auth/types";
-import { PostStatus, PostVisibility } from "#/generated/prisma/client";
+import {
+	PostStatus,
+	PostVisibility,
+	type Prisma,
+} from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import type { Post } from "./index";
 import { findPublishedPost } from "./repository";
@@ -246,7 +250,63 @@ export interface ShareTokenAdminView {
 	status: ShareTokenStatus;
 }
 
-/** 站长后台：分页前 200 条分享令牌及状态 */
+const shareTokenPostInclude = {
+	post: {
+		select: {
+			slug: true,
+			title: true,
+			status: true,
+			visibility: true,
+		},
+	},
+} satisfies Prisma.PostShareTokenInclude;
+
+type ShareTokenAdminRow = Prisma.PostShareTokenGetPayload<{
+	include: typeof shareTokenPostInclude;
+}>;
+
+function mapShareTokenAdminRow(
+	row: ShareTokenAdminRow,
+	now = Date.now(),
+): ShareTokenAdminView {
+	const status: ShareTokenStatus = row.revokedAt
+		? "revoked"
+		: row.expiresAt.getTime() <= now
+			? "expired"
+			: row.usedCount >= row.maxUses
+				? "exhausted"
+				: "active";
+	const postAvailable =
+		row.post.status === PostStatus.PUBLISHED &&
+		row.post.visibility === PostVisibility.PUBLIC;
+	return {
+		id: row.id,
+		shortId: row.id.slice(0, 8),
+		postSlug: row.post.slug,
+		postTitle: row.post.title,
+		postStatus:
+			row.post.status === PostStatus.PUBLISHED
+				? "published"
+				: row.post.status === PostStatus.PENDING_REVIEW
+					? "pending_review"
+					: "draft",
+		postVisibility:
+			row.post.visibility === PostVisibility.PRIVATE ? "private" : "public",
+		postAvailable,
+		sharerName: row.sharerName,
+		createdBy: row.createdBy,
+		maxUses: row.maxUses,
+		usedCount: row.usedCount,
+		remainingUses: Math.max(0, row.maxUses - row.usedCount),
+		expiresAt: row.expiresAt.toISOString(),
+		revokedAt: row.revokedAt?.toISOString() ?? null,
+		lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+		createdAt: row.createdAt.toISOString(),
+		status,
+	};
+}
+
+/** 站长后台：最近 200 条分享令牌及状态 */
 export async function listShareTokensForAdmin(
 	limit = 200,
 ): Promise<ShareTokenAdminView[]> {
@@ -255,54 +315,48 @@ export async function listShareTokensForAdmin(
 	const rows = await prisma.postShareToken.findMany({
 		orderBy: { createdAt: "desc" },
 		take: Math.min(Math.max(limit, 1), 500),
-		include: {
-			post: {
-				select: {
-					slug: true,
-					title: true,
-					status: true,
-					visibility: true,
-				},
-			},
+		include: shareTokenPostInclude,
+	});
+	return rows.map((row) => mapShareTokenAdminRow(row, now));
+}
+
+export interface RenewShareTokenOptions {
+	/** 延长天数，1-365，默认 7 */
+	expiresInDays?: number;
+	/** 是否同时重置已用访客次数 */
+	resetUsedCount?: boolean;
+}
+
+/** 站长后台：分享令牌续期（从当前有效期或现在起延长；已撤销令牌不可续期） */
+export async function renewShareTokenById(
+	id: string,
+	options: RenewShareTokenOptions = {},
+): Promise<ShareTokenAdminView | null> {
+	const prisma = getPrisma();
+	const record = await prisma.postShareToken.findUnique({
+		where: { id },
+		include: shareTokenPostInclude,
+	});
+	if (!record) return null;
+	if (record.revokedAt) {
+		throw new Error("已撤销的分享令牌不能续期");
+	}
+	const daysRaw = options.expiresInDays ?? 7;
+	if (!Number.isInteger(daysRaw) || daysRaw < 1 || daysRaw > 365) {
+		throw new Error("续期天数需为 1-365 的整数");
+	}
+	const now = new Date();
+	const baseTime = Math.max(record.expiresAt.getTime(), now.getTime());
+	const expiresAt = new Date(baseTime + daysRaw * 86_400_000);
+	const updated = await prisma.postShareToken.update({
+		where: { id },
+		data: {
+			expiresAt,
+			...(options.resetUsedCount ? { usedCount: 0 } : {}),
 		},
+		include: shareTokenPostInclude,
 	});
-	return rows.map((row) => {
-		const status: ShareTokenStatus = row.revokedAt
-			? "revoked"
-			: row.expiresAt.getTime() <= now
-				? "expired"
-				: row.usedCount >= row.maxUses
-					? "exhausted"
-					: "active";
-		const postAvailable =
-			row.post.status === PostStatus.PUBLISHED &&
-			row.post.visibility === PostVisibility.PUBLIC;
-		return {
-			id: row.id,
-			shortId: row.id.slice(0, 8),
-			postSlug: row.post.slug,
-			postTitle: row.post.title,
-			postStatus:
-				row.post.status === PostStatus.PUBLISHED
-					? "published"
-					: row.post.status === PostStatus.PENDING_REVIEW
-						? "pending_review"
-						: "draft",
-			postVisibility:
-				row.post.visibility === PostVisibility.PRIVATE ? "private" : "public",
-			postAvailable,
-			sharerName: row.sharerName,
-			createdBy: row.createdBy,
-			maxUses: row.maxUses,
-			usedCount: row.usedCount,
-			remainingUses: Math.max(0, row.maxUses - row.usedCount),
-			expiresAt: row.expiresAt.toISOString(),
-			revokedAt: row.revokedAt?.toISOString() ?? null,
-			lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
-			createdAt: row.createdAt.toISOString(),
-			status,
-		};
-	});
+	return mapShareTokenAdminRow(updated, now.getTime());
 }
 
 export async function revokeShareTokenById(id: string): Promise<boolean> {

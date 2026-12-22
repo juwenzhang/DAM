@@ -865,5 +865,16 @@
 	"blog_manage_share_working": "Working…",
 	"blog_manage_share_action_failed": "Action failed, please try again",
 	"blog_manage_share_revoked_notice": "Share link revoked",
-	"blog_manage_share_deleted_notice": "Share record deleted"
+	"blog_manage_share_deleted_notice": "Share record deleted",
+	"blog_manage_share_renew": "Renew",
+	"blog_manage_share_renew_title": "Renew share link",
+	"blog_manage_share_renew_desc": "Extend the share token's expiration. Expired tokens start counting from now. Revoked tokens cannot be renewed.",
+	"blog_manage_share_current_expires": "Current expiry: {date}",
+	"blog_manage_share_renew_days_label": "Extend by days (1-365)",
+	"blog_manage_share_renew_reset_label": "Also reset used visitor count",
+	"blog_manage_share_renew_reset_hint": "When checked, the used visitor counter is reset to zero so the link can serve the full signed-out visitor quota again.",
+	"blog_manage_share_renew_confirm": "Confirm renewal",
+	"blog_manage_share_renew_working": "Renewing…",
+	"blog_manage_share_renewed_notice": "Renewed — new expiry {date}",
+	"blog_manage_share_renew_invalid_days": "Extension must be an integer between 1 and 365 days"
 }
