@@ -28,18 +28,16 @@ import {
 	formatDateRange,
 	localizeExperienceEntry,
 } from "#/data/experience";
-import { PROFILE } from "#/data/profile";
-import {
-	PROJECT_SEEDS,
-	type ProjectSeed,
-	type ProjectStatus,
-} from "#/data/projects";
+import type { SiteProfileData } from "#/data/profile";
+import type { ProjectSeed, ProjectStatus } from "#/data/projects";
 import { ShareResumeButton } from "#/features/about/share-resume";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
 } from "#/features/blog/index";
 import { getPosts } from "#/features/blog/server";
+import { useSiteContent } from "#/features/site/profile-context";
+import { profileFromMatches } from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import {
 	jsonLdBreadcrumb,
@@ -64,9 +62,11 @@ const FEATURED_PROJECT_KEYS = [
 	"lhx-space/infra-sso",
 ];
 
-const FEATURED_PROJECTS = FEATURED_PROJECT_KEYS.map((key) =>
-	PROJECT_SEEDS.find((project) => `${project.owner}/${project.repo}` === key),
-).filter((project): project is ProjectSeed => Boolean(project));
+function getFeaturedProjects(projects: ProjectSeed[]): ProjectSeed[] {
+	return FEATURED_PROJECT_KEYS.map((key) =>
+		projects.find((project) => `${project.owner}/${project.repo}` === key),
+	).filter((project): project is ProjectSeed => Boolean(project));
+}
 
 type SectionHref = "/blog" | "/experience" | "/projects/github";
 
@@ -96,21 +96,26 @@ function getProjectStatusLabel(status: ProjectStatus, t: Messages) {
 	}
 }
 
-function getAboutFaq(t: Messages, locale: string) {
-	const school = locale === "en" ? PROFILE.schoolEn : PROFILE.school;
-	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
+function getAboutFaq(
+	t: Messages,
+	locale: string,
+	profile: SiteProfileData,
+	workEntries: ExperienceEntry[] = ABOUT_WORK_ENTRIES,
+) {
+	const school = locale === "en" ? profile.schoolEn : profile.school;
+	const focus = locale === "en" ? profile.focusEn : profile.focus;
 	const separator = locale === "en" ? ", " : "、";
 	const emailSeparator = locale === "en" ? " or " : " 或 ";
-	const companies = ABOUT_WORK_ENTRIES.map(
-		(entry) => localizeExperienceEntry(entry, locale).company,
-	).join(separator);
+	const companies = workEntries
+		.map((entry) => localizeExperienceEntry(entry, locale).company)
+		.join(separator);
 
 	return [
 		{
 			question: t.about_faq_q1(),
 			answer: t.about_faq_a1({
-				name: PROFILE.name,
-				handle: PROFILE.handle,
+				name: profile.name,
+				handle: profile.handle,
 				school,
 				focus,
 			}),
@@ -118,14 +123,14 @@ function getAboutFaq(t: Messages, locale: string) {
 		{
 			question: t.about_faq_q2(),
 			answer: t.about_faq_a2({
-				stack: PROFILE.techStack.join(separator),
+				stack: profile.techStack.join(separator),
 			}),
 		},
 		{
 			question: t.about_faq_q3(),
 			answer: t.about_faq_a3({
-				emails: PROFILE.emails.join(emailSeparator),
-				github: PROFILE.github,
+				emails: profile.emails.join(emailSeparator),
+				github: profile.github,
 			}),
 		},
 		{
@@ -140,17 +145,18 @@ export const Route = createFileRoute("/about")({
 		const posts = await getPosts();
 		return { posts };
 	},
-	head: () => {
+	head: ({ matches }) => {
 		const locale = getLocale();
-		const faq = getAboutFaq(m, locale);
+		const profile = profileFromMatches(matches);
+		const faq = getAboutFaq(m, locale, profile);
 		return pageHead({
 			title: m.about_meta_title(),
 			description: m.about_meta_description(),
 			path: "/about",
 			type: "profile",
 			jsonLd: [
-				jsonLdProfilePage(),
-				jsonLdPerson(),
+				jsonLdProfilePage(profile),
+				jsonLdPerson(profile),
 				jsonLdFaq(
 					faq.map((item) => ({
 						question: item.question,
@@ -330,9 +336,11 @@ function AboutPage() {
 	const m = useM();
 	const locale = useLocale();
 	const { posts } = Route.useLoaderData();
-	const school = locale === "en" ? PROFILE.schoolEn : PROFILE.school;
-	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
-	const faq = getAboutFaq(m, locale);
+	const { profile, projects } = useSiteContent();
+	const featuredProjects = getFeaturedProjects(projects);
+	const school = locale === "en" ? profile.schoolEn : profile.school;
+	const focus = locale === "en" ? profile.focusEn : profile.focus;
+	const faq = getAboutFaq(m, locale, profile);
 	const marqueePosts = [
 		...posts.map((post) => ({
 			post,
@@ -376,7 +384,7 @@ function AboutPage() {
 		},
 		{
 			label: m.about_stat_projects(),
-			value: `${PROJECT_SEEDS.length}`,
+			value: `${projects.length}`,
 			icon: "folder-project",
 		},
 		{
@@ -444,7 +452,7 @@ function AboutPage() {
 		<div>
 			<PageHeader
 				kicker={m.about_kicker()}
-				title={PROFILE.name}
+				title={profile.name}
 				sub={m.about_sub()}
 				action={<ShareResumeButton postCount={posts.length} />}
 			/>
@@ -463,8 +471,8 @@ function AboutPage() {
 						</Badge>
 						<p className="mt-4 text-base leading-8 text-(--ink)">
 							{m.about_intro({
-								name: PROFILE.name,
-								handle: PROFILE.handle,
+								name: profile.name,
+								handle: profile.handle,
 								school,
 								focus,
 							})}
@@ -506,7 +514,7 @@ function AboutPage() {
 							</Button>
 							<Button asChild variant="outline" size="sm">
 								<a
-									href={PROFILE.github}
+									href={profile.github}
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -549,7 +557,7 @@ function AboutPage() {
 									{m.about_fact_birthday()}
 								</dt>
 								<dd className="mt-1 font-mono text-sm text-(--ink)">
-									{PROFILE.birthday}
+									{profile.birthday}
 								</dd>
 							</div>
 						</dl>
@@ -586,7 +594,7 @@ function AboutPage() {
 					}}
 				/>
 				<ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-					{FEATURED_PROJECTS.map((project) => {
+					{featuredProjects.map((project) => {
 						const repo = `${project.owner}/${project.repo}`;
 						const title = project.title ?? project.repo;
 						const description =
@@ -802,7 +810,7 @@ function AboutPage() {
 											{m.about_open_source_heading()}
 										</h3>
 										<p className="mt-0.5 font-mono text-xs text-(--sakura)">
-											{github.role} · @{PROFILE.handle}
+											{github.role} · @{profile.handle}
 										</p>
 									</div>
 								</div>
@@ -954,7 +962,7 @@ function AboutPage() {
 							{m.about_contact_note()}
 						</p>
 						<ul className="mt-4 space-y-3">
-							{PROFILE.emails.map((email) => (
+							{profile.emails.map((email) => (
 								<li key={email}>
 									<a
 										href={`mailto:${email}`}
@@ -966,10 +974,10 @@ function AboutPage() {
 								</li>
 							))}
 							<li className="font-mono text-xs text-(--ink-soft)">
-								{m.social_qq_label({ value: PROFILE.qq })}
+								{m.social_qq_label({ value: profile.qq })}
 							</li>
 							<li className="font-mono text-xs text-(--ink-soft)">
-								{m.social_wechat_label({ value: PROFILE.wechat })}
+								{m.social_wechat_label({ value: profile.wechat })}
 							</li>
 						</ul>
 					</div>
@@ -988,18 +996,18 @@ function AboutPage() {
 						<ul className="mt-4 space-y-3">
 							<li>
 								<a
-									href={PROFILE.github}
+									href={profile.github}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="inline-flex items-center gap-2 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
 								>
 									<Github size={13} aria-hidden="true" />
-									github.com/{PROFILE.handle}
+									github.com/{profile.handle}
 								</a>
 							</li>
 							<li>
 								<a
-									href={PROFILE.juejin}
+									href={profile.juejin}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="inline-flex items-center gap-2 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
@@ -1010,7 +1018,7 @@ function AboutPage() {
 							</li>
 							<li>
 								<a
-									href={PROFILE.twitter}
+									href={profile.twitter}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="inline-flex items-center gap-2 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"

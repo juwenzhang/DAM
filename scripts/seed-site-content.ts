@@ -1,0 +1,16 @@
+// 幂等初始化站点文案（SiteProfile / Project）：表为空时写入静态 seed，不覆盖已有数据。
+import path from "node:path";
+
+process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
+
+const { seedSiteContentFromDefaults } = await import(
+	"../src/features/site/content.server"
+);
+const { getPrisma } = await import("../src/lib/prisma.server");
+
+const result = await seedSiteContentFromDefaults();
+console.log(
+	`site content seeded: profileCreated=${result.profileCreated} projectsCreated=${result.projectsCreated}`,
+);
+await getPrisma().$disconnect();
+process.exit(0);

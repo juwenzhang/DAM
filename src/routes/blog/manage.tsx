@@ -8,6 +8,7 @@ import {
 	Check,
 	Eye,
 	FileText,
+	FolderGit2,
 	Loader2,
 	Pencil,
 	Plus,
@@ -15,6 +16,7 @@ import {
 	Search,
 	Share2,
 	Trash2,
+	UserRound,
 	X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -30,6 +32,7 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
+import type { SiteProfileData } from "#/data/profile";
 import {
 	deletePostFn,
 	listAdminPostsFn,
@@ -42,6 +45,12 @@ import {
 	revokeShareTokenFn,
 } from "#/features/blog/share.functions";
 import type { ShareTokenAdminView } from "#/features/blog/share.server";
+import { AdminProfilePanel } from "#/features/site/admin-profile-panel";
+import { AdminProjectsPanel } from "#/features/site/admin-projects-panel";
+import {
+	getSiteBootstrapFn,
+	listProjectsAdminFn,
+} from "#/features/site/functions";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
@@ -49,7 +58,7 @@ import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
-type ManageTab = "posts" | "shares";
+type ManageTab = "posts" | "shares" | "profile" | "projects";
 
 export const Route = createFileRoute("/blog/manage")({
 	validateSearch: (
@@ -65,7 +74,12 @@ export const Route = createFileRoute("/blog/manage")({
 		) {
 			result.status = status;
 		}
-		if (search.tab === "posts" || search.tab === "shares") {
+		if (
+			search.tab === "posts" ||
+			search.tab === "shares" ||
+			search.tab === "profile" ||
+			search.tab === "projects"
+		) {
 			result.tab = search.tab;
 		}
 		return result;
@@ -78,13 +92,29 @@ export const Route = createFileRoute("/blog/manage")({
 			noIndex: true,
 		}),
 	loader: async () => {
-		const [postsData, sharesData] = await Promise.all([
-			listAdminPostsFn(),
+		const postsData = await listAdminPostsFn();
+		if (!postsData.allowed) {
+			return {
+				allowed: false as const,
+				posts: [],
+				shareTokens: [] as ShareTokenAdminView[],
+				profile: null as SiteProfileData | null,
+				adminProjects: [],
+			};
+		}
+		const [sharesData, siteData, projectsData] = await Promise.all([
 			listShareTokensFn(),
+			getSiteBootstrapFn(),
+			listProjectsAdminFn(),
 		]);
 		return {
-			...postsData,
-			shareTokens: sharesData.allowed ? sharesData.tokens : [],
+			allowed: true as const,
+			posts: postsData.posts,
+			shareTokens: sharesData.allowed
+				? (sharesData.tokens as ShareTokenAdminView[])
+				: [],
+			profile: siteData.profile,
+			adminProjects: projectsData.allowed ? projectsData.projects : [],
 		};
 	},
 	pendingComponent: PageSkeleton,
@@ -148,7 +178,14 @@ function ManagePostsPage() {
 	const navigate = useNavigate();
 	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
-	const tab: ManageTab = search.tab === "shares" ? "shares" : "posts";
+	const tab: ManageTab =
+		search.tab === "shares"
+			? "shares"
+			: search.tab === "profile"
+				? "profile"
+				: search.tab === "projects"
+					? "projects"
+					: "posts";
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		search.status ?? "all",
@@ -269,6 +306,8 @@ function ManagePostsPage() {
 
 	const posts = loaderData.posts as AdminPost[];
 	const shareTokens = loaderData.shareTokens as ShareTokenAdminView[];
+	const profile = loaderData.profile as SiteProfileData | null;
+	const adminProjects = loaderData.adminProjects;
 	const pendingCount = posts.filter(
 		(post) => post.status === "pending_review",
 	).length;
@@ -370,6 +409,13 @@ function ManagePostsPage() {
 					[
 						["posts", m.blog_manage_tab_posts(), FileText, posts.length],
 						["shares", m.blog_manage_tab_shares(), Share2, shareTokens.length],
+						["profile", m.blog_manage_tab_profile(), UserRound, null],
+						[
+							"projects",
+							m.blog_manage_tab_projects(),
+							FolderGit2,
+							adminProjects.length,
+						],
 					] as const
 				).map(([key, label, Icon, count]) => {
 					const active = tab === key;
@@ -388,7 +434,9 @@ function ManagePostsPage() {
 						>
 							<Icon size={14} aria-hidden="true" />
 							{label}
-							<span className="text-(--ink-soft)">/ {count}</span>
+							{count !== null && (
+								<span className="text-(--ink-soft)">/ {count}</span>
+							)}
 						</button>
 					);
 				})}
@@ -578,6 +626,14 @@ function ManagePostsPage() {
 							})}
 						</div>
 					)}
+				</div>
+			) : tab === "profile" ? (
+				<div className="mt-10">
+					{profile ? <AdminProfilePanel initial={profile} /> : null}
+				</div>
+			) : tab === "projects" ? (
+				<div className="mt-10">
+					<AdminProjectsPanel initial={adminProjects} />
 				</div>
 			) : (
 				<div className="mt-10 space-y-5">

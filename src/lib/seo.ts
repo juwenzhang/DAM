@@ -1,5 +1,5 @@
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import { PROFILE } from "#/data/profile";
+import { PROFILE, type SiteProfileData } from "#/data/profile";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { m } from "#/paraglide/messages";
 import { getLocale, localizeUrl } from "#/paraglide/runtime";
@@ -150,31 +150,31 @@ export function pageHead({
 
 /* ── 结构化数据（Schema.org JSON-LD） ── */
 
-export function jsonLdPerson(): JsonLd {
+export function jsonLdPerson(profile: SiteProfileData = PROFILE): JsonLd {
 	const locale = getLocale();
-	const school = locale === "en" ? PROFILE.schoolEn : PROFILE.school;
-	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
+	const school = locale === "en" ? profile.schoolEn : profile.school;
+	const focus = locale === "en" ? profile.focusEn : profile.focus;
 	return {
 		"@context": "https://schema.org",
 		"@type": "Person",
 		"@id": `${SITE_URL}/#person`,
-		name: PROFILE.name,
-		alternateName: PROFILE.handle,
+		name: profile.name,
+		alternateName: profile.handle,
 		url: absoluteUrl("/about"),
 		image: imagekitUrl("dam-site/avatar.webp"),
 		jobTitle: m.seo_person_job_title(),
 		description: m.seo_person_description({ school, focus }),
-		email: `mailto:${PROFILE.emails[0]}`,
+		email: `mailto:${profile.emails[0]}`,
 		alumniOf: {
 			"@type": "CollegeOrUniversity",
 			name: school,
 		},
-		sameAs: [PROFILE.github, PROFILE.twitter, PROFILE.juejin],
-		knowsAbout: [...PROFILE.techStack],
+		sameAs: [profile.github, profile.twitter, profile.juejin],
+		knowsAbout: [...profile.techStack],
 	};
 }
 
-export function jsonLdWebsite(): JsonLd {
+export function jsonLdWebsite(profile: SiteProfileData = PROFILE): JsonLd {
 	return {
 		"@context": "https://schema.org",
 		"@type": "WebSite",
@@ -187,22 +187,25 @@ export function jsonLdWebsite(): JsonLd {
 		author: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
-			url: PROFILE.github,
+			name: profile.name,
+			url: profile.github,
 		},
 		publisher: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
+			name: profile.name,
 		},
 	};
 }
 
-export function jsonLdCollectionPage(opts: {
-	name: string;
-	description: string;
-	path: string;
-}): JsonLd {
+export function jsonLdCollectionPage(
+	opts: {
+		name: string;
+		description: string;
+		path: string;
+	},
+	profile: SiteProfileData = PROFILE,
+): JsonLd {
 	return {
 		"@context": "https://schema.org",
 		"@type": "CollectionPage",
@@ -218,21 +221,21 @@ export function jsonLdCollectionPage(opts: {
 		about: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
-			url: PROFILE.github,
+			name: profile.name,
+			url: profile.github,
 		},
 	};
 }
 
-export function jsonLdProfilePage(): JsonLd {
+export function jsonLdProfilePage(profile: SiteProfileData = PROFILE): JsonLd {
 	return {
 		"@context": "https://schema.org",
 		"@type": "ProfilePage",
 		url: absoluteUrl("/about"),
-		name: m.seo_profile_title({ name: PROFILE.name }),
+		name: m.seo_profile_title({ name: profile.name }),
 		description: m.seo_profile_description({
-			name: PROFILE.name,
-			handle: PROFILE.handle,
+			name: profile.name,
+			handle: profile.handle,
 		}),
 		inLanguage: getLocale() === "en" ? "en" : "zh-CN",
 		isPartOf: {
@@ -243,7 +246,7 @@ export function jsonLdProfilePage(): JsonLd {
 		mainEntity: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
+			name: profile.name,
 			url: absoluteUrl("/about"),
 		},
 	};
@@ -264,14 +267,17 @@ export function jsonLdBreadcrumb(
 	};
 }
 
-export function jsonLdBlogPosting(post: {
-	slug: string;
-	title: string;
-	description: string;
-	date: string;
-	tags: string[];
-	coverImage?: string;
-}): JsonLd {
+export function jsonLdBlogPosting(
+	post: {
+		slug: string;
+		title: string;
+		description: string;
+		date: string;
+		tags: string[];
+		coverImage?: string;
+	},
+	profile: SiteProfileData = PROFILE,
+): JsonLd {
 	return {
 		"@context": "https://schema.org",
 		"@type": "BlogPosting",
@@ -290,13 +296,13 @@ export function jsonLdBlogPosting(post: {
 		author: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
+			name: profile.name,
 			url: absoluteUrl("/about"),
 		},
 		publisher: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
+			name: profile.name,
 			url: absoluteUrl("/about"),
 		},
 	};
@@ -321,17 +327,20 @@ export function jsonLdItemList(
 	};
 }
 
-export function jsonLdSoftwareSourceCode(repo: {
-	title: string;
-	fullName: string;
-	description: string;
-	url: string;
-	language?: string | null;
-	keywords: string[];
-	createdAt?: string;
-	pushedAt?: string;
-	path: string;
-}): JsonLd {
+export function jsonLdSoftwareSourceCode(
+	repo: {
+		title: string;
+		fullName: string;
+		description: string;
+		url: string;
+		language?: string | null;
+		keywords: string[];
+		createdAt?: string;
+		pushedAt?: string;
+		path: string;
+	},
+	profile: SiteProfileData = PROFILE,
+): JsonLd {
 	return {
 		"@context": "https://schema.org",
 		"@type": "SoftwareSourceCode",
@@ -347,8 +356,8 @@ export function jsonLdSoftwareSourceCode(repo: {
 		author: {
 			"@type": "Person",
 			"@id": `${SITE_URL}/#person`,
-			name: PROFILE.name,
-			url: PROFILE.github,
+			name: profile.name,
+			url: profile.github,
 		},
 	};
 }

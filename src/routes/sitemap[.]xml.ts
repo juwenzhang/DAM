@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PROJECT_SEEDS } from "#/data/projects";
 import { listPublishedPosts } from "#/features/blog/repository";
+import { getPublicProjects } from "#/features/site/content.server";
 import { SITE_URL } from "#/lib/seo";
 
 interface SitemapEntry {
@@ -28,7 +28,10 @@ function escapeXml(value: string): string {
 }
 
 async function buildSitemap(): Promise<string> {
-	const posts = await readPostDates();
+	const [posts, projects] = await Promise.all([
+		readPostDates(),
+		getPublicProjects(),
+	]);
 
 	const entries: SitemapEntry[] = [
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
@@ -57,11 +60,13 @@ async function buildSitemap(): Promise<string> {
 			changefreq: "monthly",
 			priority: "0.8",
 		})),
-		...PROJECT_SEEDS.filter((seed) => seed.featured !== false).map((seed) => ({
-			path: `/projects/github/${seed.owner}/${seed.repo}`,
-			changefreq: "weekly",
-			priority: "0.7",
-		})),
+		...projects
+			.filter((seed) => seed.featured !== false)
+			.map((seed) => ({
+				path: `/projects/github/${seed.owner}/${seed.repo}`,
+				changefreq: "weekly",
+				priority: "0.7",
+			})),
 	];
 
 	const urls = entries

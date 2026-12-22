@@ -192,10 +192,10 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 5. 作品集与经历
 
-- **作品集**：`/projects/github` 仓库动态元数据、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
+- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/blog/manage?tab=projects` 在线增删改 / 排序 / 显隐）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
 - **Material Icons**：`/projects/material-icons` 图标库
 - **工作与实习经历**：`/experience` 合并页，支持类型筛选；旧 `/work`、`/internship` 307 重定向
-- **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD
+- **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD（个人资料来自 PostgreSQL，可在 `/blog/manage?tab=profile` 在线编辑）
 
 ---
 
@@ -229,11 +229,12 @@ src/
 │  ├─ auth/                   GitHub OAuth / 会话 / Viewer
 │  ├─ media/                  ImageKit、封面生成、MongoDB、Redis
 │  ├─ projects/               作品集数据、GitHub MCP 与远程 MCP 套件
+│  ├─ site/                   个人资料 / 作品集 DB 服务、根布局注入与站长管理面板
 │  ├─ experience/             经历数据模型与展示
 │  └─ github/                 GitHub 统计与贡献图
 ├─ components/                layout / ui / auth / decor
 ├─ lib/                       prisma / seo / date / locale / utils
-├─ data/                      profile / projects / experience / material icons
+├─ data/                      profile / projects（seed + fallback）/ experience / material icons
 ├─ generated/prisma/          Prisma Client 生成产物（不手改）
 ├─ paraglide/                 Paraglide 生成产物（不手改）
 └─ server.ts / router.tsx     TanStack Start 入口与路由实例
@@ -321,7 +322,7 @@ pnpm dev
 | `/blog` | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词 |
 | `/blog/$slug` | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见） |
 | `/blog/new`、`/blog/edit/$slug` | 写作 / 编辑（站长与有权限作者） |
-| `/blog/manage` | 站长文章管理（含待审核筛选、通过 / 驳回） |
+| `/blog/manage` | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核筛选、通过 / 驳回） |
 | `/blog/review` | 兼容跳转 → `/blog/manage?status=pending_review` |
 | `/account/posts` | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除） |
 | `/account/mcp/tokens` | MCP 令牌申请与管理 |
@@ -378,7 +379,7 @@ pnpm dev
 
 1. 将仓库连接到 Vercel，Framework Preset 自动识别 TanStack Start / Nitro；
 2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（Production / Preview 按需）；
-3. 数据库 schema 变更时在本地执行 `pnpm db:push`，数据回填执行 `pnpm db:backfill`；
+3. 数据库 schema 变更时在本地执行 `pnpm db:push`，数据回填执行 `pnpm db:backfill`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）与 `OWNER_NOTIFICATION_EMAIL`。
 

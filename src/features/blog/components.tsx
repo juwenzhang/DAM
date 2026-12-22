@@ -388,13 +388,10 @@ export function BlogBrowser({
 				</div>
 				{isLoading && (
 					<div className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center pt-12">
-						<div
-							role="status"
-							className="island-shell flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--surface)/90 px-4 py-2 text-xs text-(--sakura) shadow-lg backdrop-blur-sm"
-						>
+						<output className="island-shell flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--surface)/90 px-4 py-2 text-xs text-(--sakura) shadow-lg backdrop-blur-sm">
 							<Loader2 size={14} className="animate-spin" aria-hidden="true" />
 							{m.blog_filter_searching()}
-						</div>
+						</output>
 					</div>
 				)}
 			</div>

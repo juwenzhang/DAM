@@ -1,12 +1,8 @@
 import { Octokit } from "@octokit/rest";
 import { createServerFn } from "@tanstack/react-start";
-import {
-	PROJECT_SEEDS,
-	type ProjectSeed,
-	type ProjectStar,
-	type ProjectStatus,
-} from "#/data/projects";
+import type { ProjectSeed, ProjectStar, ProjectStatus } from "#/data/projects";
 import { parseMarkdown } from "#/features/blog/markdown";
+import { getPublicProjects } from "#/features/site/content.server";
 import { m } from "#/paraglide/messages";
 import { getGithubRequestAuth } from "./request-auth";
 
@@ -178,6 +174,11 @@ function seedFallback(seed: ProjectSeed): ProjectRepo {
 let repoCache: { at: number; data: ProjectRepo[] } | null = null;
 const REPO_CACHE_TTL = 5 * 60 * 1000;
 
+/** 项目资料更新后清理进程内 GitHub 仓库缓存 */
+export function clearProjectRepoCache(): void {
+	repoCache = null;
+}
+
 export const getProjectRepos = createServerFn({ method: "GET" }).handler(
 	async (): Promise<ProjectRepo[]> => {
 		const bypassCache = isRequestScopedGithubCall();
@@ -189,7 +190,8 @@ export const getProjectRepos = createServerFn({ method: "GET" }).handler(
 			return repoCache.data;
 		}
 
-		const featured = PROJECT_SEEDS.filter((seed) => seed.featured !== false);
+		const projects = await getPublicProjects();
+		const featured = projects.filter((seed) => seed.featured !== false);
 		const results = await Promise.all(
 			featured.map(async (seed) => {
 				const fallback = seedFallback(seed);

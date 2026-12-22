@@ -13,6 +13,8 @@ import { Footer } from "#/components/layout/Footer";
 import { Header } from "#/components/layout/Header";
 import { ThemeModeSwitcher } from "#/components/layout/ThemeModeSwitcher";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
+import { getSiteBootstrapFn } from "#/features/site/functions";
+import { SiteContentProvider } from "#/features/site/profile-context";
 import { useLocale } from "#/lib/locale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -25,6 +27,7 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
+	loader: async () => getSiteBootstrapFn(),
 	beforeLoad: () => {
 		if (typeof document !== "undefined") {
 			document.documentElement.setAttribute("lang", getLocale());
@@ -94,6 +97,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const locale = useLocale();
+	const siteContent = Route.useLoaderData();
 
 	useEffect(() => {
 		document.documentElement.setAttribute("lang", locale);
@@ -113,22 +117,24 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				/>
 			</head>
 			<body className="flex min-h-screen flex-col">
-				<Header />
-				<main className="flex-1 w-full">{children}</main>
-				<Footer />
-				<ExternalLinkGuard />
-				<ThemeModeSwitcher />
-				<BackToTop />
-				<TanStackDevtools
-					config={{ position: "bottom-right" }}
-					plugins={[
-						{
-							name: "Tanstack Router",
-							render: <TanStackRouterDevtoolsPanel />,
-						},
-						TanStackQueryDevtools,
-					]}
-				/>
+				<SiteContentProvider value={siteContent}>
+					<Header />
+					<main className="flex-1 w-full">{children}</main>
+					<Footer />
+					<ExternalLinkGuard />
+					<ThemeModeSwitcher />
+					<BackToTop />
+					<TanStackDevtools
+						config={{ position: "bottom-right" }}
+						plugins={[
+							{
+								name: "Tanstack Router",
+								render: <TanStackRouterDevtoolsPanel />,
+							},
+							TanStackQueryDevtools,
+						]}
+					/>
+				</SiteContentProvider>
 				<Scripts />
 			</body>
 		</html>

@@ -153,6 +153,61 @@ model MediaAsset {
   @@map("media_assets")
 }
 
+// ───────────────────────── 站点内容（个人信息 / 作品集）─────────────────────────
+
+enum ProjectStatus {
+  BUILDING    @map("building")
+  MAINTAINING @map("maintaining")
+  ARCHIVED    @map("archived")
+}
+
+model SiteProfile {
+  id        Int      @id @default(1)
+  name      String
+  handle    String
+  school    String   @default("")
+  schoolEn  String   @default("") @map("school_en")
+  birthday  String   @default("")
+  focus     String   @default("")
+  focusEn   String   @default("") @map("focus_en")
+  github    String   @default("")
+  twitter   String   @default("")
+  qq        String   @default("")
+  wechat    String   @default("")
+  juejin    String   @default("")
+  emails    Json     @default("[]")
+  techLogos Json     @default("[]") @map("tech_logos")
+  techStack Json     @default("[]") @map("tech_stack")
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_profile")
+}
+
+model Project {
+  id            String        @id @default(uuid()) @db.Uuid
+  owner         String
+  repo          String
+  title         String?
+  description   String?
+  descriptionEn String?       @map("description_en")
+  coverImage    String?       @map("cover_image")
+  status        ProjectStatus @default(BUILDING)
+  techStack     Json          @default("[]") @map("tech_stack")
+  techStackEn   Json          @default("[]") @map("tech_stack_en")
+  star          Json          @default("{\"situation\":\"\",\"task\":\"\",\"action\":\"\",\"result\":\"\"}")
+  featured      Boolean       @default(true)
+  visible       Boolean       @default(true)
+  sortOrder     Int           @default(0) @map("sort_order")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@unique([owner, repo])
+  @@index([visible, sortOrder])
+  @@map("projects")
+}
+
 // ───────────────────────── 站点用户 / 协作者 / 通知 / 权限申请 ─────────────────────────
 
 model User {

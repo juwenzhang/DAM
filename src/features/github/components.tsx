@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MaterialIcon } from "#/components/material-icon";
-import { PROFILE } from "#/data/profile";
+import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import {
@@ -13,19 +13,28 @@ import {
 
 const STALE_TIME = 1000 * 60 * 30;
 
-function getProfileStats(locale: string, m: Messages) {
+function getProfileStats(
+	locale: string,
+	m: Messages,
+	siteProfile: {
+		focus: string;
+		focusEn: string;
+		school: string;
+		schoolEn: string;
+	},
+) {
 	return [
 		{
 			key: "focus",
 			label: m.home_stat_focus(),
-			value: locale === "en" ? PROFILE.focusEn : PROFILE.focus,
+			value: locale === "en" ? siteProfile.focusEn : siteProfile.focus,
 			icon: "folder-target",
 			dynamic: false,
 		},
 		{
 			key: "school",
 			label: m.home_stat_school(),
-			value: locale === "en" ? PROFILE.schoolEn : PROFILE.school,
+			value: locale === "en" ? siteProfile.schoolEn : siteProfile.school,
 			icon: "folder-class",
 			dynamic: false,
 		},
@@ -50,6 +59,7 @@ function getProfileStats(locale: string, m: Messages) {
 export function GithubStatsStrip() {
 	const locale = useLocale();
 	const m = useM();
+	const siteProfile = useSiteProfile();
 	const query = useQuery({
 		queryKey: ["github", "profile"],
 		queryFn: () => getGithubProfile(),
@@ -59,7 +69,7 @@ export function GithubStatsStrip() {
 
 	const profile = query.data;
 	const pending = query.isPending && !profile;
-	const stats = getProfileStats(locale, m);
+	const stats = getProfileStats(locale, m, siteProfile);
 
 	const items = stats.map((item) => ({
 		...item,

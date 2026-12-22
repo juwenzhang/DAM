@@ -23,7 +23,8 @@
     "db:push": "sh -c 'set -a; source .env.local; set +a; prisma db push'",
     "blog:publish": "tsx scripts/publish-blog.ts",
     "assets:upload-imagekit": "tsx scripts/upload-public-to-imagekit.ts",
-    "db:backfill": "tsx scripts/backfill-iteration.ts"
+    "db:backfill": "tsx scripts/backfill-iteration.ts",
+    "db:seed-site": "tsx scripts/seed-site-content.ts"
   },
   "dependencies": {
     "@imagekit/nodejs": "^7.15.0",

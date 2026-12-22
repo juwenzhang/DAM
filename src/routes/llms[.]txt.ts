@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PROFILE } from "#/data/profile";
-import { PROJECT_SEEDS } from "#/data/projects";
 import { listPublishedPosts } from "#/features/blog/repository";
+import {
+	getPublicProjects,
+	getSiteProfile,
+} from "#/features/site/content.server";
 import { SITE_DESCRIPTION, SITE_URL } from "#/lib/seo";
 
 interface LlmsPost {
@@ -22,7 +24,11 @@ async function readPosts(): Promise<LlmsPost[]> {
 }
 
 async function buildLlmsTxt(): Promise<string> {
-	const posts = await readPosts();
+	const [posts, profile, projects] = await Promise.all([
+		readPosts(),
+		getSiteProfile(),
+		getPublicProjects(),
+	]);
 
 	const lines: string[] = [
 		"# DAM — luhanxin 的个人开发枢纽",
@@ -31,8 +37,8 @@ async function buildLlmsTxt(): Promise<string> {
 		"",
 		"## 站点简介",
 		`- 站点名称：DAM（Personal Dev Hub）`,
-		`- 作者：${PROFILE.name}（${PROFILE.handle}）`,
-		`- 身份：${PROFILE.school}学生，${PROFILE.focus}开发者`,
+		`- 作者：${profile.name}（${profile.handle}）`,
+		`- 身份：${profile.school}学生，${profile.focus}开发者`,
 		`- 内容语言：简体中文（zh-CN）`,
 		`- 主题：前端工程、React / TanStack、Rust、全栈开发、个人项目与工作实习经历`,
 		"",
@@ -59,7 +65,7 @@ async function buildLlmsTxt(): Promise<string> {
 	}
 
 	lines.push("## 作品集");
-	for (const seed of PROJECT_SEEDS.filter((item) => item.featured !== false)) {
+	for (const seed of projects.filter((item) => item.featured !== false)) {
 		const title = seed.title ?? seed.repo;
 		const desc = seed.description
 			? `：${seed.description}`
@@ -72,15 +78,15 @@ async function buildLlmsTxt(): Promise<string> {
 
 	lines.push(
 		"## 关于作者",
-		`- 姓名：${PROFILE.name}`,
-		`- 常用 ID：${PROFILE.handle}`,
-		`- 学校：${PROFILE.school}`,
-		`- 方向：${PROFILE.focus}`,
-		`- GitHub：${PROFILE.github}`,
-		`- X (Twitter)：${PROFILE.twitter}`,
-		`- 掘金：${PROFILE.juejin}`,
-		`- 邮箱：${PROFILE.emails.join(" / ")}`,
-		`- 技术栈：${PROFILE.techStack.join("、")}`,
+		`- 姓名：${profile.name}`,
+		`- 常用 ID：${profile.handle}`,
+		`- 学校：${profile.school}`,
+		`- 方向：${profile.focus}`,
+		`- GitHub：${profile.github}`,
+		`- X (Twitter)：${profile.twitter}`,
+		`- 掘金：${profile.juejin}`,
+		`- 邮箱：${profile.emails.join(" / ")}`,
+		`- 技术栈：${profile.techStack.join("、")}`,
 		"",
 		"## 抓取说明",
 		"- 欢迎搜索引擎与 AI 搜索 / 浏览类爬虫抓取公开页面并引用内容。",

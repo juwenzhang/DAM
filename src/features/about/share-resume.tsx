@@ -16,9 +16,8 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { EXPERIENCE_ENTRIES } from "#/data/experience";
-import { PROFILE } from "#/data/profile";
-import { PROJECT_SEEDS } from "#/data/projects";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
+import { useSiteContent } from "#/features/site/profile-context";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 
 interface ResumeCardData {
@@ -214,6 +213,7 @@ async function renderResumeCardImage(data: ResumeCardData): Promise<Blob> {
 function buildShareText(
 	m: Messages,
 	locale: string,
+	profile: { name: string; handle: string; github: string },
 	data: {
 		role: string;
 		school: string;
@@ -227,13 +227,13 @@ function buildShareText(
 		.map((stat) => `${stat.label}: ${stat.value}`)
 		.join(separator);
 	return [
-		`${PROFILE.name} (@${PROFILE.handle})`,
+		`${profile.name} (@${profile.handle})`,
 		data.role,
 		`${data.school} · ${data.focus}`,
 		statsLine,
 		"",
 		`${m.about_resume_badge()}: ${url}`,
-		PROFILE.github,
+		profile.github,
 	].join("\n");
 }
 
@@ -284,18 +284,19 @@ function getPageUrl(locale: string): string {
 export function ShareResumeButton({ postCount }: { postCount: number }) {
 	const m = useM();
 	const locale = useLocale();
+	const { profile, projects } = useSiteContent();
 	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState<"card" | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 
-	const school = locale === "en" ? PROFILE.schoolEn : PROFILE.school;
-	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
+	const school = locale === "en" ? profile.schoolEn : profile.school;
+	const focus = locale === "en" ? profile.focusEn : profile.focus;
 	const workCount = EXPERIENCE_ENTRIES.filter(
 		(entry) => entry.category === "work",
 	).length;
 	const stats: ResumeCardData["stats"] = [
 		{ label: m.about_stat_work(), value: `${workCount}` },
-		{ label: m.about_stat_projects(), value: `${PROJECT_SEEDS.length}` },
+		{ label: m.about_stat_projects(), value: `${projects.length}` },
 		{ label: m.about_stat_repos(), value: m.about_stat_repos_value() },
 		{ label: m.about_stat_posts(), value: `${postCount}` },
 	];
@@ -304,14 +305,14 @@ export function ShareResumeButton({ postCount }: { postCount: number }) {
 	const role = m.about_role_value();
 	const cardData: ResumeCardData = {
 		kicker: m.about_resume_badge(),
-		name: PROFILE.name,
-		handle: PROFILE.handle,
+		name: profile.name,
+		handle: profile.handle,
 		role,
 		school,
 		focus,
 		stats,
-		github: PROFILE.github,
-		email: PROFILE.emails[0] ?? "",
+		github: profile.github,
+		email: profile.emails[0] ?? "",
 		avatarUrl: imagekitUrl("dam-site/avatar.webp"),
 	};
 
@@ -331,21 +332,27 @@ export function ShareResumeButton({ postCount }: { postCount: number }) {
 	async function handleCopyText() {
 		const url = getPageUrl(locale);
 		await handleCopy(
-			buildShareText(m, locale, { role, school, focus, stats }, url),
+			buildShareText(m, locale, profile, { role, school, focus, stats }, url),
 			m.about_share_copied_text(),
 		);
 	}
 
 	async function handleNativeShare() {
 		const url = getPageUrl(locale);
-		const text = buildShareText(m, locale, { role, school, focus, stats }, url);
+		const text = buildShareText(
+			m,
+			locale,
+			profile,
+			{ role, school, focus, stats },
+			url,
+		);
 		if (
 			typeof navigator !== "undefined" &&
 			typeof navigator.share === "function"
 		) {
 			try {
 				await navigator.share({
-					title: `${PROFILE.name} · ${m.about_resume_badge()}`,
+					title: `${profile.name} · ${m.about_resume_badge()}`,
 					text,
 					url,
 				});
@@ -367,7 +374,7 @@ export function ShareResumeButton({ postCount }: { postCount: number }) {
 			const url = URL.createObjectURL(blob);
 			const anchor = document.createElement("a");
 			anchor.href = url;
-			anchor.download = `${PROFILE.name}-resume-card.png`;
+			anchor.download = `${profile.name}-resume-card.png`;
 			document.body.appendChild(anchor);
 			anchor.click();
 			anchor.remove();
@@ -436,10 +443,10 @@ export function ShareResumeButton({ postCount }: { postCount: number }) {
 								/>
 								<div className="min-w-0">
 									<p className="display-title text-2xl font-bold text-white">
-										{PROFILE.name}
+										{profile.name}
 									</p>
 									<p className="font-mono text-xs text-[#f2a9c4]">
-										@{PROFILE.handle}
+										@{profile.handle}
 									</p>
 								</div>
 							</div>

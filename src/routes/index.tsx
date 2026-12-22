@@ -10,7 +10,6 @@ import {
 import { HomeSkeleton } from "#/components/layout/RouteStates";
 import { MaterialIcon } from "#/components/material-icon";
 import { Button } from "#/components/ui/button";
-import { PROFILE } from "#/data/profile";
 import { PostCard } from "#/features/blog/components";
 import { getPosts } from "#/features/blog/server";
 import {
@@ -18,6 +17,8 @@ import {
 	GithubStatsStrip,
 } from "#/features/github/components";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
+import { useSiteContent } from "#/features/site/profile-context";
+import { profileFromMatches } from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { jsonLdPerson, jsonLdWebsite, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -56,13 +57,15 @@ function getModules(m: Messages) {
 }
 
 export const Route = createFileRoute("/")({
-	head: () =>
-		pageHead({
+	head: ({ matches }) => {
+		const profile = profileFromMatches(matches);
+		return pageHead({
 			title: m.site_title(),
 			description: m.site_description(),
 			path: "/",
-			jsonLd: [jsonLdWebsite(), jsonLdPerson()],
-		}),
+			jsonLd: [jsonLdWebsite(profile), jsonLdPerson(profile)],
+		});
+	},
 	loader: () => getPosts(),
 	pendingComponent: HomeSkeleton,
 	component: Home,
@@ -73,7 +76,8 @@ function Home() {
 	const latest = posts[0];
 	const locale = useLocale();
 	const m = useM();
-	const focus = locale === "en" ? PROFILE.focusEn : PROFILE.focus;
+	const { profile } = useSiteContent();
+	const focus = locale === "en" ? profile.focusEn : profile.focus;
 	const modules = getModules(m);
 
 	return (
@@ -91,7 +95,7 @@ function Home() {
 						</span>
 					</div>
 					<h1 className="display-title neon-text mt-5 text-4xl leading-tight font-bold tracking-tight md:text-6xl">
-						{m.hero_title({ name: PROFILE.name })}
+						{m.hero_title({ name: profile.name })}
 					</h1>
 					<p className="mt-5 max-w-xl text-base leading-8 text-(--ink-soft) md:text-lg">
 						{m.hero_description({ focus })}
@@ -110,7 +114,7 @@ function Home() {
 							className="border-(--line-strong) bg-transparent text-(--ink) hover:bg-(--chip-bg) hover:text-(--blush)"
 						>
 							<a
-								href={PROFILE.github}
+								href={profile.github}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
@@ -203,7 +207,7 @@ function Home() {
 							<div className="avatar-ring relative z-10 h-11 w-11">
 								<img
 									src={imagekitUrl("dam-site/avatar.webp")}
-									alt={m.hero_avatar_alt({ name: PROFILE.name })}
+									alt={m.hero_avatar_alt({ name: profile.name })}
 									width={400}
 									height={400}
 									decoding="async"
@@ -212,7 +216,7 @@ function Home() {
 							</div>
 						</div>
 						<p className="font-mono text-[0.68rem] tracking-[0.12em] text-(--ink-soft)">
-							{PROFILE.handle}
+							{profile.handle}
 							<span className="mx-1.5 text-(--sakura-deep)">/</span>
 							{m.hero_avatar_note()}
 						</p>

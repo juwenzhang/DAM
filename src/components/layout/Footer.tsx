@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { PawPrint } from "lucide-react";
-import { PROFILE } from "#/data/profile";
+import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useM } from "#/lib/locale";
 
 function getFooterLinks(m: Messages) {
@@ -13,6 +13,7 @@ function getFooterLinks(m: Messages) {
 
 export function Footer() {
 	const m = useM();
+	const profile = useSiteProfile();
 	const year = new Date().getFullYear();
 	const footerLinks = getFooterLinks(m);
 
@@ -29,7 +30,7 @@ export function Footer() {
 							<p className="display-title text-lg font-semibold text-(--ink)">
 								DAM
 								<span className="text-(--sakura-deep)"> · </span>
-								{PROFILE.name}
+								{profile.name}
 							</p>
 							{/* 签名文案 */}
 							<p className="mt-1 text-sm text-(--ink-soft)">
@@ -59,7 +60,7 @@ export function Footer() {
 				{/* 底部 mono 元信息 */}
 				<div className="mt-8 flex flex-col gap-1.5 border-t border-(--line) pt-4 font-mono text-[0.68rem] tracking-[0.08em] text-(--ink-soft) md:flex-row md:items-center md:justify-between">
 					<p>
-						© {year} {PROFILE.name}
+						© {year} {profile.name}
 						{" // "}
 						{m.footer_copyright_note()}
 					</p>

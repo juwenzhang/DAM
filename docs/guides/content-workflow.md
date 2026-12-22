@@ -75,9 +75,11 @@ curl -s http://localhost:3000/blog/<slug> | grep -E '<title>|canonical|og:|ld\+j
 浏览器检查：列表封面、详情头图、TOC、中英文文案、未登录门禁与站长写作入口。
 
 ## 页面级内容更新
-- 个人信息 / 联系方式 / 技术栈：修改 `src/data/profile.ts`（同步影响关于页、首页、Person JSON-LD、FAQ、llms.txt）。
-- 作品集清单：修改 `src/data/projects.ts`（新仓库自动进入 `/projects/github`、`/sitemap.xml`、`/llms.txt`）；GitHub 动态元数据由 Server Functions 拉取。
-- 工作 / 实习经历：修改 `src/data/experience.ts`（影响 `/experience` 合并页；旧 `/work`、`/internship` 重定向到 `/experience`）。
+- 个人信息 / 联系方式 / 技术栈：登录站长账号后进入 `/blog/manage?tab=profile` 在线编辑（PostgreSQL `site_profile` 为事实源；同步影响 Header、Footer、首页、关于页、经历页、简历分享文本、Person JSON-LD、FAQ、`llms.txt` 与 SEO 元数据）。「恢复默认」会把当前 `src/data/profile.ts` 的 seed 写回数据库。
+- 作品集清单：在 `/blog/manage?tab=projects` 在线增删改、上下排序、切换精选 / 可见状态（PostgreSQL `projects` 为事实源；同步影响 `/projects/github`、`/experience` 项目经历、`/about` 精选项目、`sitemap.xml`、`llms.txt` 与 GitHub MCP 仓库列表）。封面目前填写 URL 并即时预览；GitHub 动态元数据仍由 Server Functions 拉取。
+- 数据初始化：首次部署或新环境执行 `pnpm db:push && pnpm db:seed-site`，会幂等地把 `src/data/profile.ts`、`src/data/projects.ts` 写入数据库（不覆盖已有编辑数据）。`src/data/*` 仅作为 seed / 类型 / DB 异常时的 fallback。
+- 缓存：`site:profile:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s），站长每次保存 CRUD 后自动失效并刷新根布局数据。
+- 工作 / 实习经历：修改 `src/data/experience.ts`（影响 `/experience` 合并页；项目 / GitHub 类经历由数据库中的 Project 动态生成；旧 `/work`、`/internship` 重定向到 `/experience`）。
 - 关于页 FAQ：修改 `src/routes/about.tsx` 中的 `getAboutFaq`，可见答案与 `FAQPage` JSON-LD 自动保持一致。
 
 ## 草稿

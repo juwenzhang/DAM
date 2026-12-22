@@ -3,17 +3,20 @@ import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { EXPERIENCE_ENTRIES } from "#/data/experience";
+import { buildExperienceEntries } from "#/data/experience";
+import type { ProjectSeed } from "#/data/projects";
 import {
 	ExperienceFilter,
 	type ExperienceFilterKey,
 	ExperienceTimeline,
 } from "#/features/experience/components";
+import { useSiteContent } from "#/features/site/profile-context";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -22,36 +25,35 @@ import { m } from "#/paraglide/messages";
 const GROUP_SETTLE_MS = 760;
 const RECHECK_DELAY_MS = GROUP_SETTLE_MS + 220;
 
-const PINNED_FLAGS = EXPERIENCE_ENTRIES.map((entry, index) => {
-	return (
-		index === 0 ||
-		entry.category === "work" ||
-		entry.category === "campus" ||
-		entry.category === "github"
-	);
-});
+interface ExperienceLayout {
+	entries: ReturnType<typeof buildExperienceEntries>;
+	hiddenEntries: ReturnType<typeof buildExperienceEntries>;
+	anchorIds: string[];
+	groups: { anchorId: string; entryIds: string[] }[];
+}
 
-const HIDDEN_ENTRIES = EXPERIENCE_ENTRIES.filter(
-	(_, index) => !PINNED_FLAGS[index],
-);
-
-const ANCHOR_IDS = EXPERIENCE_ENTRIES.filter(
-	(_, index) => PINNED_FLAGS[index],
-).map((entry) => entry.id);
-
-/** 把隐藏的项目经历按前后两个置顶经历切成组：滚动经过该阶段时展开对应组 */
-const GROUPS: { anchorId: string; entryIds: string[] }[] = [];
-{
-	let currentAnchorId = EXPERIENCE_ENTRIES[0]?.id;
+function buildExperienceLayout(projects: ProjectSeed[]): ExperienceLayout {
+	const entries = buildExperienceEntries(projects);
+	const flags = entries.map((entry, index) => {
+		return (
+			index === 0 ||
+			entry.category === "work" ||
+			entry.category === "campus" ||
+			entry.category === "github"
+		);
+	});
+	const hiddenEntries = entries.filter((_, index) => !flags[index]);
+	const anchorIds = entries
+		.filter((_, index) => flags[index])
+		.map((entry) => entry.id);
+	const groups: { anchorId: string; entryIds: string[] }[] = [];
+	let currentAnchorId = entries[0]?.id;
 	let currentEntryIds: string[] = [];
-	for (let index = 0; index < EXPERIENCE_ENTRIES.length; index += 1) {
-		const entry = EXPERIENCE_ENTRIES[index];
-		if (PINNED_FLAGS[index]) {
+	for (let index = 0; index < entries.length; index += 1) {
+		const entry = entries[index];
+		if (flags[index]) {
 			if (currentAnchorId && currentEntryIds.length > 0) {
-				GROUPS.push({
-					anchorId: currentAnchorId,
-					entryIds: currentEntryIds,
-				});
+				groups.push({ anchorId: currentAnchorId, entryIds: currentEntryIds });
 			}
 			currentAnchorId = entry.id;
 			currentEntryIds = [];
@@ -60,15 +62,19 @@ const GROUPS: { anchorId: string; entryIds: string[] }[] = [];
 		}
 	}
 	if (currentAnchorId && currentEntryIds.length > 0) {
-		GROUPS.push({ anchorId: currentAnchorId, entryIds: currentEntryIds });
+		groups.push({ anchorId: currentAnchorId, entryIds: currentEntryIds });
 	}
+	return { entries, hiddenEntries, anchorIds, groups };
 }
 
 /**
  * 根据滚动方向与锚点在视口中的位置，决定当前应该展开哪一组经历。
  * 向下：找最后一个进入视口上部的锚点；向上：找最靠前进入视口下部的锚点。
  */
-function resolveGroupForScroll(direction: 1 | -1) {
+function resolveGroupForScroll(
+	direction: 1 | -1,
+	layout: Pick<ExperienceLayout, "anchorIds" | "groups">,
+) {
 	if (direction === -1 && window.scrollY <= 2) {
 		return { target: null, anchorId: undefined };
 	}
@@ -77,13 +83,15 @@ function resolveGroupForScroll(direction: 1 | -1) {
 		direction === 1
 			? Math.min(viewportHeight * 0.35, 340)
 			: Math.min(viewportHeight * 0.55, 520);
-	const measured = ANCHOR_IDS.map((id, index) => ({
-		id,
-		index,
-		rect: document
-			.querySelector<HTMLElement>(`[data-experience-id="${id}"]`)
-			?.getBoundingClientRect(),
-	})).filter((item) => item.rect);
+	const measured = layout.anchorIds
+		.map((id, index) => ({
+			id,
+			index,
+			rect: document
+				.querySelector<HTMLElement>(`[data-experience-id="${id}"]`)
+				?.getBoundingClientRect(),
+		}))
+		.filter((item) => item.rect);
 	if (measured.length === 0) return null;
 
 	if (direction === 1) {
@@ -94,10 +102,10 @@ function resolveGroupForScroll(direction: 1 | -1) {
 		const last = passed.reduce((best, item) =>
 			item.index > best.index ? item : best,
 		);
-		const target = last.index < GROUPS.length ? last.index : null;
+		const target = last.index < layout.groups.length ? last.index : null;
 		return {
 			target,
-			anchorId: last.index > 0 ? ANCHOR_IDS[last.index] : undefined,
+			anchorId: last.index > 0 ? layout.anchorIds[last.index] : undefined,
 		};
 	}
 
@@ -109,7 +117,8 @@ function resolveGroupForScroll(direction: 1 | -1) {
 		item.index < best.index ? item : best,
 	);
 	const candidate = first.index - 1;
-	const target = candidate >= 0 && candidate < GROUPS.length ? candidate : null;
+	const target =
+		candidate >= 0 && candidate < layout.groups.length ? candidate : null;
 	return { target, anchorId: undefined };
 }
 
@@ -144,6 +153,8 @@ function ExperiencePageGated() {
 
 function ExperiencePage() {
 	const m = useM();
+	const { projects } = useSiteContent();
+	const layout = useMemo(() => buildExperienceLayout(projects), [projects]);
 	const [filter, setFilter] = useState<ExperienceFilterKey>("all");
 	const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
 	const activeGroupRef = useRef<number | null>(null);
@@ -157,16 +168,16 @@ function ExperiencePage() {
 
 	const filteredEntries =
 		filter === "all"
-			? EXPERIENCE_ENTRIES
-			: EXPERIENCE_ENTRIES.filter((entry) => entry.category === filter);
+			? layout.entries
+			: layout.entries.filter((entry) => entry.category === filter);
 
 	const hiddenIds =
 		filter === "all"
-			? new Set(HIDDEN_ENTRIES.map((entry) => entry.id))
+			? new Set(layout.hiddenEntries.map((entry) => entry.id))
 			: undefined;
 	const expandedIds =
 		filter === "all" && activeGroupId !== null
-			? new Set(GROUPS[activeGroupId]?.entryIds ?? [])
+			? new Set(layout.groups[activeGroupId]?.entryIds ?? [])
 			: undefined;
 
 	const swapGroupWithAnchor = useCallback(
@@ -193,14 +204,14 @@ function ExperiencePage() {
 	const applyScrollDirection = useCallback(
 		(direction: 1 | -1) => {
 			lastScrollDirectionRef.current = direction;
-			const candidate = resolveGroupForScroll(direction);
+			const candidate = resolveGroupForScroll(direction, layout);
 			if (!candidate) return;
 			swapGroupWithAnchor(
 				candidate.target,
 				direction === 1 ? candidate.anchorId : undefined,
 			);
 		},
-		[swapGroupWithAnchor],
+		[swapGroupWithAnchor, layout],
 	);
 
 	// 监听滚动：向下逐段展开下一组，向上逐段折叠并恢复上一组
@@ -221,7 +232,7 @@ function ExperiencePage() {
 				if (performance.now() - groupChangedAtRef.current < GROUP_SETTLE_MS) {
 					return;
 				}
-				const candidate = resolveGroupForScroll(direction);
+				const candidate = resolveGroupForScroll(direction, layout);
 				if (!candidate) return;
 				swapGroupWithAnchor(
 					candidate.target,
@@ -235,7 +246,7 @@ function ExperiencePage() {
 			cancelAnimationFrame(raf);
 			window.removeEventListener("scroll", handleScroll);
 		};
-	}, [filter, swapGroupWithAnchor]);
+	}, [filter, swapGroupWithAnchor, layout]);
 
 	// 分组变化后：启动稳定锁，并在动画结束后按当前滚动方向校正一次
 	useEffect(() => {
@@ -309,23 +320,23 @@ function ExperiencePage() {
 		setActiveGroupId(null);
 	};
 
-	const workCount = EXPERIENCE_ENTRIES.filter(
+	const workCount = layout.entries.filter(
 		(entry) => entry.category === "work",
 	).length;
-	const campusCount = EXPERIENCE_ENTRIES.filter(
+	const campusCount = layout.entries.filter(
 		(entry) => entry.category === "campus",
 	).length;
-	const projectCount = EXPERIENCE_ENTRIES.filter(
+	const projectCount = layout.entries.filter(
 		(entry) => entry.category === "project",
 	).length;
-	const githubCount = EXPERIENCE_ENTRIES.filter(
+	const githubCount = layout.entries.filter(
 		(entry) => entry.category === "github",
 	).length;
 
 	const stats = [
 		{
 			label: m.experience_stat_total(),
-			value: `${EXPERIENCE_ENTRIES.length}`,
+			value: `${layout.entries.length}`,
 			icon: "folder-event",
 		},
 		{

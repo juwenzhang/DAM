@@ -17,9 +17,9 @@ import {
 } from "#/components/layout/ContactDialog";
 import { NotificationBell } from "#/components/layout/NotificationBell";
 import { Button } from "#/components/ui/button";
-import { PROFILE } from "#/data/profile";
 import { useViewer } from "#/features/auth/use-viewer";
 import { imagekitUrl, socialIconUrl } from "#/features/media/imagekit-paths";
+import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 
@@ -51,6 +51,7 @@ function MaskIcon({ src }: { src: string }) {
 /** 社交联系方式：X / GitHub / 掘金 / QQ / 微信 */
 function SocialLinks({ className }: { className?: string }) {
 	const m = useM();
+	const profile = useSiteProfile();
 	const [contact, setContact] = useState<{
 		kind: ContactKind;
 		value: string;
@@ -60,27 +61,27 @@ function SocialLinks({ className }: { className?: string }) {
 		<>
 			<div className={cn("flex items-center gap-1", className)}>
 				<a
-					href={PROFILE.twitter}
+					href={profile.twitter}
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label="X (Twitter)"
-					title={`X: @${PROFILE.twitter.split("/").pop()}`}
+					title={`X: @${profile.twitter.split("/").pop()}`}
 					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
 					<Twitter size={17} aria-hidden="true" />
 				</a>
 				<a
-					href={PROFILE.github}
+					href={profile.github}
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label="GitHub"
-					title={`GitHub: ${PROFILE.handle}`}
+					title={`GitHub: ${profile.handle}`}
 					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
 					<Github size={18} aria-hidden="true" />
 				</a>
 				<a
-					href={PROFILE.juejin}
+					href={profile.juejin}
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label={m.social_juejin_label()}
@@ -89,25 +90,25 @@ function SocialLinks({ className }: { className?: string }) {
 				>
 					<MaskIcon src={socialIconUrl("juejin.svg")} />
 				</a>
-				{PROFILE.qq && (
+				{profile.qq && (
 					<button
 						type="button"
-						onClick={() => setContact({ kind: "qq", value: PROFILE.qq })}
-						aria-label={m.social_qq_label({ value: PROFILE.qq })}
-						title={m.social_qq_label({ value: PROFILE.qq })}
+						onClick={() => setContact({ kind: "qq", value: profile.qq })}
+						aria-label={m.social_qq_label({ value: profile.qq })}
+						title={m.social_qq_label({ value: profile.qq })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
 						<MaskIcon src={socialIconUrl("qq.svg")} />
 					</button>
 				)}
-				{PROFILE.wechat && (
+				{profile.wechat && (
 					<button
 						type="button"
 						onClick={() =>
-							setContact({ kind: "wechat", value: PROFILE.wechat })
+							setContact({ kind: "wechat", value: profile.wechat })
 						}
-						aria-label={m.social_wechat_label({ value: PROFILE.wechat })}
-						title={m.social_wechat_label({ value: PROFILE.wechat })}
+						aria-label={m.social_wechat_label({ value: profile.wechat })}
+						title={m.social_wechat_label({ value: profile.wechat })}
 						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
 					>
 						<MaskIcon src={socialIconUrl("wechat.svg")} />

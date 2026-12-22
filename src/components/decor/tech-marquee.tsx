@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PROFILE } from "#/data/profile";
+import { useSiteProfile } from "#/features/site/profile-context";
 
 function TechLogo({ name, slug }: { name: string; slug: string }) {
 	const [failed, setFailed] = useState(false);
@@ -22,10 +22,11 @@ function TechLogo({ name, slug }: { name: string; slug: string }) {
 
 /** 技术栈跑马灯：logo 素材来自 simple-icons（CC0），404 自动回退文字徽标 */
 export function TechMarquee() {
+	const profile = useSiteProfile();
 	// 整列复制一份实现无缝循环（前半 = 后半，位移 -50% 才闭环）
 	const items = [
-		...PROFILE.techLogos.map((tech) => ({ ...tech, id: `a-${tech.slug}` })),
-		...PROFILE.techLogos.map((tech) => ({ ...tech, id: `b-${tech.slug}` })),
+		...profile.techLogos.map((tech) => ({ ...tech, id: `a-${tech.slug}` })),
+		...profile.techLogos.map((tech) => ({ ...tech, id: `b-${tech.slug}` })),
 	];
 
 	return (

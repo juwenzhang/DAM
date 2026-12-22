@@ -6,7 +6,7 @@
  * category 用于经历页分组：work 在左栏，campus / project / github 在右栏。
  */
 
-import { PROJECT_SEEDS } from "#/data/projects";
+import { PROJECT_SEEDS, type ProjectSeed } from "#/data/projects";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
 
 export const EXPERIENCE_TYPES = [
@@ -283,52 +283,63 @@ const PROJECT_TIMELINES: Record<
 	"lhx-space/lhx-spec-hub": { startDate: "2026-08", endDate: "2026-08" },
 };
 
-const PROJECT_ENTRIES: ExperienceEntry[] = PROJECT_SEEDS.map<ExperienceEntry>(
-	(seed) => {
-		const key = `${seed.owner}/${seed.repo}`;
-		const timeline = PROJECT_TIMELINES[key] ?? {
-			startDate: "",
-			endDate: null,
-		};
-		const title = seed.title ?? seed.repo;
-		const summary = seed.description ?? `${title} 开源项目`;
-		return {
-			id: `project-${seed.owner}-${seed.repo}-${timeline.startDate}`.toLowerCase(),
-			category: "project",
-			company: key,
-			companyEn: key,
-			companyLogo: "",
-			role: title,
-			roleEn: title,
-			department: "",
-			departmentEn: "",
-			location: "",
-			locationEn: "",
-			startDate: timeline.startDate,
-			endDate: timeline.endDate,
-			summary,
-			summaryEn: seed.descriptionEn ?? summary,
-			highlights: [],
-			highlightsEn: [],
-			techStack: seed.techStack,
-			relatedProjectIds: [key],
-			links: [{ label: "GitHub", url: `https://github.com/${key}` }],
-		};
-	},
-).sort((a, b) => b.startDate.localeCompare(a.startDate));
+function buildProjectEntries(projects: ProjectSeed[]): ExperienceEntry[] {
+	return projects
+		.map<ExperienceEntry>((seed) => {
+			const key = `${seed.owner}/${seed.repo}`;
+			const timeline = PROJECT_TIMELINES[key] ?? {
+				startDate: "",
+				endDate: null,
+			};
+			const title = seed.title ?? seed.repo;
+			const summary = seed.description ?? `${title} 开源项目`;
+			return {
+				id: `project-${seed.owner}-${seed.repo}-${timeline.startDate}`.toLowerCase(),
+				category: "project",
+				company: key,
+				companyEn: key,
+				companyLogo: "",
+				role: title,
+				roleEn: title,
+				department: "",
+				departmentEn: "",
+				location: "",
+				locationEn: "",
+				startDate: timeline.startDate,
+				endDate: timeline.endDate,
+				summary,
+				summaryEn: seed.descriptionEn ?? summary,
+				highlights: [],
+				highlightsEn: [],
+				techStack: seed.techStack,
+				relatedProjectIds: [key],
+				links: [{ label: "GitHub", url: `https://github.com/${key}` }],
+			};
+		})
+		.sort((a, b) => b.startDate.localeCompare(a.startDate));
+}
 
-export const EXPERIENCE_ENTRIES: ExperienceEntry[] = [
-	...WORK_ENTRIES,
-	...CAMPUS_ENTRIES,
-	...GITHUB_ENTRIES,
-	...PROJECT_ENTRIES,
-].sort((a, b) => {
-	const startCmp = b.startDate.localeCompare(a.startDate);
-	if (startCmp !== 0) return startCmp;
-	const aEnd = a.endDate ?? "9999-12";
-	const bEnd = b.endDate ?? "9999-12";
-	return bEnd.localeCompare(aEnd);
-});
+/** 组合静态经历（工作/校园/GitHub）与动态作品集项目，按时间倒序 */
+export function buildExperienceEntries(
+	projects: ProjectSeed[] = PROJECT_SEEDS,
+): ExperienceEntry[] {
+	return [
+		...WORK_ENTRIES,
+		...CAMPUS_ENTRIES,
+		...GITHUB_ENTRIES,
+		...buildProjectEntries(projects),
+	].sort((a, b) => {
+		const startCmp = b.startDate.localeCompare(a.startDate);
+		if (startCmp !== 0) return startCmp;
+		const aEnd = a.endDate ?? "9999-12";
+		const bEnd = b.endDate ?? "9999-12";
+		return bEnd.localeCompare(aEnd);
+	});
+}
+
+/** 静态 seed fallback（兼容旧引用；页面应优先使用 buildExperienceEntries + DB 项目） */
+export const EXPERIENCE_ENTRIES: ExperienceEntry[] =
+	buildExperienceEntries(PROJECT_SEEDS);
 
 export function formatDateRange(
 	entry: ExperienceEntry,
