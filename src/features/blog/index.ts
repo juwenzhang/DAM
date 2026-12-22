@@ -1,3 +1,5 @@
+import { imagekitUrl } from "#/features/media/imagekit-paths";
+
 /** 缓存结构版本：缓存字段 / URL 语义变化时 +1，自动隔离旧缓存 */
 export const BLOG_CACHE_SCHEMA = 4;
 
@@ -55,7 +57,7 @@ export function localizedPostDescription(
 export const FALLBACK_COLLABORATOR: PostCollaboratorView = {
 	login: "juwenzhang",
 	name: "luhanxin",
-	avatarUrl: null,
+	avatarUrl: imagekitUrl("dam-site/avatar.webp"),
 	role: "author",
 };
 

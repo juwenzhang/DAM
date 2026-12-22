@@ -132,6 +132,7 @@ export interface GenerateCoverResult {
 4. **失败降级**：imglink 超时 / 限流 / 未配置 key 时，不阻塞发布——使用本地 fallback 封面（默认分享图 `dam-site/og.webp` 或本地纯图形渐变封面；**不要依赖服务器中文字体**做文字渲染，Serverless 环境通常缺 CJK 字体）。
 5. **上传**：用 ImageKit 服务端 SDK 上传到 `/dam-blog-covers/<slug>`，文件名 `<version>.webp`，`useUniqueFileName: false`，写 tags `["cover", slug]` 与 customMetadata（`title`、`category: "cover"`、`slug`、`version`）。
 6. **防重复**：按 `slug + promptHash` 判断已有封面；文章更新但标题未变时默认复用旧封面，`--force-cover` 或 `coverPrompt` 变化时才重新生成，节省 imglink 额度。
+7. **Redis 共享缓存**：`generateViaImglink()` 以 `cover:imglink:v1:<sha256(model|width|height|version|prompt)>` 缓存压缩后的 WebP Buffer（TTL 默认 7 天，`COVER_CACHE_TTL_SECONDS` 可调，单条上限 1MB）；博客与作品集封面共用。命中时跳过外部请求；上游 429 写入 `cover:imglink:cooldown:v1`（60s）冷却；只缓存成功结果，Redis 读写失败静默降级，不缓存本地 fallback；日志只记录 key 前缀与字节数，不打印含 key 的完整请求 URL。
 
 ### 5.2 写作侧约定（frontmatter）
 ```yaml

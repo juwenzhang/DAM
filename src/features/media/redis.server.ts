@@ -82,6 +82,39 @@ export async function cacheSetJson(
 	}
 }
 
+const MAX_CACHED_BUFFER_BYTES = 1024 * 1024; // 1MB
+
+export async function cacheGetBuffer(key: string): Promise<Buffer | null> {
+	const client = getRedis();
+	if (!client) return null;
+	try {
+		await ensureConnected(client);
+		const raw = await client.getBuffer(key);
+		return raw && raw.length > 0 ? raw : null;
+	} catch {
+		// 缓存读取失败不影响主流程
+		return null;
+	}
+}
+
+export async function cacheSetBuffer(
+	key: string,
+	value: Buffer,
+	ttlSeconds: number,
+): Promise<void> {
+	const client = getRedis();
+	if (!client) return;
+	if (!value || value.length === 0 || value.length > MAX_CACHED_BUFFER_BYTES) {
+		return;
+	}
+	try {
+		await ensureConnected(client);
+		await client.set(key, value, "EX", ttlSeconds);
+	} catch {
+		// 缓存写入失败不影响主流程
+	}
+}
+
 export async function bumpBlogCacheVersion(): Promise<number | null> {
 	const client = getRedis();
 	if (!client) return null;

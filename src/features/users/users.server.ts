@@ -4,8 +4,19 @@ import {
 	isOwnerIdentity,
 } from "#/features/auth/auth.server";
 import type { Viewer } from "#/features/auth/types";
+import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { SiteRole, type User } from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
+
+const SITE_AVATAR_URL = imagekitUrl("dam-site/avatar.webp");
+
+function resolveAvatarUrl(
+	avatarUrl: string | null | undefined,
+	role: SiteRole,
+): string | null {
+	if (avatarUrl) return avatarUrl;
+	return role === SiteRole.OWNER ? SITE_AVATAR_URL : null;
+}
 
 function normalizeLogin(value: string | null | undefined): string {
 	return (value || "").trim().toLowerCase();
@@ -25,14 +36,14 @@ export async function ensureSiteUser(viewer: Viewer): Promise<User | null> {
 			githubLogin,
 			name,
 			email: viewer.email,
-			avatarUrl: viewer.imageUrl,
+			avatarUrl: resolveAvatarUrl(viewer.imageUrl, role),
 			role,
 		},
 		update: {
 			githubLogin,
 			name,
 			email: viewer.email,
-			avatarUrl: viewer.imageUrl,
+			avatarUrl: resolveAvatarUrl(viewer.imageUrl, role),
 			role,
 		},
 	});
@@ -73,14 +84,14 @@ export async function upsertSiteUserFromSession(session: {
 			githubLogin: session.login,
 			name: session.name || session.login,
 			email: session.email,
-			avatarUrl: session.avatarUrl,
+			avatarUrl: resolveAvatarUrl(session.avatarUrl, role),
 			role,
 		},
 		update: {
 			githubLogin: session.login,
 			name: session.name || session.login,
 			email: session.email,
-			avatarUrl: session.avatarUrl,
+			avatarUrl: resolveAvatarUrl(session.avatarUrl, role),
 			role,
 		},
 	});

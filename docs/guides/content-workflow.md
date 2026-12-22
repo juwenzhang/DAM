@@ -15,7 +15,7 @@
 2. 进入 `/blog/new` 写文章，或进入文章详情页点击「编辑文章」（`/blog/edit/$slug`）；
 3. 支持直接导入本地 `.md` 文件，自动解析 frontmatter 并填入表单；
 4. 点击「保存草稿」不会上传公开目录，草稿原文保存在 MongoDB；点击「发布文章」时：
-   - 未指定封面会自动根据标题 / 摘要 / 标签调用 imglink.ai 生成并压缩为 WebP；失败时使用本地渐变封面兜底；
+   - 未指定封面会自动根据标题 / 摘要 / 标签调用 imglink.ai 生成并压缩为 WebP；结果按模型 / 尺寸 / version / prompt 哈希缓存在 Redis（TTL 默认 7 天，`COVER_CACHE_TTL_SECONDS` 可调），相同提示词重复预览直接命中缓存；失败时使用本地渐变封面兜底，429 会触发 60s 冷却避免反复请求；
    - Markdown 以不可变版本路径上传到 `dam-posts/<slug>/<version>.md`；
    - 封面上传到 `dam-blog-covers/<slug>/<version>.webp`；
    - Prisma 写入 PostgreSQL（文章、翻译、标签、版本），同步 MongoDB 读模型；
