@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
+	BookOpen,
 	Bot,
 	Boxes,
 	Database,
@@ -16,6 +17,7 @@ import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { BLOG_MCP_TOOLS } from "#/features/blog/mcp/permissions";
 import { useM } from "#/lib/locale";
 import { SITE_URL } from "#/lib/seo";
 import { DB_TOOLS, DB_TYPES } from "../../database-mcp/tools";
@@ -27,7 +29,8 @@ import {
 } from "../../register-config-mcp/tools";
 import { VECTOR_ENGINES, VECTOR_TOOLS } from "../../vector-mcp/tools";
 
-const SUITE_COUNT = 5;
+const SUITE_COUNT = 6;
+const BLOG_TOOL_COUNT = BLOG_MCP_TOOLS.length;
 const TOTAL_ENGINES =
 	DB_TYPES.length +
 	MQ_ENGINES.length +
@@ -62,6 +65,19 @@ export function McpMarketPage() {
 	const m = useM();
 
 	const suites = [
+		{
+			key: "blog",
+			to: "/projects/mcp/blog" as const,
+			Icon: BookOpen,
+			title: m.mcp_market_blog_title(),
+			tagline: m.mcp_market_blog_tagline(),
+			desc: m.mcp_market_blog_desc(),
+			badge: m.mcp_market_blog_badge(),
+			endpoint: "/api/blog",
+			tags: BLOG_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
+			extraCount: BLOG_TOOL_COUNT - 6,
+			footer: m.mcp_market_tools_count({ count: `${BLOG_TOOL_COUNT}` }),
+		},
 		{
 			key: "github",
 			to: "/projects/mcp/github" as const,

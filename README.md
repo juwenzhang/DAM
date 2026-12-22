@@ -179,8 +179,9 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 4. MCP Market 与其它套件
 
-站点 `/projects/mcp` 提供 5 套远程 MCP Playground：
+站点 `/projects/mcp` 提供 6 套远程 MCP Playground：
 
+- **Blog MCP**（`/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
 - GitHub MCP（客户端自带 Token，仓库 / 提交 / diff / README / 代码 / 语言统计）
 - Database MCP（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读）
 - MQ MCP（Kafka / RabbitMQ / Pulsar / MQTT 只读）
@@ -326,7 +327,7 @@ pnpm dev
 | `/account/mcp/tokens` | MCP 令牌申请与管理 |
 | `/account/mcp/permissions` | 权限申请、审批与用户权限管理 |
 | `/share/$token` | 文章限时分享页（按访客去重计次） |
-| `/projects/github`、`/projects/material-icons`、`/projects/mcp` | 作品集与 MCP Market |
+| `/projects/github`、`/projects/material-icons`、`/projects/mcp` | 作品集与 MCP Market（含 `/projects/mcp/blog` Blog MCP 套件） |
 | `/experience`、`/about` | 经历时间线与关于页 |
 | `/api/blog` | Blog MCP 远程端点 |
 | `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` | 其它 MCP 端点 |

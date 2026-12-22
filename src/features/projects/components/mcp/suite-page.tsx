@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,
+	BookOpen,
 	Boxes,
 	Database,
 	Github,
@@ -9,13 +10,20 @@ import {
 } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { useM } from "#/lib/locale";
+import { BlogMcpPanel } from "../../blog-mcp/panel";
 import { DatabaseMcpPanel } from "../../database-mcp/panel";
 import { GithubMcpPanel } from "../../github-mcp/panel";
 import { MqMcpPanel } from "../../mq-mcp/panel";
 import { RegisterConfigMcpPanel } from "../../register-config-mcp/panel";
 import { VectorMcpPanel } from "../../vector-mcp/panel";
 
-type SuiteKey = "github" | "database" | "mq" | "vector" | "register-config";
+type SuiteKey =
+	| "blog"
+	| "github"
+	| "database"
+	| "mq"
+	| "vector"
+	| "register-config";
 
 const SUITE_BASE =
 	"inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 font-mono text-xs no-underline transition-colors";
@@ -24,6 +32,14 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 	const m = useM();
 
 	const suites = [
+		{
+			key: "blog" as const,
+			to: "/projects/mcp/blog" as const,
+			label: m.mcp_market_blog_title(),
+			tagline: m.mcp_market_blog_tagline(),
+			badge: m.mcp_market_blog_badge(),
+			icon: BookOpen,
+		},
 		{
 			key: "github" as const,
 			to: "/projects/mcp/github" as const,
@@ -131,6 +147,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			</div>
 
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-8">
+				{suite === "blog" && <BlogMcpPanel />}
 				{suite === "github" && <GithubMcpPanel />}
 				{suite === "database" && <DatabaseMcpPanel />}
 				{suite === "mq" && <MqMcpPanel />}

@@ -47,6 +47,7 @@ import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
 import { Route as ProjectsOwnerRepoRouteRouteImport } from './routes/projects/$owner/$repo/route'
 import { Route as ProjectsGithubIndexRouteImport } from './routes/projects/github/index'
 import { Route as ProjectsMcpIndexRouteImport } from './routes/projects/mcp/index'
+import { Route as ProjectsMcpBlogRouteImport } from './routes/projects/mcp/blog'
 import { Route as ProjectsMcpDatabaseRouteImport } from './routes/projects/mcp/database'
 import { Route as ProjectsMcpGithubRouteImport } from './routes/projects/mcp/github'
 import { Route as ProjectsMcpMqRouteImport } from './routes/projects/mcp/mq'
@@ -252,6 +253,11 @@ const ProjectsMcpIndexRoute = ProjectsMcpIndexRouteImport.update({
   path: '/mcp/',
   getParentRoute: () => ProjectsRouteRoute,
 } as any)
+const ProjectsMcpBlogRoute = ProjectsMcpBlogRouteImport.update({
+  id: '/mcp/blog',
+  path: '/mcp/blog',
+  getParentRoute: () => ProjectsRouteRoute,
+} as any)
 const ProjectsMcpDatabaseRoute = ProjectsMcpDatabaseRouteImport.update({
   id: '/mcp/database',
   path: '/mcp/database',
@@ -366,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
+  '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -416,6 +423,7 @@ export interface FileRoutesByTo {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
+  '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
+  '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
   '/projects/mcp/github': typeof ProjectsMcpGithubRoute
   '/projects/mcp/mq': typeof ProjectsMcpMqRoute
@@ -526,6 +535,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/blog/edit/$slug'
+    | '/projects/mcp/blog'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/blog/edit/$slug'
+    | '/projects/mcp/blog'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -629,6 +640,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/blog/edit/$slug'
+    | '/projects/mcp/blog'
     | '/projects/mcp/database'
     | '/projects/mcp/github'
     | '/projects/mcp/mq'
@@ -943,6 +955,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsMcpIndexRouteImport
       parentRoute: typeof ProjectsRouteRoute
     }
+    '/projects/mcp/blog': {
+      id: '/projects/mcp/blog'
+      path: '/mcp/blog'
+      fullPath: '/projects/mcp/blog'
+      preLoaderRoute: typeof ProjectsMcpBlogRouteImport
+      parentRoute: typeof ProjectsRouteRoute
+    }
     '/projects/mcp/database': {
       id: '/projects/mcp/database'
       path: '/mcp/database'
@@ -1110,6 +1129,7 @@ interface ProjectsRouteRouteChildren {
   ProjectsMaterialIconsRoute: typeof ProjectsMaterialIconsRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ProjectsOwnerRepoRouteRoute: typeof ProjectsOwnerRepoRouteRouteWithChildren
+  ProjectsMcpBlogRoute: typeof ProjectsMcpBlogRoute
   ProjectsMcpDatabaseRoute: typeof ProjectsMcpDatabaseRoute
   ProjectsMcpGithubRoute: typeof ProjectsMcpGithubRoute
   ProjectsMcpMqRoute: typeof ProjectsMcpMqRoute
@@ -1124,6 +1144,7 @@ const ProjectsRouteRouteChildren: ProjectsRouteRouteChildren = {
   ProjectsMaterialIconsRoute: ProjectsMaterialIconsRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ProjectsOwnerRepoRouteRoute: ProjectsOwnerRepoRouteRouteWithChildren,
+  ProjectsMcpBlogRoute: ProjectsMcpBlogRoute,
   ProjectsMcpDatabaseRoute: ProjectsMcpDatabaseRoute,
   ProjectsMcpGithubRoute: ProjectsMcpGithubRoute,
   ProjectsMcpMqRoute: ProjectsMcpMqRoute,
