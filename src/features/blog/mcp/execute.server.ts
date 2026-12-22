@@ -22,6 +22,7 @@ import {
 } from "#/features/blog/review.server";
 import { searchPublicPosts } from "#/features/blog/search.server";
 import { getHotSearchTerms } from "#/features/blog/search-terms.server";
+import { createPostShareLink } from "#/features/blog/share.server";
 import {
 	isImageKitConfigured,
 	uploadToImageKit,
@@ -43,6 +44,7 @@ import {
 	type McpPermission,
 } from "./permissions";
 import type { McpAuthContext } from "./tokens.server";
+import { buildArticleWritingPrompt } from "./writing-guide";
 
 const MAX_COVER_DATA_URL_LENGTH = 8 * 1024 * 1024;
 const MAX_BASE64_UPLOAD_BYTES = 3 * 1024 * 1024;
@@ -543,6 +545,83 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					async () => ({
 						terms: await getHotSearchTerms(args.limit ?? 8),
 					}),
+				),
+		);
+
+		server.registerTool(
+			"get_writing_prompt",
+			toolConfig(getInfo("get_writing_prompt"), {
+				topic: z.string().max(300).optional().describe("本次文章主题（可选）"),
+				date: z
+					.string()
+					.regex(/^\d{4}-\d{2}-\d{2}$/)
+					.optional()
+					.describe("发布日期 YYYY-MM-DD，默认今天"),
+				slug: z
+					.string()
+					.max(120)
+					.optional()
+					.describe("建议的文章 slug（可选）"),
+			}),
+			async (args) =>
+				runTool(
+					"get_writing_prompt",
+					args as Record<string, unknown>,
+					async () =>
+						buildArticleWritingPrompt({
+							topic: args.topic,
+							date: args.date,
+							slug: args.slug,
+						}),
+				),
+		);
+
+		server.registerTool(
+			"create_post_share_link",
+			toolConfig(getInfo("create_post_share_link"), {
+				slug: slugSchema,
+				maxUses: z
+					.number()
+					.int()
+					.min(1)
+					.max(100)
+					.optional()
+					.describe("最多允许的未登录访客数，默认 10"),
+				expiresInDays: z
+					.number()
+					.int()
+					.min(1)
+					.max(30)
+					.optional()
+					.describe("有效期天数，默认 7"),
+				idempotencyKey: idempotencyKeySchema,
+			}),
+			async (args) =>
+				runTool(
+					"create_post_share_link",
+					args as Record<string, unknown>,
+					async () => {
+						const viewer = {
+							signedIn: true,
+							isOwner: isOwnerAuth(auth),
+							userId: auth.user.githubId,
+							login: auth.user.githubLogin,
+							name: auth.user.name,
+							email: auth.user.email,
+							imageUrl: null,
+						};
+						const result = await createPostShareLink(args.slug, viewer, {
+							maxUses: args.maxUses,
+							expiresInDays: args.expiresInDays,
+						});
+						const baseUrl = (
+							process.env.VITE_SITE_URL || "https://dam.luhanxin.com"
+						).replace(/\/+$/, "");
+						return {
+							...result,
+							url: `${baseUrl}${result.path}`,
+						};
+					},
 				),
 		);
 	}

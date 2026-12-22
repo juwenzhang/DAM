@@ -1,0 +1,11 @@
+import { createHash, randomBytes } from "node:crypto";
+import path from "node:path";
+process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
+const { getPrisma } = await import("../src/lib/prisma.server");
+const prisma = getPrisma();
+const post = await prisma.post.findFirst({ where: { status: "PUBLISHED", visibility: "PUBLIC" }, select: { id: true, slug: true } });
+const raw = randomBytes(32).toString("base64url");
+const tokenHash = createHash("sha256").update(raw).digest("hex");
+const created = await prisma.postShareToken.create({ data: { tokenHash, postId: post!.id, createdBy: "test", sharerName: "tester", maxUses: 10, expiresAt: new Date(Date.now() + 3600_000) } });
+console.log(JSON.stringify({ raw, id: created.id, slug: post!.slug }));
+await prisma.$disconnect(); process.exit(0);

@@ -13,6 +13,25 @@ function hashShareToken(token: string): string {
 	return createHash("sha256").update(token).digest("hex");
 }
 
+/** 同一访客已打开过该分享链接的 cookie 名（用哈希避免暴露原始 token） */
+export function shareSeenCookieName(rawToken: string): string {
+	return `dam_share_${hashShareToken(rawToken.trim()).slice(0, 16)}`;
+}
+
+export interface ResolveSharedPostOptions {
+	/** 是否扣减一次未登录访问次数；默认 true */
+	consume?: boolean;
+	/** 已打开过的访客即使在名额用完后也允许继续阅读 */
+	bypassLimit?: boolean;
+}
+
+export interface CreateShareLinkOptions {
+	/** 最多允许的未登录访客数，默认 10，范围 1-100 */
+	maxUses?: number;
+	/** 有效期天数，默认 7，范围 1-30 */
+	expiresInDays?: number;
+}
+
 export interface CreateShareLinkResult {
 	token: string;
 	path: string;
@@ -25,6 +44,7 @@ export interface CreateShareLinkResult {
 export async function createPostShareLink(
 	slug: string,
 	viewer: Viewer,
+	options: CreateShareLinkOptions = {},
 ): Promise<CreateShareLinkResult> {
 	if (!viewer.signedIn) {
 		throw new Error("请先登录后再分享文章");
@@ -52,15 +72,28 @@ export async function createPostShareLink(
 		// 清理过期令牌失败不影响本次创建
 	}
 
+	const maxUsesRaw = options.maxUses ?? SHARE_TOKEN_MAX_USES;
+	const maxUses =
+		Number.isInteger(maxUsesRaw) && maxUsesRaw >= 1 && maxUsesRaw <= 100
+			? maxUsesRaw
+			: SHARE_TOKEN_MAX_USES;
+	const expiresInDaysRaw = options.expiresInDays ?? 7;
+	const expiresInDays =
+		Number.isInteger(expiresInDaysRaw) &&
+		expiresInDaysRaw >= 1 &&
+		expiresInDaysRaw <= 30
+			? expiresInDaysRaw
+			: 7;
+
 	const token = randomBytes(32).toString("base64url");
-	const expiresAt = new Date(now.getTime() + SHARE_TOKEN_TTL_MS);
+	const expiresAt = new Date(now.getTime() + expiresInDays * 86_400_000);
 	await prisma.postShareToken.create({
 		data: {
 			tokenHash: hashShareToken(token),
 			postId: post.id,
 			createdBy: viewer.userId,
 			sharerName: viewer.name,
-			maxUses: SHARE_TOKEN_MAX_USES,
+			maxUses,
 			expiresAt,
 		},
 	});
@@ -68,8 +101,8 @@ export async function createPostShareLink(
 	return {
 		token,
 		path: `/share/${token}`,
-		maxUses: SHARE_TOKEN_MAX_USES,
-		remainingUses: SHARE_TOKEN_MAX_USES,
+		maxUses,
+		remainingUses: maxUses,
 		expiresAt: expiresAt.toISOString(),
 		sharerName: viewer.name,
 	};
@@ -95,6 +128,7 @@ export type SharedPostResult =
 export async function resolveSharedPost(
 	rawToken: string,
 	viewer: Viewer,
+	options: ResolveSharedPostOptions = {},
 ): Promise<SharedPostResult> {
 	const token = rawToken.trim();
 	if (!SHARE_TOKEN_PATTERN.test(token)) return { status: "invalid" };
@@ -119,40 +153,64 @@ export async function resolveSharedPost(
 		return { status: "invalid" };
 	}
 
+	// 先确认文章可读，再决定是否扣减次数，避免读取失败也消耗名额
+	const post = await findPublishedPost(record.post.slug);
+	if (!post) return { status: "invalid" };
+
+	const consume = options.consume ?? true;
+	const bypassLimit = options.bypassLimit ?? false;
 	let usedCount = record.usedCount;
+
 	if (!viewer.signedIn) {
-		const updated = await prisma.postShareToken.updateMany({
-			where: {
-				id: record.id,
-				revokedAt: null,
-				expiresAt: { gt: now },
-				usedCount: { lt: record.maxUses },
-			},
-			data: {
-				usedCount: { increment: 1 },
-				lastUsedAt: now,
-			},
-		});
-		if (updated.count === 0) {
+		if (consume) {
+			const updated = await prisma.postShareToken.updateMany({
+				where: {
+					id: record.id,
+					revokedAt: null,
+					expiresAt: { gt: now },
+					usedCount: { lt: record.maxUses },
+				},
+				data: {
+					usedCount: { increment: 1 },
+					lastUsedAt: now,
+				},
+			});
+			if (updated.count === 0) {
+				const latest = await prisma.postShareToken.findUnique({
+					where: { id: record.id },
+					select: { usedCount: true, expiresAt: true, revokedAt: true },
+				});
+				if (!latest || latest.revokedAt) return { status: "invalid" };
+				if (latest.expiresAt.getTime() <= Date.now()) {
+					return { status: "expired" };
+				}
+				return { status: "exhausted" };
+			}
 			const latest = await prisma.postShareToken.findUnique({
 				where: { id: record.id },
-				select: { usedCount: true, expiresAt: true, revokedAt: true },
+				select: { usedCount: true },
+			});
+			if (latest) usedCount = latest.usedCount;
+		} else {
+			const latest = await prisma.postShareToken.findUnique({
+				where: { id: record.id },
+				select: {
+					usedCount: true,
+					maxUses: true,
+					expiresAt: true,
+					revokedAt: true,
+				},
 			});
 			if (!latest || latest.revokedAt) return { status: "invalid" };
 			if (latest.expiresAt.getTime() <= Date.now()) {
 				return { status: "expired" };
 			}
-			return { status: "exhausted" };
+			if (!bypassLimit && latest.usedCount >= latest.maxUses) {
+				return { status: "exhausted" };
+			}
+			usedCount = latest.usedCount;
 		}
-		const latest = await prisma.postShareToken.findUnique({
-			where: { id: record.id },
-			select: { usedCount: true },
-		});
-		if (latest) usedCount = latest.usedCount;
 	}
-
-	const post = await findPublishedPost(record.post.slug);
-	if (!post) return { status: "invalid" };
 
 	return {
 		status: "ok",

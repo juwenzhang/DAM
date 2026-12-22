@@ -288,6 +288,7 @@ export function BlogBrowser({
 }: {
 	initialResult: BlogInitialResult;
 }) {
+	const m = useM();
 	const locale = useLocale();
 	const [qInput, setQInput] = useState(initialResult.query.q);
 	const [query, setQuery] = useState<BlogFilterQuery>(initialResult.query);
@@ -341,6 +342,8 @@ export function BlogBrowser({
 	});
 
 	const result = data ?? initialResult;
+	const isTyping = qInput.trim() !== query.q;
+	const isLoading = isTyping || isFetching;
 
 	return (
 		<div className="space-y-6">
@@ -352,7 +355,7 @@ export function BlogBrowser({
 				hotTerms={hotTerms}
 				total={result.total}
 				totalPublished={result.totalPublished}
-				isFetching={isFetching}
+				isFetching={isLoading}
 				onQChange={setQInput}
 				onTagChange={(tag) => setQuery((prev) => ({ ...prev, tag }))}
 				onCollaboratorChange={(collaborator) =>
@@ -367,7 +370,34 @@ export function BlogBrowser({
 					setQuery((prev) => ({ ...prev, q: term }));
 				}}
 			/>
-			<BlogList posts={result.posts} locale={locale} />
+			<div className="relative" aria-busy={isLoading} aria-live="polite">
+				{isLoading && (
+					<div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden rounded-full bg-(--chip-bg)">
+						<div className="h-full w-1/2 animate-pulse rounded-full bg-(--sakura)" />
+					</div>
+				)}
+				<div
+					className={cn(
+						"transition-all duration-300 ease-out",
+						isLoading
+							? "pointer-events-none translate-y-0.5 scale-[0.995] opacity-40 blur-[1px] select-none"
+							: "translate-y-0 scale-100 opacity-100 blur-0",
+					)}
+				>
+					<BlogList posts={result.posts} locale={locale} />
+				</div>
+				{isLoading && (
+					<div className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center pt-12">
+						<div
+							role="status"
+							className="island-shell flex items-center gap-2 rounded-full border border-(--chip-line) bg-(--surface)/90 px-4 py-2 text-xs text-(--sakura) shadow-lg backdrop-blur-sm"
+						>
+							<Loader2 size={14} className="animate-spin" aria-hidden="true" />
+							{m.blog_filter_searching()}
+						</div>
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

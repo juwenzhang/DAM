@@ -36,6 +36,54 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 	.handler(async (ctx) => {
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
-		const { resolveSharedPost } = await import("./share.server");
-		return resolveSharedPost(ctx.data, viewer);
+		const { resolveSharedPost, shareSeenCookieName } = await import(
+			"./share.server"
+		);
+		const token = ctx.data;
+		if (!token) {
+			return resolveSharedPost(token, viewer, { consume: false });
+		}
+
+		const { getCookie, getRequest, setCookie } = await import(
+			"@tanstack/react-start/server"
+		);
+		const { isSecureRequest } = await import("#/features/auth/session.server");
+		const request = getRequest();
+		const userAgent = request.headers.get("user-agent") ?? "";
+		const purpose = [
+			request.headers.get("purpose"),
+			request.headers.get("sec-purpose"),
+			request.headers.get("x-purpose"),
+			request.headers.get("x-moz"),
+		]
+			.filter(Boolean)
+			.join(" ")
+			.toLowerCase();
+		const isPrefetch = /prefetch|prerender|preview/.test(purpose);
+		const isBot =
+			/bot|crawler|spider|crawling|facebookexternalhit|twitterbot|telegrambot|slackbot|discordbot|whatsapp|linkedinbot|embedly|pinterest|skypeuripreview|headlesschrome|phantomjs|curl\/|wget\/|python-requests|go-http-client|okhttp|googlebot|bingbot|yandexbot|baiduspider|sogou|bytespider|applebot/i.test(
+				userAgent,
+			);
+		const cookieName = shareSeenCookieName(token);
+		const seenCookie = Boolean(getCookie(cookieName));
+		const shouldConsume =
+			!viewer.signedIn && !seenCookie && !isBot && !isPrefetch;
+
+		const result = await resolveSharedPost(token, viewer, {
+			consume: shouldConsume,
+			bypassLimit: !viewer.signedIn && seenCookie,
+		});
+
+		if (result.status === "ok" && shouldConsume) {
+			const expiresAt = new Date(result.share.expiresAt).getTime();
+			const maxAge = Math.max(60, Math.floor((expiresAt - Date.now()) / 1000));
+			setCookie(cookieName, "1", {
+				httpOnly: true,
+				sameSite: "lax",
+				path: "/",
+				maxAge,
+				secure: isSecureRequest(request),
+			});
+		}
+		return result;
 	});

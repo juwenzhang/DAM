@@ -162,6 +162,29 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		supportsIdempotency: false,
 	},
 	{
+		name: "get_writing_prompt",
+		title: "文章写作提示词",
+		titleEn: "Article writing prompt",
+		description:
+			"获取 DAM 博客文章写作规范提示词：frontmatter 要求、STAR 结构、多方案对比、真实代码、SOP、发布与分享工作流。",
+		descriptionEn:
+			"Get the DAM blog article writing guide prompt: frontmatter rules, STAR structure, option comparisons, real code, SOP, and publish/share workflow.",
+		permission: "posts:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "create_post_share_link",
+		title: "获取文章分享链接",
+		titleEn: "Create post share link",
+		description:
+			"为已发布公开文章生成限时分享链接（默认 10 位未登录访客、7 天有效，可按访客 Cookie 去重，忽略爬虫与预取），返回 path / url / 剩余次数 / 过期时间。",
+		descriptionEn:
+			"Create an expiring share link for a published public post (default 10 signed-out visitors, 7 days; deduplicated per visitor cookie, ignoring crawlers/prefetch). Returns path / url / remaining uses / expiry.",
+		permission: "posts:read",
+		supportsIdempotency: true,
+	},
+	{
 		name: "create_post",
 		title: "新建文章",
 		titleEn: "Create post",
