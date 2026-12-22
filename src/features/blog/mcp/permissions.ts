@@ -274,6 +274,17 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		supportsIdempotency: true,
 	},
 	{
+		name: "generate_post_cover",
+		title: "生成文章封面",
+		titleEn: "Generate post cover",
+		description:
+			"为文章生成 1200×630 WebP 封面：自动沿用已有文章的标题 / 摘要 / 标签 / 正文 / coverPrompt（也可显式覆盖），优先调用 AI 提示词与 imglink 生成，失败时降级为本地封面；默认上传到 ImageKit /dam-blog-covers/<slug> 并登记 media_assets，返回 coverImage 路径与 CDN URL。传 upload=false 可只返回 dataUrl 预览；传 attachToPost=true 可直接写回已有文章封面（需要 posts:write，已发布文章还需要 posts:publish）。",
+		descriptionEn:
+			"Generate a 1200x630 WebP cover for a post, reusing the existing post title / description / tags / content / coverPrompt unless overridden. Uses AI prompt + imglink with a local fallback, uploads to ImageKit /dam-blog-covers/<slug> and registers media_assets by default, returning coverImage path and CDN URL. Set upload=false for a preview dataUrl, or attachToPost=true to write the cover back to an existing post (requires posts:write; published posts also require posts:publish).",
+		permission: "media:write",
+		supportsIdempotency: true,
+	},
+	{
 		name: "upload_media",
 		title: "上传媒体到 ImageKit",
 		titleEn: "Upload media",

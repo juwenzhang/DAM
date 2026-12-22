@@ -17,6 +17,7 @@ import {
 	ExperienceTimeline,
 } from "#/features/experience/components";
 import { useSiteContent } from "#/features/site/profile-context";
+import { profileFromMatches } from "#/features/site/root-data";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -123,23 +124,28 @@ function resolveGroupForScroll(
 }
 
 export const Route = createFileRoute("/experience")({
-	head: () =>
-		pageHead({
+	head: ({ matches }) => {
+		const profile = profileFromMatches(matches);
+		return pageHead({
 			title: m.experience_meta_title(),
 			description: m.experience_meta_description(),
 			path: "/experience",
 			jsonLd: [
-				jsonLdCollectionPage({
-					name: m.experience_collection_name(),
-					description: m.experience_meta_description(),
-					path: "/experience",
-				}),
+				jsonLdCollectionPage(
+					{
+						name: m.experience_collection_name(),
+						description: m.experience_meta_description(),
+						path: "/experience",
+					},
+					profile,
+				),
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
 					{ name: m.experience_collection_name(), path: "/experience" },
 				]),
 			],
-		}),
+		});
+	},
 	component: ExperiencePageGated,
 });
 

@@ -164,13 +164,13 @@ export function jsonLdPerson(profile: SiteProfileData = PROFILE): JsonLd {
 		image: imagekitUrl("dam-site/avatar.webp"),
 		jobTitle: m.seo_person_job_title(),
 		description: m.seo_person_description({ school, focus }),
-		email: `mailto:${profile.emails[0]}`,
+		...(profile.emails[0] ? { email: `mailto:${profile.emails[0]}` } : {}),
 		alumniOf: {
 			"@type": "CollegeOrUniversity",
 			name: school,
 		},
-		sameAs: [profile.github, profile.twitter, profile.juejin],
-		knowsAbout: [...profile.techStack],
+		sameAs: [profile.github, profile.twitter, profile.juejin].filter(Boolean),
+		knowsAbout: profile.techStack.filter(Boolean),
 	};
 }
 
@@ -180,7 +180,7 @@ export function jsonLdWebsite(profile: SiteProfileData = PROFILE): JsonLd {
 		"@type": "WebSite",
 		"@id": `${SITE_URL}/#website`,
 		name: SITE_NAME,
-		alternateName: "luhanxin Personal Dev Hub",
+		alternateName: `${profile.name} Personal Dev Hub`,
 		url: SITE_URL,
 		description: m.site_description(),
 		inLanguage: getLocale(),

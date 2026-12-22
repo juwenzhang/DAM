@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { McpSuitePage } from "#/features/projects/components/mcp/suite-page";
+import { profileFromMatches } from "#/features/site/root-data";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/mcp/register-config")({
-	head: () =>
-		pageHead({
+	head: ({ matches }) => {
+		const profile = profileFromMatches(matches);
+		return pageHead({
 			title: m.mcp_suite_register_config_meta_title(),
 			description: m.mcp_suite_register_config_meta_description(),
 			path: "/projects/mcp/register-config",
@@ -19,12 +21,16 @@ export const Route = createFileRoute("/projects/mcp/register-config")({
 						path: "/projects/mcp/register-config",
 					},
 				]),
-				jsonLdCollectionPage({
-					name: m.mcp_market_register_config_title(),
-					description: m.mcp_suite_register_config_meta_description(),
-					path: "/projects/mcp/register-config",
-				}),
+				jsonLdCollectionPage(
+					{
+						name: m.mcp_market_register_config_title(),
+						description: m.mcp_suite_register_config_meta_description(),
+						path: "/projects/mcp/register-config",
+					},
+					profile,
+				),
 			],
-		}),
+		});
+	},
 	component: () => <McpSuitePage suite="register-config" />,
 });

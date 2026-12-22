@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -23,11 +24,13 @@ import {
 import { searchPublicPosts } from "#/features/blog/search.server";
 import { getHotSearchTerms } from "#/features/blog/search-terms.server";
 import { createPostShareLink } from "#/features/blog/share.server";
+import { generateCoverBuffer } from "#/features/media/cover.server";
 import {
 	isImageKitConfigured,
 	uploadToImageKit,
 } from "#/features/media/imagekit.server";
 import {
+	blogCoverFolder,
 	IMAGEKIT_DIRS,
 	imagekitUrl,
 	normalizeImageKitPath,
@@ -971,6 +974,260 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 	}
 
 	if (hasPermission(auth, "media:write")) {
+		server.registerTool(
+			"generate_post_cover",
+			toolConfig(getInfo("generate_post_cover"), {
+				slug: slugSchema,
+				title: z
+					.string()
+					.trim()
+					.max(200)
+					.optional()
+					.describe("文章标题；已有文章时可省略，用于生成提示词与封面元数据"),
+				description: z
+					.string()
+					.trim()
+					.max(2000)
+					.optional()
+					.describe("文章摘要；已有文章时可省略"),
+				tags: tagsSchema.optional(),
+				content: z
+					.string()
+					.max(20_000)
+					.optional()
+					.describe("文章正文或摘录（用于生成更贴合主题的封面提示词）"),
+				prompt: z
+					.string()
+					.trim()
+					.max(1000)
+					.optional()
+					.describe(
+						"自定义封面提示词；留空时沿用文章 coverPrompt，若仍为空则尝试 AI 生成提示词，失败降级本地提示词",
+					),
+				upload: z
+					.boolean()
+					.optional()
+					.describe(
+						"是否上传到 ImageKit 并登记 media_assets，默认 true；false 时返回 dataUrl 预览",
+					),
+				attachToPost: z
+					.boolean()
+					.optional()
+					.describe(
+						"是否把生成封面写回已有文章，默认 false；需要 posts:write，已发布文章还需要 posts:publish",
+					),
+				idempotencyKey: idempotencyKeySchema,
+			}),
+			async (args) =>
+				runTool(
+					"generate_post_cover",
+					args as Record<string, unknown>,
+					async () => {
+						const slug = args.slug;
+						const shouldUpload = args.upload !== false;
+						if (args.attachToPost && !shouldUpload) {
+							throw new Error("attachToPost 需要 upload=true");
+						}
+
+						const actorUserId = await resolveActorSiteUserId(auth).catch(
+							() => null,
+						);
+						const rawExisting = await getEditablePost(slug);
+						let existing: PostEditorInput | null = null;
+						if (rawExisting) {
+							const canReadAny =
+								isOwnerAuth(auth) || hasPermission(auth, "posts:read_draft");
+							const isOwnPost =
+								Boolean(actorUserId) &&
+								rawExisting.authorUserId === actorUserId;
+							const canReadOwn =
+								isOwnPost &&
+								(hasPermission(auth, "posts:read_own") ||
+									hasPermission(auth, "posts:write"));
+							if (canReadAny || canReadOwn) existing = rawExisting;
+						}
+
+						let attachPlan: {
+							editExisting: PostEditorInput;
+							targetStatus: PostEditorInput["status"];
+							actorUserId: string;
+						} | null = null;
+						if (args.attachToPost) {
+							assertPermission(auth, "posts:write");
+							if (!rawExisting) {
+								throw new Error(`文章不存在：${slug}，无法 attachToPost`);
+							}
+							if (!actorUserId) {
+								throw new Error("当前令牌未关联站点用户，无法修改文章");
+							}
+							const canEditAny =
+								isOwnerAuth(auth) || hasPermission(auth, "posts:read_draft");
+							if (!canEditAny && rawExisting.authorUserId !== actorUserId) {
+								throw new Error("只能修改自己的文章");
+							}
+							let targetStatus = rawExisting.status;
+							if (targetStatus === "published") {
+								if (hasPermission(auth, "posts:publish")) {
+									targetStatus = "published";
+								} else if (canEditAny) {
+									throw new Error("缺少 MCP 权限：posts:publish");
+								} else {
+									targetStatus = "pending_review";
+								}
+							}
+							attachPlan = {
+								editExisting: rawExisting,
+								targetStatus,
+								actorUserId,
+							};
+						}
+
+						const title = args.title?.trim() || existing?.title;
+						if (!title) {
+							throw new Error(
+								"文章不存在或未提供标题：请提供 title（建议同时提供 description / tags / content）",
+							);
+						}
+						const description =
+							args.description?.trim() || existing?.description || "";
+						const tags =
+							args.tags !== undefined
+								? normalizeTags(args.tags)
+								: (existing?.tags ?? []);
+						const content = args.content ?? existing?.content ?? "";
+						const prompt =
+							args.prompt?.trim() || existing?.coverPrompt?.trim() || undefined;
+
+						const generated = await generateCoverBuffer({
+							slug,
+							title,
+							description,
+							tags,
+							prompt,
+							content,
+						});
+						const base = {
+							slug,
+							title,
+							source: generated.source,
+							promptSource: generated.promptSource,
+							prompt: generated.prompt,
+							promptHash: generated.promptHash,
+							mimeType: "image/webp",
+							width: 1200,
+							height: 630,
+							size: generated.buffer.length,
+						};
+
+						if (!shouldUpload) {
+							return {
+								...base,
+								uploaded: false,
+								dataUrl: `data:image/webp;base64,${generated.buffer.toString("base64")}`,
+							};
+						}
+
+						if (!isImageKitConfigured()) {
+							throw new Error(
+								"ImageKit 未配置：请设置 IMAGEKIT_PRIVATE_KEY 与 IMAGEKIT_URL_ENDPOINT",
+							);
+						}
+						const bufferHash = createHash("sha256")
+							.update(generated.buffer)
+							.digest("hex")
+							.slice(0, 12);
+						const fileName = `${generated.promptHash}-${bufferHash}.webp`;
+						const folder = blogCoverFolder(slug);
+						const uploaded = await uploadToImageKit({
+							file: generated.buffer,
+							fileName,
+							folder,
+							tags: ["cover", slug],
+							customMetadata: {
+								title,
+								category: "cover",
+								slug,
+								promptHash: generated.promptHash,
+								source: generated.source,
+							},
+						});
+						const coverPath = uploaded.filePath;
+						const prisma = getPrisma();
+						const asset = await prisma.mediaAsset.upsert({
+							where: { path: coverPath },
+							create: {
+								fileId: uploaded.fileId,
+								path: coverPath,
+								kind: "cover",
+								ownerType: "post",
+								ownerId: slug,
+								meta: {
+									title,
+									prompt: generated.prompt,
+									promptSource: generated.promptSource,
+									promptHash: generated.promptHash,
+									source: generated.source,
+									generatedBy: "mcp",
+								},
+							},
+							update: {
+								fileId: uploaded.fileId,
+								kind: "cover",
+								ownerType: "post",
+								ownerId: slug,
+								meta: {
+									title,
+									prompt: generated.prompt,
+									promptSource: generated.promptSource,
+									promptHash: generated.promptHash,
+									source: generated.source,
+									generatedBy: "mcp",
+								},
+							},
+						});
+
+						const result = {
+							...base,
+							uploaded: true,
+							fileId: uploaded.fileId,
+							path: coverPath,
+							coverImage: coverPath,
+							url: uploaded.url || imagekitUrl(coverPath),
+							mediaAssetId: asset.id,
+						};
+
+						if (!attachPlan) {
+							return {
+								...result,
+								nextSteps: {
+									updateTool: "update_post",
+									args: {
+										slug,
+										coverImage: coverPath,
+										...(args.prompt ? { coverPrompt: args.prompt } : {}),
+									},
+								},
+							};
+						}
+						const published = await publishPost(
+							{
+								...attachPlan.editExisting,
+								coverImage: coverPath,
+								coverPrompt:
+									args.prompt?.trim() || attachPlan.editExisting.coverPrompt,
+								status: attachPlan.targetStatus,
+							},
+							{ actorUserId: attachPlan.actorUserId },
+						);
+						return {
+							...result,
+							attached: true,
+							post: published,
+						};
+					},
+				),
+		);
+
 		server.registerTool(
 			"upload_media",
 			toolConfig(getInfo("upload_media"), {

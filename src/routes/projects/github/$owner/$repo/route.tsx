@@ -24,6 +24,7 @@ import {
 	getProjectRepos,
 	type ProjectRepo,
 } from "#/features/projects/github-mcp/server";
+import { profileFromMatches } from "#/features/site/root-data";
 import { useLocale, useM } from "#/lib/locale";
 import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
@@ -43,8 +44,9 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 		if (!repo) throw notFound();
 		return { repo, readmeMeta };
 	},
-	head: ({ loaderData, params }) => {
+	head: ({ loaderData, params, matches }) => {
 		const repo = loaderData?.repo;
+		const profile = profileFromMatches(matches);
 		if (!repo) {
 			return pageHead({
 				title: m.project_repo_not_found_title(),
@@ -69,19 +71,22 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 			// canonical 由各子路由分别输出，避免父布局与子路由出现多个 canonical
 			canonical: false,
 			jsonLd: [
-				jsonLdSoftwareSourceCode({
-					title: repo.title,
-					fullName: repo.fullName,
-					description:
-						description ||
-						m.project_repo_open_source_desc({ title: repo.title }),
-					url: repo.url,
-					language: repo.language,
-					keywords: stack,
-					createdAt: repo.createdAt || undefined,
-					pushedAt: repo.pushedAt || undefined,
-					path: `/projects/github/${params.owner}/${params.repo}`,
-				}),
+				jsonLdSoftwareSourceCode(
+					{
+						title: repo.title,
+						fullName: repo.fullName,
+						description:
+							description ||
+							m.project_repo_open_source_desc({ title: repo.title }),
+						url: repo.url,
+						language: repo.language,
+						keywords: stack,
+						createdAt: repo.createdAt || undefined,
+						pushedAt: repo.pushedAt || undefined,
+						path: `/projects/github/${params.owner}/${params.repo}`,
+					},
+					profile,
+				),
 			],
 		});
 	},

@@ -44,7 +44,7 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
    ```
 3. 工具与权限：
    - 普通访客（默认 `posts:read`）：`list_posts`、`get_post`，仅能读取已发布文章元数据 / 正文（HTML、TOC）。
-   - 站长（`juwenzhang`，全部权限）：`list_posts`、`get_post`（含草稿与后台元数据）、`create_post`、`update_post`、`publish_post`、`delete_post`（需 `confirm=true`）、`publish_markdown`、`upload_media`。
+   - 站长（`juwenzhang`，全部权限）：`list_posts`、`get_post`（含草稿与后台元数据）、`create_post`、`update_post`、`publish_post`、`delete_post`（需 `confirm=true`）、`publish_markdown`、`generate_post_cover`、`upload_media`。
 4. 写工具支持 `idempotencyKey`（8-128 字符）：同一令牌 + 工具 + 幂等键在 24 小时内重放首次结果；相同键但参数不同会报冲突；失败会清理 pending 记录允许重试。
 5. 权限数据保存在 PostgreSQL：`mcp_users`（站长自动 OWNER；普通访客 STANDARD，可在 `/account/mcp` 由站长追加授权）、`mcp_access_tokens`、`mcp_idempotency_keys`。首次部署新增表后执行一次 `pnpm db:push`。
 6. 文章卡片与文章详情页顶部均提供「MCP 提示词」入口：弹窗内可复制 MCP 配置引导（令牌入口、Claude Code CLI / `.mcp.json` 示例）以及当前文章的提示词。提示词按当前登录用户的 MCP 权限展示：所有账号都有查 / 获取提示词；拥有 `posts:write` 追加新建 / 更新提示词；拥有 `posts:publish` 追加发布提示词；拥有 `posts:delete` 追加删除提示词；站长（全部权限）会看到完整增删改查更新提示词。
@@ -53,7 +53,7 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
 ### 多用户协作、审核与可见性
 - **协作者**：`post_collaborators` 关联 `users`，文章卡片与详情页顶部展示作者/协作者头像与名字；旧文章回填站长为作者。
 - **可见性**：文章支持 `public` / `private`。公开文章所有用户可见（未登录仍只展示预览）；私有文章仅站长与发布者可见，不进入公开列表、搜索、sitemap、llms、分享链接，也不上传到公开 ImageKit 路径。
-- **审核流**：非站长作者通过工作台 / MCP `submit_for_review` 提交后进入 `pending_review`，待审核内容不生成公开资源；站长在 `/blog/manage（待审核）` 通过或驳回，系统写入通知并按配置发送邮件。
+- **审核流**：非站长作者通过工作台 / MCP `submit_for_review` 提交后进入 `pending_review`，待审核内容不生成公开资源；站长在 `/settings/manage?status=pending_review` 通过或驳回，系统写入通知并按配置发送邮件。
 - **个人文章管理**：登录用户可在 `/account/posts` 管理自己的文章（筛选、编辑、提交审核、公开/私有切换、删除草稿 / 私有文章）；公开需要站长审核。
 - **权限申请**：访客在 `/account/mcp` 提交权限申请与理由，站长审批后权限立即生效并通知申请人。
 - **搜索筛选**：`/blog` 顶部支持全文内容、标签、协作者组合筛选，结果按相关度排序（标题 > 标签 > 摘要 > slug > 正文词频），搜索交互仅在客户端局部更新不整页刷新；发布 / 更新时维护 `searchText`，旧数据可运行 `pnpm db:backfill` 回填。搜索热词保存在 `blog_search_terms` 并使用 Redis 60s 缓存，前端展示热门搜索词可点击检索；MCP 提供 `search_posts` / `get_hot_searches` / `get_writing_prompt` / `create_post_share_link` 工具。
@@ -75,8 +75,8 @@ curl -s http://localhost:3000/blog/<slug> | grep -E '<title>|canonical|og:|ld\+j
 浏览器检查：列表封面、详情头图、TOC、中英文文案、未登录门禁与站长写作入口。
 
 ## 页面级内容更新
-- 个人信息 / 联系方式 / 技术栈：登录站长账号后进入 `/blog/manage?tab=profile` 在线编辑（PostgreSQL `site_profile` 为事实源；同步影响 Header、Footer、首页、关于页、经历页、简历分享文本、Person JSON-LD、FAQ、`llms.txt` 与 SEO 元数据）。「恢复默认」会把当前 `src/data/profile.ts` 的 seed 写回数据库。
-- 作品集清单：在 `/blog/manage?tab=projects` 在线增删改、上下排序、切换精选 / 可见状态（PostgreSQL `projects` 为事实源；同步影响 `/projects/github`、`/experience` 项目经历、`/about` 精选项目、`sitemap.xml`、`llms.txt` 与 GitHub MCP 仓库列表）。封面目前填写 URL 并即时预览；GitHub 动态元数据仍由 Server Functions 拉取。
+- 个人信息 / 联系方式 / 技术栈：登录站长账号后进入 `/settings/manage?tab=profile` 在线编辑（PostgreSQL `site_profile` 为事实源；同步影响 Header、Footer、首页、关于页、经历页、简历分享文本、Person JSON-LD、FAQ、`llms.txt` 与 SEO 元数据）。「恢复默认」会把当前 `src/data/profile.ts` 的 seed 写回数据库。
+- 作品集清单：在 `/settings/manage?tab=projects` 在线增删改、上下排序、切换精选 / 可见状态（PostgreSQL `projects` 为事实源；同步影响 `/projects/github`、`/experience` 项目经历、`/about` 精选项目、`sitemap.xml`、`llms.txt` 与 GitHub MCP 仓库列表）。封面目前填写 URL 并即时预览；GitHub 动态元数据仍由 Server Functions 拉取。
 - 数据初始化：首次部署或新环境执行 `pnpm db:push && pnpm db:seed-site`，会幂等地把 `src/data/profile.ts`、`src/data/projects.ts` 写入数据库（不覆盖已有编辑数据）。`src/data/*` 仅作为 seed / 类型 / DB 异常时的 fallback。
 - 缓存：`site:profile:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s），站长每次保存 CRUD 后自动失效并刷新根布局数据。
 - 工作 / 实习经历：修改 `src/data/experience.ts`（影响 `/experience` 合并页；项目 / GitHub 类经历由数据库中的 Project 动态生成；旧 `/work`、`/internship` 重定向到 `/experience`）。

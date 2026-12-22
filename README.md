@@ -97,7 +97,7 @@ PostgreSQL（事实源）── Redis（派生缓存）── MongoDB（读模�
 - **内容状态**：`DRAFT` / `PENDING_REVIEW` / `PUBLISHED` / `ARCHIVED`
 - **可见性**：`PUBLIC`（所有用户可见，未登录保留正文预览限制）/ `PRIVATE`（仅站长与作者可见）
 - **协作者**：`post_collaborators` 关联统一用户表，列表卡片与详情页顶部展示头像、名字、角色
-- **审核流**：非站长作者发布需提交审核；站长在 `/blog/manage` 的「待审核」筛选下通过 / 驳回，结果通过站内通知 + 邮件通知作者
+- **审核流**：非站长作者发布需提交审核；站长在 `/settings/manage` 的「待审核」筛选下通过 / 驳回，结果通过站内通知 + 邮件通知作者
 - **搜索**
   - `/blog` 顶部筛选栏：全文关键词、Tag、协作者组合筛选
   - 纯客户端局部更新（不写 URL、不整页刷新、输入框不失焦）
@@ -136,16 +136,16 @@ PostgreSQL（事实源）── Redis（派生缓存）── MongoDB（读模�
 | `posts:publish` | 直接发布 / 审核通过（站长） |
 | `posts:review` | 审核文章（站长 / 指定审核人） |
 | `posts:delete` | 删除文章（站长；作者可删除自己的草稿 / 私有文章） |
-| `media:write` | 上传媒体到 ImageKit |
+| `media:write` | 生成文章封面 / 上传媒体到 ImageKit |
 
-#### 工具列表（15 个）
+#### 工具列表（16 个）
 
 - **读取 / 搜索**：`list_posts`、`get_post`、`search_posts`、`get_hot_searches`
 - **写作辅助**：`get_writing_prompt`、`create_post_share_link`
 - **写作 / 编辑**：`create_post`、`update_post`、`publish_markdown`
 - **审核**：`submit_for_review`、`list_pending_reviews`、`review_post`
 - **发布 / 删除**：`publish_post`、`delete_post`
-- **媒体**：`upload_media`
+- **媒体 / 封面**：`generate_post_cover`（自动沿用文章信息生成 1200×630 WebP 封面并上传 ImageKit，支持预览与写回文章）、`upload_media`
 
 #### 幂等性
 
@@ -181,7 +181,7 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 站点 `/projects/mcp` 提供 6 套远程 MCP Playground：
 
-- **Blog MCP**（`/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
+- **Blog MCP**（`/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、封面生成、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
 - GitHub MCP（客户端自带 Token，仓库 / 提交 / diff / README / 代码 / 语言统计）
 - Database MCP（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读）
 - MQ MCP（Kafka / RabbitMQ / Pulsar / MQTT 只读）
@@ -192,10 +192,10 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 5. 作品集与经历
 
-- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/blog/manage?tab=projects` 在线增删改 / 排序 / 显隐）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
+- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/settings/manage?tab=projects` 在线增删改 / 排序 / 显隐）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
 - **Material Icons**：`/projects/material-icons` 图标库
 - **工作与实习经历**：`/experience` 合并页，支持类型筛选；旧 `/work`、`/internship` 307 重定向
-- **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD（个人资料来自 PostgreSQL，可在 `/blog/manage?tab=profile` 在线编辑）
+- **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD（个人资料来自 PostgreSQL，可在 `/settings/manage?tab=profile` 在线编辑）
 
 ---
 
@@ -322,8 +322,8 @@ pnpm dev
 | `/blog` | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词 |
 | `/blog/$slug` | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见） |
 | `/blog/new`、`/blog/edit/$slug` | 写作 / 编辑（站长与有权限作者） |
-| `/blog/manage` | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核筛选、通过 / 驳回） |
-| `/blog/review` | 兼容跳转 → `/blog/manage?status=pending_review` |
+| `/settings/manage` | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核筛选、通过 / 驳回） |
+| `/blog/review` | 兼容跳转 → `/settings/manage?status=pending_review` |
 | `/account/posts` | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除） |
 | `/account/mcp/tokens` | MCP 令牌申请与管理 |
 | `/account/mcp/permissions` | 权限申请、审批与用户权限管理 |

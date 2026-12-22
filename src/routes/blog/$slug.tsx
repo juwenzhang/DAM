@@ -9,6 +9,7 @@ import {
 	localizedPostTitle,
 } from "#/features/blog/index";
 import { getPostBySlug } from "#/features/blog/server";
+import { profileFromMatches } from "#/features/site/root-data";
 import { jsonLdBlogPosting, jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/blog/$slug")({
 		if (!post) throw notFound();
 		return post;
 	},
-	head: ({ loaderData, params }) => {
+	head: ({ loaderData, params, matches }) => {
 		if (!loaderData) {
 			return pageHead({
 				title: m.blog_post_not_found_title(),
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/blog/$slug")({
 		}
 		const locale = getLocale();
 		const post = loaderData;
+		const profile = profileFromMatches(matches);
 		const title = localizedPostTitle(post, locale);
 		const description =
 			localizedPostDescription(post, locale) ||
@@ -47,13 +49,17 @@ export const Route = createFileRoute("/blog/$slug")({
 				publishedTime: post.date,
 				modifiedTime: post.date,
 				section: m.blog_post_section(),
+				author: profile.github || profile.name,
 			},
 			jsonLd: [
-				jsonLdBlogPosting({
-					...post,
-					title,
-					description,
-				}),
+				jsonLdBlogPosting(
+					{
+						...post,
+						title,
+						description,
+					},
+					profile,
+				),
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
 					{ name: m.nav_blog(), path: "/blog" },

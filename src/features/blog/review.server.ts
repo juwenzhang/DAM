@@ -50,7 +50,7 @@ export async function submitPostForReview(input: {
 		type: NotificationType.POST_SUBMITTED,
 		title: `新的文章待审核：${editable.title}`,
 		body: `作者：${authorName}（@${actor?.githubLogin || "unknown"}）\n文章：${editable.title}（/${input.slug}）${noteLine}`,
-		link: "/blog/manage?status=pending_review",
+		link: "/settings/manage?status=pending_review",
 		actorUserId: input.actorUserId,
 		postId: postId ?? null,
 		metadata: { slug: input.slug, version: result.version },

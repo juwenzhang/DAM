@@ -43,7 +43,7 @@
 - [x] Vercel 部署说明（含 GitHub Token 配置见 `docs/guides/development.md`）
 - [x] 文档更新（架构、PRD、SOP、ADR）
 - [x] Blog MCP：`/api/blog` 远程端点（站内令牌鉴权、`mcp_users` 权限表、工具级权限、写操作幂等、`/account/mcp` 令牌与权限管理页）
-- [x] 多用户迭代：统一 `users` 表与头像、`post_collaborators` 协作者、文章公开/私有可见性、个人文章管理页 `/account/posts`、审核流 `/blog/manage（待审核）` 与 `PENDING_REVIEW`、站内通知与 Header 铃铛、Resend 邮件（可降级）、访客权限申请审批、博客全文/标签/协作者搜索筛选、`searchText` 回填与缓存 schema 升级
+- [x] 多用户迭代：统一 `users` 表与头像、`post_collaborators` 协作者、文章公开/私有可见性、个人文章管理页 `/account/posts`、审核流 `/settings/manage?status=pending_review` 与 `PENDING_REVIEW`、站内通知与 Header 铃铛、Resend 邮件（可降级）、访客权限申请审批、博客全文/标签/协作者搜索筛选、`searchText` 回填与缓存 schema 升级
 
 验收：生产构建下页面 SSR 正常、SEO 标签完整、404 状态码正确、导航有骨架屏与预加载
 

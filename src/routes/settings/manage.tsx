@@ -60,7 +60,7 @@ type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
 type ManageTab = "posts" | "shares" | "profile" | "projects";
 
-export const Route = createFileRoute("/blog/manage")({
+export const Route = createFileRoute("/settings/manage")({
 	validateSearch: (
 		search: Record<string, unknown>,
 	): { status?: StatusFilter; tab?: ManageTab } => {
@@ -88,7 +88,7 @@ export const Route = createFileRoute("/blog/manage")({
 		pageHead({
 			title: `${m.blog_manage_title()} | DAM`,
 			description: m.blog_manage_kicker(),
-			path: "/blog/manage",
+			path: "/settings/manage",
 			noIndex: true,
 		}),
 	loader: async () => {
@@ -219,7 +219,7 @@ function ManagePostsPage() {
 	const changeStatusFilter = (value: StatusFilter) => {
 		setStatusFilter(value);
 		void navigate({
-			to: "/blog/manage",
+			to: "/settings/manage",
 			search: { status: value === "all" ? undefined : value },
 			replace: true,
 		});
@@ -227,9 +227,9 @@ function ManagePostsPage() {
 
 	const switchTab = (nextTab: ManageTab) => {
 		void navigate({
-			to: "/blog/manage",
+			to: "/settings/manage",
 			search:
-				nextTab === "shares" ? { tab: "shares" } : { status: search.status },
+				nextTab === "posts" ? { status: search.status } : { tab: nextTab },
 			replace: true,
 		});
 	};

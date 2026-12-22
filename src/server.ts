@@ -8,6 +8,15 @@ import { paraglideMiddleware } from "./paraglide/server";
  */
 export default {
 	fetch(req: Request): Promise<Response> {
+		const legacyManage = new URL(req.url).pathname.match(
+			/^\/(?:(en|zh-CN)\/)?blog\/manage\/?$/,
+		);
+		if (legacyManage) {
+			const url = new URL(req.url);
+			const prefix = legacyManage[1] ? `/${legacyManage[1]}` : "";
+			url.pathname = `${prefix}/settings/manage`;
+			return Promise.resolve(Response.redirect(url, 308));
+		}
 		return paraglideMiddleware(req, () => handler.fetch(req));
 	},
 };

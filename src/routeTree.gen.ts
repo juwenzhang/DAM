@@ -26,11 +26,11 @@ import { Route as AccountMcpRouteRouteImport } from './routes/account/mcp/route'
 import { Route as AccountPostsRouteImport } from './routes/account/posts'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
-import { Route as BlogManageRouteImport } from './routes/blog/manage'
 import { Route as BlogNewRouteImport } from './routes/blog/new'
 import { Route as BlogReviewRouteImport } from './routes/blog/review'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsMaterialIconsRouteImport } from './routes/projects/material-icons'
+import { Route as SettingsManageRouteImport } from './routes/settings/manage'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
 import { Route as AccountMcpPermissionsRouteImport } from './routes/account/mcp/permissions'
@@ -148,11 +148,6 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogRouteRoute,
 } as any)
-const BlogManageRoute = BlogManageRouteImport.update({
-  id: '/manage',
-  path: '/manage',
-  getParentRoute: () => BlogRouteRoute,
-} as any)
 const BlogNewRoute = BlogNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -172,6 +167,11 @@ const ProjectsMaterialIconsRoute = ProjectsMaterialIconsRouteImport.update({
   id: '/material-icons',
   path: '/material-icons',
   getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const SettingsManageRoute = SettingsManageRouteImport.update({
+  id: '/settings/manage',
+  path: '/settings/manage',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
@@ -353,10 +353,10 @@ export interface FileRoutesByFullPath {
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -405,10 +405,10 @@ export interface FileRoutesByTo {
   '/work': typeof WorkRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -459,10 +459,10 @@ export interface FileRoutesById {
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
-  '/blog/manage': typeof BlogManageRoute
   '/blog/new': typeof BlogNewRoute
   '/blog/review': typeof BlogReviewRoute
   '/projects/material-icons': typeof ProjectsMaterialIconsRoute
+  '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -516,10 +516,10 @@ export interface FileRouteTypes {
     | '/account/mcp'
     | '/account/posts'
     | '/blog/$slug'
-    | '/blog/manage'
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/manage'
     | '/share/$token'
     | '/blog/'
     | '/projects/'
@@ -568,10 +568,10 @@ export interface FileRouteTypes {
     | '/work'
     | '/account/posts'
     | '/blog/$slug'
-    | '/blog/manage'
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/manage'
     | '/share/$token'
     | '/blog'
     | '/projects'
@@ -621,10 +621,10 @@ export interface FileRouteTypes {
     | '/account/mcp'
     | '/account/posts'
     | '/blog/$slug'
-    | '/blog/manage'
     | '/blog/new'
     | '/blog/review'
     | '/projects/material-icons'
+    | '/settings/manage'
     | '/share/$token'
     | '/blog/'
     | '/projects/'
@@ -676,6 +676,7 @@ export interface RootRouteChildren {
   WorkRoute: typeof WorkRoute
   AccountMcpRouteRoute: typeof AccountMcpRouteRouteWithChildren
   AccountPostsRoute: typeof AccountPostsRoute
+  SettingsManageRoute: typeof SettingsManageRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
@@ -808,13 +809,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof BlogRouteRoute
     }
-    '/blog/manage': {
-      id: '/blog/manage'
-      path: '/manage'
-      fullPath: '/blog/manage'
-      preLoaderRoute: typeof BlogManageRouteImport
-      parentRoute: typeof BlogRouteRoute
-    }
     '/blog/new': {
       id: '/blog/new'
       path: '/new'
@@ -842,6 +836,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/material-icons'
       preLoaderRoute: typeof ProjectsMaterialIconsRouteImport
       parentRoute: typeof ProjectsRouteRoute
+    }
+    '/settings/manage': {
+      id: '/settings/manage'
+      path: '/settings/manage'
+      fullPath: '/settings/manage'
+      preLoaderRoute: typeof SettingsManageRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/share/$token': {
       id: '/share/$token'
@@ -1065,7 +1066,6 @@ declare module '@tanstack/react-router' {
 
 interface BlogRouteRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
-  BlogManageRoute: typeof BlogManageRoute
   BlogNewRoute: typeof BlogNewRoute
   BlogReviewRoute: typeof BlogReviewRoute
   BlogIndexRoute: typeof BlogIndexRoute
@@ -1074,7 +1074,6 @@ interface BlogRouteRouteChildren {
 
 const BlogRouteRouteChildren: BlogRouteRouteChildren = {
   BlogSlugRoute: BlogSlugRoute,
-  BlogManageRoute: BlogManageRoute,
   BlogNewRoute: BlogNewRoute,
   BlogReviewRoute: BlogReviewRoute,
   BlogIndexRoute: BlogIndexRoute,
@@ -1192,6 +1191,7 @@ const rootRouteChildren: RootRouteChildren = {
   WorkRoute: WorkRoute,
   AccountMcpRouteRoute: AccountMcpRouteRouteWithChildren,
   AccountPostsRoute: AccountPostsRoute,
+  SettingsManageRoute: SettingsManageRoute,
   ShareTokenRoute: ShareTokenRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,

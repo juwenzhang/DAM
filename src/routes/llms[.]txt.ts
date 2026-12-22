@@ -4,7 +4,7 @@ import {
 	getPublicProjects,
 	getSiteProfile,
 } from "#/features/site/content.server";
-import { SITE_DESCRIPTION, SITE_URL } from "#/lib/seo";
+import { SITE_URL } from "#/lib/seo";
 
 interface LlmsPost {
 	slug: string;
@@ -30,10 +30,11 @@ async function buildLlmsTxt(): Promise<string> {
 		getPublicProjects(),
 	]);
 
+	const description = `${profile.name}（${profile.handle}）的个人数字枢纽：技术博客、开源作品集、工作与实习经历，专注${profile.focus}。`;
 	const lines: string[] = [
-		"# DAM — luhanxin 的个人开发枢纽",
+		`# DAM — ${profile.name} 的个人开发枢纽`,
 		"",
-		`> ${SITE_DESCRIPTION}`,
+		`> ${description}`,
 		"",
 		"## 站点简介",
 		`- 站点名称：DAM（Personal Dev Hub）`,
@@ -46,6 +47,8 @@ async function buildLlmsTxt(): Promise<string> {
 		`- [首页](${SITE_URL}/): 个人介绍、技术栈、GitHub 实时统计与最新日志`,
 		`- [博客](${SITE_URL}/blog): 技术笔记与实验日志列表`,
 		`- [作品集](${SITE_URL}/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
+		`- [MCP Market](${SITE_URL}/projects/mcp): 6 套远程 MCP Playground（GitHub、Database、MQ、Vector、Register & Config 与站内 Blog MCP）`,
+		`- [Blog MCP](${SITE_URL}/projects/mcp/blog): 站内博客写作与内容管理远程 MCP，支持令牌权限、写操作幂等与文章发布`,
 		`- [Material Icons](${SITE_URL}/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
 		`- [工作与实习](${SITE_URL}/experience): 聚合工作与实习经历，支持按类型筛选`,
 		`- [关于](${SITE_URL}/about): 作者简介、联系方式、技术栈与常见问题`,

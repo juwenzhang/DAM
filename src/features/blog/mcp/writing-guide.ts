@@ -79,7 +79,7 @@ export function buildArticleWritingPrompt(
 		"",
 		"## 五、推荐发布流程（使用 dam-blog MCP）",
 		"1. 如需更新已有文章：先调用 `get_post` 读取当前内容，再用 `update_post` 只传需要修改的字段，并带唯一 `idempotencyKey`。",
-		"2. 生成封面：可先在本地生成 WebP，再调用 `upload_media` 上传到 `/dam-blog-covers/<slug>`（使用 `dataBase64` 或 `url`，并带 `idempotencyKey`）。",
+		"2. 生成封面：调用 `generate_post_cover`（传 `slug`，自动沿用文章标题 / 摘要 / 标签 / 正文 / coverPrompt，默认生成并上传到 ImageKit `/dam-blog-covers/<slug>`，返回 `coverImage` 路径与 CDN URL；`upload=false` 可预览 dataUrl；`attachToPost=true` 可直接写回已有文章封面）。只有需要上传自有图片时才使用 `upload_media`。",
 		"3. 发布文章：调用 `publish_markdown`，传入完整 Markdown（含 frontmatter），`status` 默认 `published`，并带唯一 `idempotencyKey`。",
 		"4. 发布后调用 `get_post` 校验标题、状态、版本、封面 URL 与内容长度。",
 		"5. 如需分享：调用 `create_post_share_link` 获取文章限时分享链接（默认 10 位未登录访客、7 天有效），并带 `idempotencyKey`。",
@@ -110,7 +110,7 @@ export function buildArticleWritingPrompt(
 		],
 		workflow: [
 			"get_post（更新已有文章时先读取）",
-			"upload_media（上传封面到 /dam-blog-covers/<slug>）",
+			"generate_post_cover（生成并上传封面到 /dam-blog-covers/<slug>）",
 			"publish_markdown（发布完整 Markdown，带 idempotencyKey）",
 			"get_post（校验发布结果）",
 			"create_post_share_link（需要分享时生成限时链接）",
