@@ -1,3 +1,4 @@
+import { Octokit } from "@octokit/rest";
 import type { SessionUser } from "./session.server";
 
 export interface GithubOAuthConfig {
@@ -43,46 +44,53 @@ export function buildGithubAuthorizeUrl(
 	return url.toString();
 }
 
+function getErrorStatus(error: unknown): number | undefined {
+	return typeof error === "object" && error !== null && "status" in error
+		? ((error as { status?: unknown }).status as number | undefined)
+		: undefined;
+}
+
+/**
+ * OAuth code 换 access token：
+ * 使用 @octokit/rest 的 request（baseUrl 指向 github.com），
+ * User-Agent 由 Octokit 库自动生成，无需手写模拟 UA。
+ */
 export async function exchangeGithubCode(
 	config: GithubOAuthConfig,
 	code: string,
 ): Promise<string> {
-	const response = await fetch("https://github.com/login/oauth/access_token", {
-		method: "POST",
-		headers: {
-			Accept: "application/json",
-			"Content-Type": "application/json",
-			"User-Agent": "DAM",
-		},
-		body: JSON.stringify({
+	const octokit = new Octokit({ baseUrl: "https://github.com" });
+	try {
+		const response = await octokit.request("POST /login/oauth/access_token", {
+			headers: {
+				Accept: "application/json",
+				"Content-Type": "application/json",
+			},
 			client_id: config.clientId,
 			client_secret: config.clientSecret,
 			code,
 			redirect_uri: config.redirectUri,
-		}),
-	});
-	if (!response.ok) {
-		throw new Error(`GitHub token exchange failed: ${response.status}`);
+		});
+		const data = response.data as {
+			access_token?: string;
+			error?: string;
+			error_description?: string;
+		};
+		if (!data.access_token) {
+			throw new Error(
+				data.error_description || data.error || "GitHub token exchange failed",
+			);
+		}
+		return data.access_token;
+	} catch (error) {
+		if (error instanceof Error) {
+			const status = getErrorStatus(error);
+			throw new Error(
+				`GitHub token exchange failed${status ? `: ${status}` : `: ${error.message}`}`,
+			);
+		}
+		throw new Error("GitHub token exchange failed");
 	}
-	const data = (await response.json()) as {
-		access_token?: string;
-		error?: string;
-		error_description?: string;
-	};
-	if (!data.access_token) {
-		throw new Error(
-			data.error_description || data.error || "GitHub token exchange failed",
-		);
-	}
-	return data.access_token;
-}
-
-interface GithubProfile {
-	id: number;
-	login: string;
-	name?: string | null;
-	email?: string | null;
-	avatar_url?: string | null;
 }
 
 interface GithubEmail {
@@ -92,19 +100,12 @@ interface GithubEmail {
 }
 
 async function fetchGithubPrimaryEmail(
-	accessToken: string,
+	octokit: Octokit,
 ): Promise<string | null> {
 	try {
-		const response = await fetch("https://api.github.com/user/emails", {
-			headers: {
-				Authorization: `Bearer ${accessToken}`,
-				Accept: "application/vnd.github+json",
-				"User-Agent": "DAM",
-			},
-		});
-		if (!response.ok) return null;
-		const emails = (await response.json()) as GithubEmail[];
-		if (!Array.isArray(emails)) return null;
+		const { data } = await octokit.rest.users.listEmailsForAuthenticatedUser();
+		if (!Array.isArray(data)) return null;
+		const emails = data as GithubEmail[];
 		const primary = emails.find((item) => item.primary && item.verified);
 		if (primary?.email) return primary.email;
 		return emails.find((item) => item.verified && item.email)?.email ?? null;
@@ -116,22 +117,22 @@ async function fetchGithubPrimaryEmail(
 export async function fetchGithubSessionUser(
 	accessToken: string,
 ): Promise<SessionUser> {
-	const response = await fetch("https://api.github.com/user", {
-		headers: {
-			Authorization: `Bearer ${accessToken}`,
-			Accept: "application/vnd.github+json",
-			"User-Agent": "DAM",
-		},
-	});
-	if (!response.ok) {
-		throw new Error(`GitHub user fetch failed: ${response.status}`);
+	const octokit = new Octokit({ auth: accessToken });
+	let profile: Awaited<
+		ReturnType<typeof octokit.rest.users.getAuthenticated>
+	>["data"];
+	try {
+		const response = await octokit.rest.users.getAuthenticated();
+		profile = response.data;
+	} catch (error) {
+		const status = getErrorStatus(error);
+		throw new Error(`GitHub user fetch failed${status ? `: ${status}` : ""}`);
 	}
-	const profile = (await response.json()) as GithubProfile;
 	if (!profile?.id || !profile.login) {
 		throw new Error("GitHub user profile is incomplete");
 	}
 	const email =
-		profile.email || (await fetchGithubPrimaryEmail(accessToken)) || null;
+		profile.email || (await fetchGithubPrimaryEmail(octokit)) || null;
 	return {
 		id: String(profile.id),
 		login: profile.login,
