@@ -56,7 +56,7 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
 - **审核流**：非站长作者通过工作台 / MCP `submit_for_review` 提交后进入 `pending_review`，待审核内容不生成公开资源；站长在 `/blog/manage（待审核）` 通过或驳回，系统写入通知并按配置发送邮件。
 - **个人文章管理**：登录用户可在 `/account/posts` 管理自己的文章（筛选、编辑、提交审核、公开/私有切换、删除草稿 / 私有文章）；公开需要站长审核。
 - **权限申请**：访客在 `/account/mcp` 提交权限申请与理由，站长审批后权限立即生效并通知申请人。
-- **搜索筛选**：`/blog` 顶部支持全文内容、标签、协作者组合筛选；发布 / 更新时维护 `searchText`，旧数据可运行 `pnpm db:backfill` 回填。
+- **搜索筛选**：`/blog` 顶部支持全文内容、标签、协作者组合筛选，结果按相关度排序（标题 > 标签 > 摘要 > slug > 正文词频），搜索交互仅在客户端局部更新不整页刷新；发布 / 更新时维护 `searchText`，旧数据可运行 `pnpm db:backfill` 回填。搜索热词保存在 `blog_search_terms` 并使用 Redis 60s 缓存，前端展示热门搜索词可点击检索；MCP 提供 `search_posts` / `get_hot_searches` 工具。
 - **通知**：Header 铃铛展示站内通知与未读数量（60s 轮询，Redis 可选未读缓存）；提交审核、审核结果、权限申请与审批会触发通知；配置 `RESEND_API_KEY` 后同步发送邮件，未配置自动降级为仅站内通知。
 
 ### 访问控制与缓存

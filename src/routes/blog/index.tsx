@@ -13,39 +13,13 @@ import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 
-interface BlogSearch {
-	q?: string;
-	tag?: string;
-	collaborator?: string;
-}
-
 export const Route = createFileRoute("/blog/")({
-	validateSearch: (search: Record<string, unknown>): BlogSearch => {
-		const read = (key: string) =>
-			typeof search[key] === "string"
-				? (search[key] as string).trim().slice(0, 80) || undefined
-				: undefined;
-		return {
-			q: read("q"),
-			tag: read("tag"),
-			collaborator: read("collaborator"),
-		};
-	},
-	loaderDeps: ({ search }) => ({
-		q: search.q ?? "",
-		tag: search.tag ?? "",
-		collaborator: search.collaborator ?? "",
-	}),
-	loader: async ({ deps }) => searchPostsFn({ data: deps }),
+	// 搜索/筛选是纯客户端局部状态（与文章管理页一致），不写 URL、不触发路由 loader 重跑
+	loader: async () => searchPostsFn({ data: {} }),
 	head: ({ loaderData }) => {
 		const locale = getLocale();
 		const posts = loaderData?.posts ?? [];
 		const totalPublished = loaderData?.totalPublished ?? posts.length;
-		const hasFilter = Boolean(
-			loaderData?.query.q ||
-				loaderData?.query.tag ||
-				loaderData?.query.collaborator,
-		);
 		const description = m.blog_meta_description({
 			count: `${totalPublished}`,
 		});
@@ -53,7 +27,6 @@ export const Route = createFileRoute("/blog/")({
 			title: m.blog_meta_title(),
 			description,
 			path: "/blog",
-			noIndex: hasFilter,
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },

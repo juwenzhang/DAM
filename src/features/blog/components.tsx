@@ -280,8 +280,8 @@ function BlogFilters({
 }
 
 /**
- * 博客列表浏览器：筛选/搜索全部在客户端局部更新，不触发路由刷新；
- * 服务端按匹配度排序返回结果，URL query 仅通过 replaceState 静默同步。
+ * 博客列表浏览器：筛选/搜索全部在客户端局部更新，不写 URL、不触发路由刷新；
+ * 服务端按匹配度排序返回结果，只更新筛选区与文章列表。
  */
 export function BlogBrowser({
 	initialResult,
@@ -325,25 +325,6 @@ export function BlogBrowser({
 		}, 300);
 		return () => window.clearTimeout(timer);
 	}, [qInput, query.q]);
-
-	useEffect(() => {
-		if (!hydrated) return;
-		const url = new URL(window.location.href);
-		const entries = [
-			["q", query.q],
-			["tag", query.tag],
-			["collaborator", query.collaborator],
-		] as const;
-		for (const [key, value] of entries) {
-			if (value) url.searchParams.set(key, value);
-			else url.searchParams.delete(key);
-		}
-		window.history.replaceState(
-			window.history.state,
-			"",
-			`${url.pathname}${url.search}${url.hash}`,
-		);
-	}, [hydrated, query]);
 
 	const isInitialQuery =
 		query.q === initialResult.query.q &&
