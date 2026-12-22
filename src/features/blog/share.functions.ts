@@ -87,3 +87,51 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 		}
 		return result;
 	});
+
+const shareTokenIdSchema = (data: unknown): string | null => {
+	const id =
+		typeof data === "object" && data !== null && "id" in data
+			? (data as { id?: unknown }).id
+			: data;
+	if (typeof id !== "string") return null;
+	const trimmed = id.trim();
+	return trimmed.length > 0 && trimmed.length <= 64 ? trimmed : null;
+};
+
+export const listShareTokensFn = createServerFn({ method: "GET" }).handler(
+	async () => {
+		const { getViewer } = await import("#/features/auth/auth.server");
+		const viewer = await getViewer();
+		if (!viewer.isOwner) {
+			return { allowed: false as const, tokens: [] };
+		}
+		const { listShareTokensForAdmin } = await import("./share.server");
+		return { allowed: true as const, tokens: await listShareTokensForAdmin() };
+	},
+);
+
+export const revokeShareTokenFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const id = shareTokenIdSchema(data);
+		if (!id) throw new Error("无效的分享令牌 ID");
+		return id;
+	})
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { revokeShareTokenById } = await import("./share.server");
+		return { revoked: await revokeShareTokenById(ctx.data) };
+	});
+
+export const deleteShareTokenFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const id = shareTokenIdSchema(data);
+		if (!id) throw new Error("无效的分享令牌 ID");
+		return id;
+	})
+	.handler(async (ctx) => {
+		const { requireOwner } = await import("#/features/auth/auth.server");
+		await requireOwner();
+		const { deleteShareTokenById } = await import("./share.server");
+		return { deleted: await deleteShareTokenById(ctx.data) };
+	});

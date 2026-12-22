@@ -7,10 +7,12 @@ import {
 import {
 	Check,
 	Eye,
+	FileText,
 	Loader2,
 	Pencil,
 	Plus,
 	Search,
+	Share2,
 	Trash2,
 	X,
 } from "lucide-react";
@@ -32,6 +34,12 @@ import {
 	listAdminPostsFn,
 } from "#/features/blog/admin.functions";
 import { reviewPostFn } from "#/features/blog/review.functions";
+import {
+	deleteShareTokenFn,
+	listShareTokensFn,
+	revokeShareTokenFn,
+} from "#/features/blog/share.functions";
+import type { ShareTokenAdminView } from "#/features/blog/share.server";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
@@ -39,10 +47,13 @@ import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
+type ManageTab = "posts" | "shares";
+
 export const Route = createFileRoute("/blog/manage")({
 	validateSearch: (
 		search: Record<string, unknown>,
-	): { status?: StatusFilter } => {
+	): { status?: StatusFilter; tab?: ManageTab } => {
+		const result: { status?: StatusFilter; tab?: ManageTab } = {};
 		const status = search.status;
 		if (
 			status === "all" ||
@@ -50,9 +61,12 @@ export const Route = createFileRoute("/blog/manage")({
 			status === "draft" ||
 			status === "pending_review"
 		) {
-			return { status };
+			result.status = status;
 		}
-		return {};
+		if (search.tab === "posts" || search.tab === "shares") {
+			result.tab = search.tab;
+		}
+		return result;
 	},
 	head: () =>
 		pageHead({
@@ -61,7 +75,16 @@ export const Route = createFileRoute("/blog/manage")({
 			path: "/blog/manage",
 			noIndex: true,
 		}),
-	loader: async () => listAdminPostsFn(),
+	loader: async () => {
+		const [postsData, sharesData] = await Promise.all([
+			listAdminPostsFn(),
+			listShareTokensFn(),
+		]);
+		return {
+			...postsData,
+			shareTokens: sharesData.allowed ? sharesData.tokens : [],
+		};
+	},
 	pendingComponent: PageSkeleton,
 	errorComponent: RouteError,
 	component: ManagePostsPage,
@@ -90,12 +113,40 @@ function adminStatusLabel(
 	return m.editor_status_draft();
 }
 
+function shareStatusLabel(
+	status: ShareTokenAdminView["status"],
+	m: ReturnType<typeof useM>,
+): string {
+	if (status === "active") return m.blog_manage_share_status_active();
+	if (status === "expired") return m.blog_manage_share_status_expired();
+	if (status === "exhausted") return m.blog_manage_share_status_exhausted();
+	return m.blog_manage_share_status_revoked();
+}
+
+function shareStatusClass(status: ShareTokenAdminView["status"]): string {
+	if (status === "active") {
+		return "border-emerald-400/40 bg-emerald-500/10 text-emerald-200";
+	}
+	if (status === "exhausted") {
+		return "border-amber-400/40 bg-amber-500/10 text-amber-200";
+	}
+	if (status === "expired") {
+		return "border-sky-400/40 bg-sky-500/10 text-sky-200";
+	}
+	return "border-(--chip-line) bg-(--chip-bg) text-(--ink-soft)";
+}
+
+function formatShareDate(iso: string): string {
+	return `${iso.slice(0, 16).replace("T", " ")} UTC`;
+}
+
 function ManagePostsPage() {
 	const m = useM();
 	const router = useRouter();
 	const navigate = useNavigate();
 	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
+	const tab: ManageTab = search.tab === "shares" ? "shares" : "posts";
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		search.status ?? "all",
@@ -105,6 +156,13 @@ function ManagePostsPage() {
 	const [rejectTarget, setRejectTarget] = useState<AdminPost | null>(null);
 	const [rejectNote, setRejectNote] = useState("");
 	const [reviewing, setReviewing] = useState<string | null>(null);
+	const [shareTarget, setShareTarget] = useState<{
+		token: ShareTokenAdminView;
+		action: "revoke" | "delete";
+	} | null>(null);
+	const [shareWorking, setShareWorking] = useState(false);
+	const [shareError, setShareError] = useState<string | null>(null);
+	const [shareNotice, setShareNotice] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 
@@ -121,6 +179,41 @@ function ManagePostsPage() {
 		});
 	};
 
+	const switchTab = (nextTab: ManageTab) => {
+		void navigate({
+			to: "/blog/manage",
+			search:
+				nextTab === "shares" ? { tab: "shares" } : { status: search.status },
+			replace: true,
+		});
+	};
+
+	async function handleShareAction() {
+		if (!shareTarget) return;
+		setShareWorking(true);
+		setShareError(null);
+		setShareNotice(null);
+		try {
+			if (shareTarget.action === "revoke") {
+				await revokeShareTokenFn({ data: { id: shareTarget.token.id } });
+				setShareNotice(m.blog_manage_share_revoked_notice());
+			} else {
+				await deleteShareTokenFn({ data: { id: shareTarget.token.id } });
+				setShareNotice(m.blog_manage_share_deleted_notice());
+			}
+			setShareTarget(null);
+			await router.invalidate();
+		} catch (shareActionError) {
+			setShareError(
+				shareActionError instanceof Error
+					? shareActionError.message
+					: m.blog_manage_share_action_failed(),
+			);
+		} finally {
+			setShareWorking(false);
+		}
+	}
+
 	if (!loaderData.allowed) {
 		return (
 			<div className="page-wrap pt-14 pb-24">
@@ -130,6 +223,7 @@ function ManagePostsPage() {
 	}
 
 	const posts = loaderData.posts as AdminPost[];
+	const shareTokens = loaderData.shareTokens as ShareTokenAdminView[];
 	const pendingCount = posts.filter(
 		(post) => post.status === "pending_review",
 	).length;
@@ -223,244 +317,446 @@ function ManagePostsPage() {
 				sub={m.blog_manage_sub()}
 			/>
 
-			<div className="mt-10 space-y-5">
-				{error && (
-					<div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-						{error}
-					</div>
-				)}
-				{notice && (
-					<div className="rounded-xl border border-(--line-strong) bg-(--chip-bg) px-4 py-3 text-sm text-(--sakura)">
-						{notice}
-					</div>
-				)}
+			<nav
+				aria-label={m.blog_manage_tabs_aria()}
+				className="rise-in island-shell mt-6 inline-flex max-w-full flex-wrap items-center gap-1 rounded-full p-1"
+			>
+				{(
+					[
+						["posts", m.blog_manage_tab_posts(), FileText, posts.length],
+						["shares", m.blog_manage_tab_shares(), Share2, shareTokens.length],
+					] as const
+				).map(([key, label, Icon, count]) => {
+					const active = tab === key;
+					return (
+						<button
+							key={key}
+							type="button"
+							onClick={() => switchTab(key)}
+							aria-current={active ? "page" : undefined}
+							className={cn(
+								"inline-flex items-center gap-2 rounded-full border px-4 py-2 font-mono text-xs transition-colors",
+								active
+									? "border-(--chip-line) bg-(--chip-bg) text-(--sakura)"
+									: "border-transparent text-(--ink-soft) hover:text-(--ink)",
+							)}
+						>
+							<Icon size={14} aria-hidden="true" />
+							{label}
+							<span className="text-(--ink-soft)">/ {count}</span>
+						</button>
+					);
+				})}
+			</nav>
 
-				<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<div className="flex flex-wrap items-center gap-2">
-							<label className="relative">
-								<span className="sr-only">
-									{m.blog_manage_search_placeholder()}
-								</span>
-								<Search
-									size={15}
-									aria-hidden="true"
-									className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--ink-soft)"
-								/>
-								<input
-									value={query}
-									onChange={(event) => setQuery(event.target.value)}
-									placeholder={m.blog_manage_search_placeholder()}
-									className="w-64 max-w-full rounded-xl border border-(--line) bg-(--chip-bg) py-2 pr-3 pl-9 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)"
-								/>
-							</label>
-							<div className="flex items-center gap-1 rounded-lg border border-(--line) bg-(--chip-bg) p-1">
-								{(
-									[
-										["all", m.blog_manage_filter_all()],
-										["published", m.blog_manage_filter_published()],
-										[
-											"pending_review",
-											pendingCount > 0
-												? `${m.editor_status_pending_review()} (${pendingCount})`
-												: m.editor_status_pending_review(),
-										],
-										["draft", m.blog_manage_filter_draft()],
-									] as const
-								).map(([value, label]) => (
-									<button
-										key={value}
-										type="button"
-										onClick={() => changeStatusFilter(value)}
-										className={cn(
-											"rounded-md px-3 py-1.5 text-xs transition-colors",
-											statusFilter === value
-												? "bg-(--sakura)/15 text-(--sakura)"
-												: "text-(--ink-soft) hover:text-(--ink)",
-										)}
+			{tab === "shares" ? (
+				<div className="mt-10 space-y-5">
+					{shareNotice && (
+						<div className="rounded-xl border border-(--line-strong) bg-(--chip-bg) px-4 py-3 text-sm text-(--sakura)">
+							{shareNotice}
+						</div>
+					)}
+					<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<p className="max-w-2xl text-sm leading-7 text-(--ink-soft)">
+								{m.blog_manage_share_desc()}
+							</p>
+							<span className="font-mono text-xs text-(--ink-soft)">
+								{m.blog_manage_share_count({
+									count: `${shareTokens.length}`,
+								})}
+							</span>
+						</div>
+					</Card>
+					{shareTokens.length === 0 ? (
+						<Card className="island-shell hud-corners rounded-2xl p-10 text-center text-sm text-(--ink-soft)">
+							{m.blog_manage_share_empty()}
+						</Card>
+					) : (
+						<div className="space-y-3">
+							{shareTokens.map((token) => {
+								const percent =
+									token.maxUses > 0
+										? Math.min(
+												100,
+												Math.round((token.usedCount / token.maxUses) * 100),
+											)
+										: 100;
+								return (
+									<Card
+										key={token.id}
+										className="island-shell hud-corners rounded-2xl p-4 md:p-5"
 									>
-										{label}
-									</button>
-								))}
+										<div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+											<div className="min-w-0 flex-1">
+												<div className="flex flex-wrap items-center gap-2">
+													<Badge
+														variant="outline"
+														className={cn(
+															"font-mono text-[0.62rem]",
+															shareStatusClass(token.status),
+														)}
+													>
+														{shareStatusLabel(token.status, m)}
+													</Badge>
+													{!token.postAvailable && (
+														<Badge
+															variant="outline"
+															className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.6rem] text-(--ink-soft)"
+														>
+															{m.blog_manage_share_post_unavailable()}
+														</Badge>
+													)}
+													<span className="font-mono text-[0.66rem] text-(--ink-soft)">
+														#{token.shortId}
+													</span>
+												</div>
+												<h2 className="display-title mt-2 truncate text-base font-bold text-(--ink)">
+													{token.postTitle || token.postSlug}
+												</h2>
+												<p className="mt-1 font-mono text-xs text-(--ink-soft)">
+													/{token.postSlug}
+												</p>
+												<div className="mt-3 max-w-md">
+													<div className="flex items-center justify-between gap-2 font-mono text-[0.66rem] text-(--ink-soft)">
+														<span>
+															{m.blog_manage_share_used({
+																used: `${token.usedCount}`,
+																max: `${token.maxUses}`,
+																remaining: `${token.remainingUses}`,
+															})}
+														</span>
+														<span>{percent}%</span>
+													</div>
+													<div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-(--chip-bg)">
+														<div
+															className="h-full rounded-full bg-(--sakura)"
+															style={{ width: `${percent}%` }}
+														/>
+													</div>
+												</div>
+												<div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.66rem] leading-5 text-(--ink-soft)">
+													{token.sharerName && (
+														<span>
+															{m.blog_manage_share_sharer({
+																name: token.sharerName,
+															})}
+														</span>
+													)}
+													<span>
+														{m.blog_manage_share_created_at({
+															date: formatShareDate(token.createdAt),
+														})}
+													</span>
+													<span>
+														{m.blog_manage_share_expires_at({
+															date: formatShareDate(token.expiresAt),
+														})}
+													</span>
+													<span>
+														{token.lastUsedAt
+															? m.blog_manage_share_last_used({
+																	date: formatShareDate(token.lastUsedAt),
+																})
+															: m.blog_manage_share_never_used()}
+													</span>
+													<span>
+														{m.blog_manage_share_id({ id: token.shortId })}
+													</span>
+												</div>
+											</div>
+											<div className="flex flex-wrap items-center gap-2 md:justify-end">
+												{token.postAvailable && (
+													<Button asChild size="sm" variant="outline">
+														<Link
+															to="/blog/$slug"
+															params={{ slug: token.postSlug }}
+															preload="intent"
+														>
+															<Eye aria-hidden="true" />
+															{m.blog_manage_view()}
+														</Link>
+													</Button>
+												)}
+												{token.status === "active" ? (
+													<Button
+														type="button"
+														size="sm"
+														variant="outline"
+														className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
+														onClick={() => {
+															setShareError(null);
+															setShareNotice(null);
+															setShareTarget({ token, action: "revoke" });
+														}}
+													>
+														<X aria-hidden="true" />
+														{m.blog_manage_share_revoke()}
+													</Button>
+												) : (
+													<Button
+														type="button"
+														size="sm"
+														variant="outline"
+														className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
+														onClick={() => {
+															setShareError(null);
+															setShareNotice(null);
+															setShareTarget({ token, action: "delete" });
+														}}
+													>
+														<Trash2 aria-hidden="true" />
+														{m.blog_manage_share_delete()}
+													</Button>
+												)}
+											</div>
+										</div>
+									</Card>
+								);
+							})}
+						</div>
+					)}
+				</div>
+			) : (
+				<div className="mt-10 space-y-5">
+					{error && (
+						<div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+							{error}
+						</div>
+					)}
+					{notice && (
+						<div className="rounded-xl border border-(--line-strong) bg-(--chip-bg) px-4 py-3 text-sm text-(--sakura)">
+							{notice}
+						</div>
+					)}
+
+					<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<div className="flex flex-wrap items-center gap-2">
+								<label className="relative">
+									<span className="sr-only">
+										{m.blog_manage_search_placeholder()}
+									</span>
+									<Search
+										size={15}
+										aria-hidden="true"
+										className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--ink-soft)"
+									/>
+									<input
+										value={query}
+										onChange={(event) => setQuery(event.target.value)}
+										placeholder={m.blog_manage_search_placeholder()}
+										className="w-64 max-w-full rounded-xl border border-(--line) bg-(--chip-bg) py-2 pr-3 pl-9 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)"
+									/>
+								</label>
+								<div className="flex items-center gap-1 rounded-lg border border-(--line) bg-(--chip-bg) p-1">
+									{(
+										[
+											["all", m.blog_manage_filter_all()],
+											["published", m.blog_manage_filter_published()],
+											[
+												"pending_review",
+												pendingCount > 0
+													? `${m.editor_status_pending_review()} (${pendingCount})`
+													: m.editor_status_pending_review(),
+											],
+											["draft", m.blog_manage_filter_draft()],
+										] as const
+									).map(([value, label]) => (
+										<button
+											key={value}
+											type="button"
+											onClick={() => changeStatusFilter(value)}
+											className={cn(
+												"rounded-md px-3 py-1.5 text-xs transition-colors",
+												statusFilter === value
+													? "bg-(--sakura)/15 text-(--sakura)"
+													: "text-(--ink-soft) hover:text-(--ink)",
+											)}
+										>
+											{label}
+										</button>
+									))}
+								</div>
+							</div>
+							<div className="flex items-center gap-3">
+								<span className="font-mono text-xs text-(--ink-soft)">
+									{m.blog_manage_count({ count: `${filtered.length}` })}
+								</span>
+								<Button asChild size="sm">
+									<Link to="/blog/new" preload="intent">
+										<Plus aria-hidden="true" />
+										{m.blog_manage_new()}
+									</Link>
+								</Button>
 							</div>
 						</div>
-						<div className="flex items-center gap-3">
-							<span className="font-mono text-xs text-(--ink-soft)">
-								{m.blog_manage_count({ count: `${filtered.length}` })}
-							</span>
-							<Button asChild size="sm">
-								<Link to="/blog/new" preload="intent">
-									<Plus aria-hidden="true" />
-									{m.blog_manage_new()}
-								</Link>
-							</Button>
-						</div>
-					</div>
-				</Card>
-
-				{filtered.length === 0 ? (
-					<Card className="island-shell hud-corners rounded-2xl p-10 text-center text-sm text-(--ink-soft)">
-						{m.blog_manage_empty()}
 					</Card>
-				) : (
-					<div className="space-y-3">
-						{filtered.map((post) => (
-							<Card
-								key={post.slug}
-								className="island-shell hud-corners rounded-2xl p-4 md:p-5"
-							>
-								<div className="flex flex-col gap-4 md:flex-row md:items-center">
-									{post.coverImage ? (
-										<img
-											src={post.coverImage}
-											alt=""
-											loading="lazy"
-											className="aspect-[1200/630] w-full rounded-xl border border-(--line) object-cover md:w-44 md:shrink-0"
-										/>
-									) : (
-										<div className="flex aspect-[1200/630] w-full items-center justify-center rounded-xl border border-dashed border-(--line) bg-(--chip-bg) font-mono text-[0.68rem] text-(--ink-soft) md:w-44 md:shrink-0">
-											{adminStatusLabel(post.status, m)}
-										</div>
-									)}
-									<div className="min-w-0 flex-1">
-										<div className="flex flex-wrap items-center gap-2">
-											<Badge
-												variant="outline"
-												className={cn(
-													"font-mono text-[0.65rem]",
-													post.status === "published"
-														? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
-														: post.status === "pending_review"
-															? "border-sky-400/40 bg-sky-500/10 text-sky-200"
-															: "border-amber-400/40 bg-amber-500/10 text-amber-200",
-												)}
-											>
+
+					{filtered.length === 0 ? (
+						<Card className="island-shell hud-corners rounded-2xl p-10 text-center text-sm text-(--ink-soft)">
+							{m.blog_manage_empty()}
+						</Card>
+					) : (
+						<div className="space-y-3">
+							{filtered.map((post) => (
+								<Card
+									key={post.slug}
+									className="island-shell hud-corners rounded-2xl p-4 md:p-5"
+								>
+									<div className="flex flex-col gap-4 md:flex-row md:items-center">
+										{post.coverImage ? (
+											<img
+												src={post.coverImage}
+												alt=""
+												loading="lazy"
+												className="aspect-[1200/630] w-full rounded-xl border border-(--line) object-cover md:w-44 md:shrink-0"
+											/>
+										) : (
+											<div className="flex aspect-[1200/630] w-full items-center justify-center rounded-xl border border-dashed border-(--line) bg-(--chip-bg) font-mono text-[0.68rem] text-(--ink-soft) md:w-44 md:shrink-0">
 												{adminStatusLabel(post.status, m)}
-											</Badge>
-											<Badge
-												variant="outline"
-												className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] text-(--ink-soft)"
-											>
-												{post.visibility === "private"
-													? m.my_posts_visibility_private()
-													: m.my_posts_visibility_public()}
-											</Badge>
-											<span className="font-mono text-[0.68rem] text-(--ink-soft)">
-												{post.date}
-											</span>
-											<span className="font-mono text-[0.68rem] text-(--ink-soft)">
-												{m.blog_manage_updated({
-													date: post.updatedAt.slice(0, 10),
-												})}
-											</span>
-											<span className="inline-flex items-center gap-1 font-mono text-[0.68rem] text-(--ink-soft)">
-												<Eye size={11} aria-hidden="true" />
-												{m.blog_views({ count: `${post.viewCount ?? 0}` })}
-											</span>
-										</div>
-										<h2 className="display-title mt-2 truncate text-lg font-bold text-(--ink)">
-											{post.title || post.slug}
-										</h2>
-										<p className="mt-1 font-mono text-xs text-(--ink-soft)">
-											/{post.slug}
-										</p>
-										{post.reviewNote && (
-											<p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-100">
-												{m.my_posts_review_note({ note: post.reviewNote })}
-											</p>
-										)}
-										{post.tags.length > 0 && (
-											<div className="mt-2 flex flex-wrap gap-1.5">
-												{post.tags.map((tag) => (
-													<Badge
-														key={tag}
-														variant="outline"
-														className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.65rem] text-(--ink-soft)"
-													>
-														{tag}
-													</Badge>
-												))}
 											</div>
 										)}
-									</div>
-									<div className="flex flex-wrap items-center gap-2 md:justify-end">
-										{post.status === "pending_review" && (
-											<>
-												<Button
-													type="button"
-													size="sm"
-													disabled={Boolean(reviewing)}
-													onClick={() => void handleApprove(post)}
-												>
-													{reviewing === `approve:${post.slug}` ? (
-														<Loader2
-															className="animate-spin"
-															aria-hidden="true"
-														/>
-													) : (
-														<Check aria-hidden="true" />
-													)}
-													{m.review_approve()}
-												</Button>
-												<Button
-													type="button"
-													size="sm"
+										<div className="min-w-0 flex-1">
+											<div className="flex flex-wrap items-center gap-2">
+												<Badge
 													variant="outline"
-													className="border-red-400/40 text-red-300 hover:bg-red-500/10"
-													disabled={Boolean(reviewing)}
-													onClick={() => {
-														setRejectNote("");
-														setRejectTarget(post);
-													}}
+													className={cn(
+														"font-mono text-[0.65rem]",
+														post.status === "published"
+															? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+															: post.status === "pending_review"
+																? "border-sky-400/40 bg-sky-500/10 text-sky-200"
+																: "border-amber-400/40 bg-amber-500/10 text-amber-200",
+													)}
 												>
-													<X aria-hidden="true" />
-													{m.review_reject()}
+													{adminStatusLabel(post.status, m)}
+												</Badge>
+												<Badge
+													variant="outline"
+													className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] text-(--ink-soft)"
+												>
+													{post.visibility === "private"
+														? m.my_posts_visibility_private()
+														: m.my_posts_visibility_public()}
+												</Badge>
+												<span className="font-mono text-[0.68rem] text-(--ink-soft)">
+													{post.date}
+												</span>
+												<span className="font-mono text-[0.68rem] text-(--ink-soft)">
+													{m.blog_manage_updated({
+														date: post.updatedAt.slice(0, 10),
+													})}
+												</span>
+												<span className="inline-flex items-center gap-1 font-mono text-[0.68rem] text-(--ink-soft)">
+													<Eye size={11} aria-hidden="true" />
+													{m.blog_views({ count: `${post.viewCount ?? 0}` })}
+												</span>
+											</div>
+											<h2 className="display-title mt-2 truncate text-lg font-bold text-(--ink)">
+												{post.title || post.slug}
+											</h2>
+											<p className="mt-1 font-mono text-xs text-(--ink-soft)">
+												/{post.slug}
+											</p>
+											{post.reviewNote && (
+												<p className="mt-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-100">
+													{m.my_posts_review_note({ note: post.reviewNote })}
+												</p>
+											)}
+											{post.tags.length > 0 && (
+												<div className="mt-2 flex flex-wrap gap-1.5">
+													{post.tags.map((tag) => (
+														<Badge
+															key={tag}
+															variant="outline"
+															className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.65rem] text-(--ink-soft)"
+														>
+															{tag}
+														</Badge>
+													))}
+												</div>
+											)}
+										</div>
+										<div className="flex flex-wrap items-center gap-2 md:justify-end">
+											{post.status === "pending_review" && (
+												<>
+													<Button
+														type="button"
+														size="sm"
+														disabled={Boolean(reviewing)}
+														onClick={() => void handleApprove(post)}
+													>
+														{reviewing === `approve:${post.slug}` ? (
+															<Loader2
+																className="animate-spin"
+																aria-hidden="true"
+															/>
+														) : (
+															<Check aria-hidden="true" />
+														)}
+														{m.review_approve()}
+													</Button>
+													<Button
+														type="button"
+														size="sm"
+														variant="outline"
+														className="border-red-400/40 text-red-300 hover:bg-red-500/10"
+														disabled={Boolean(reviewing)}
+														onClick={() => {
+															setRejectNote("");
+															setRejectTarget(post);
+														}}
+													>
+														<X aria-hidden="true" />
+														{m.review_reject()}
+													</Button>
+												</>
+											)}
+											{post.status === "published" && (
+												<Button asChild size="sm" variant="outline">
+													<Link
+														to="/blog/$slug"
+														params={{ slug: post.slug }}
+														preload="intent"
+													>
+														<Eye aria-hidden="true" />
+														{m.blog_manage_view()}
+													</Link>
 												</Button>
-											</>
-										)}
-										{post.status === "published" && (
+											)}
 											<Button asChild size="sm" variant="outline">
 												<Link
-													to="/blog/$slug"
+													to="/blog/edit/$slug"
 													params={{ slug: post.slug }}
 													preload="intent"
 												>
-													<Eye aria-hidden="true" />
-													{m.blog_manage_view()}
+													<Pencil aria-hidden="true" />
+													{m.blog_manage_edit()}
 												</Link>
 											</Button>
-										)}
-										<Button asChild size="sm" variant="outline">
-											<Link
-												to="/blog/edit/$slug"
-												params={{ slug: post.slug }}
-												preload="intent"
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
+												onClick={() => {
+													setError(null);
+													setNotice(null);
+													setDeleteTarget(post);
+												}}
 											>
-												<Pencil aria-hidden="true" />
-												{m.blog_manage_edit()}
-											</Link>
-										</Button>
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
-											onClick={() => {
-												setError(null);
-												setNotice(null);
-												setDeleteTarget(post);
-											}}
-										>
-											<Trash2 aria-hidden="true" />
-											{m.blog_manage_delete()}
-										</Button>
+												<Trash2 aria-hidden="true" />
+												{m.blog_manage_delete()}
+											</Button>
+										</div>
 									</div>
-								</div>
-							</Card>
-						))}
-					</div>
-				)}
-			</div>
+								</Card>
+							))}
+						</div>
+					)}
+				</div>
+			)}
 
 			<Dialog
 				open={Boolean(deleteTarget)}
@@ -546,6 +842,59 @@ function ManagePostsPage() {
 								<Loader2 className="animate-spin" aria-hidden="true" />
 							)}
 							{m.review_reject_submit()}
+						</Button>
+					</div>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog
+				open={Boolean(shareTarget)}
+				onOpenChange={(open) => {
+					if (!open && !shareWorking) setShareTarget(null);
+				}}
+			>
+				<DialogContent>
+					<DialogTitle>
+						{shareTarget?.action === "delete"
+							? m.blog_manage_share_delete_title()
+							: m.blog_manage_share_revoke_title()}
+					</DialogTitle>
+					<DialogDescription className="mt-2 leading-7">
+						{shareTarget?.action === "delete"
+							? m.blog_manage_share_delete_desc()
+							: m.blog_manage_share_revoke_desc()}
+					</DialogDescription>
+					{shareTarget && (
+						<p className="mt-3 font-mono text-xs text-(--ink-soft)">
+							/{shareTarget.token.postSlug} · #{shareTarget.token.shortId}
+						</p>
+					)}
+					{shareError && (
+						<p className="mt-2 text-xs text-red-300">{shareError}</p>
+					)}
+					<div className="mt-5 flex justify-end gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							disabled={shareWorking}
+							onClick={() => setShareTarget(null)}
+						>
+							{m.common_cancel()}
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							disabled={shareWorking}
+							onClick={() => void handleShareAction()}
+						>
+							{shareWorking && (
+								<Loader2 className="animate-spin" aria-hidden="true" />
+							)}
+							{shareWorking
+								? m.blog_manage_share_working()
+								: shareTarget?.action === "delete"
+									? m.blog_manage_share_confirm_delete()
+									: m.blog_manage_share_confirm_revoke()}
 						</Button>
 					</div>
 				</DialogContent>

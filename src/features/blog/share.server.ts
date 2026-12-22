@@ -223,3 +223,101 @@ export async function resolveSharedPost(
 		},
 	};
 }
+
+export type ShareTokenStatus = "active" | "expired" | "exhausted" | "revoked";
+
+export interface ShareTokenAdminView {
+	id: string;
+	shortId: string;
+	postSlug: string;
+	postTitle: string;
+	postStatus: string;
+	postVisibility: "public" | "private";
+	postAvailable: boolean;
+	sharerName: string | null;
+	createdBy: string | null;
+	maxUses: number;
+	usedCount: number;
+	remainingUses: number;
+	expiresAt: string;
+	revokedAt: string | null;
+	lastUsedAt: string | null;
+	createdAt: string;
+	status: ShareTokenStatus;
+}
+
+/** 站长后台：分页前 200 条分享令牌及状态 */
+export async function listShareTokensForAdmin(
+	limit = 200,
+): Promise<ShareTokenAdminView[]> {
+	const prisma = getPrisma();
+	const now = Date.now();
+	const rows = await prisma.postShareToken.findMany({
+		orderBy: { createdAt: "desc" },
+		take: Math.min(Math.max(limit, 1), 500),
+		include: {
+			post: {
+				select: {
+					slug: true,
+					title: true,
+					status: true,
+					visibility: true,
+				},
+			},
+		},
+	});
+	return rows.map((row) => {
+		const status: ShareTokenStatus = row.revokedAt
+			? "revoked"
+			: row.expiresAt.getTime() <= now
+				? "expired"
+				: row.usedCount >= row.maxUses
+					? "exhausted"
+					: "active";
+		const postAvailable =
+			row.post.status === PostStatus.PUBLISHED &&
+			row.post.visibility === PostVisibility.PUBLIC;
+		return {
+			id: row.id,
+			shortId: row.id.slice(0, 8),
+			postSlug: row.post.slug,
+			postTitle: row.post.title,
+			postStatus:
+				row.post.status === PostStatus.PUBLISHED
+					? "published"
+					: row.post.status === PostStatus.PENDING_REVIEW
+						? "pending_review"
+						: "draft",
+			postVisibility:
+				row.post.visibility === PostVisibility.PRIVATE ? "private" : "public",
+			postAvailable,
+			sharerName: row.sharerName,
+			createdBy: row.createdBy,
+			maxUses: row.maxUses,
+			usedCount: row.usedCount,
+			remainingUses: Math.max(0, row.maxUses - row.usedCount),
+			expiresAt: row.expiresAt.toISOString(),
+			revokedAt: row.revokedAt?.toISOString() ?? null,
+			lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
+			createdAt: row.createdAt.toISOString(),
+			status,
+		};
+	});
+}
+
+export async function revokeShareTokenById(id: string): Promise<boolean> {
+	const prisma = getPrisma();
+	const updated = await prisma.postShareToken.updateMany({
+		where: { id, revokedAt: null },
+		data: { revokedAt: new Date() },
+	});
+	return updated.count > 0;
+}
+
+export async function deleteShareTokenById(id: string): Promise<boolean> {
+	const prisma = getPrisma();
+	const deleted = await prisma.postShareToken.deleteMany({
+		where: { id },
+	});
+	return deleted.count > 0;
+}
