@@ -537,29 +537,36 @@ function renderBlogFallbackSvg(hash: string): string {
 </svg>`;
 }
 
-function isoDiamond(cx: number, cy: number, rx: number, ry: number): string {
-	return `${cx},${cy - ry} ${cx + rx},${cy} ${cx},${cy + ry} ${cx - rx},${cy}`;
+function createRng(seed: string): () => number {
+	const digest = createHash("sha256").update(seed).digest();
+	let state = digest.readUInt32LE(0) || 1;
+	return () => {
+		state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+		return state / 0x1_0000_0000;
+	};
 }
 
-function renderProjectFallbackSvg(hash: string): string {
-	const offsets = [0, 1, 2].map((i) => seededInt(hash, i * 2 + 1, 16));
-	const accentPairs = [
-		["#f4a9cb", "#b296ff"],
-		["#f2b0d8", "#98a9ff"],
-		["#f6a5c2", "#c599ff"],
+function renderProjectFallbackSvg(seed: string): string {
+	const random = createRng(seed);
+	const between = (min: number, max: number) => min + random() * (max - min);
+	const pick = <T>(items: readonly T[]): T =>
+		items[Math.floor(random() * items.length)] ?? items[0];
+
+	const palettes = [
+		{ a: "#f4a9cb", b: "#b296ff" },
+		{ a: "#ff9ec4", b: "#7fd4ff" },
+		{ a: "#c4b5fd", b: "#f9a8d4" },
+		{ a: "#f9a8d4", b: "#99f6e4" },
+		{ a: "#fda4af", b: "#a5b4fc" },
+		{ a: "#f0abfc", b: "#93c5fd" },
+		{ a: "#f2b0d8", b: "#98a9ff" },
+		{ a: "#f6a5c2", b: "#c599ff" },
 	];
-	const [accentA, accentB] =
-		accentPairs[seededInt(hash, 6, accentPairs.length)];
-	const stars = Array.from({ length: 64 }, (_, i) => {
-		const x = seededInt(hash, (i * 3) % 16, 1160) + 20;
-		const y = seededInt(hash, (i * 3 + 2) % 16, 580) + 20;
-		const r = 0.7 + ((i + offsets[0]) % 3) * 0.7;
-		return `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe6f2" opacity="${0.25 + (i % 5) * 0.1}"/>`;
-	}).join("");
-	const beams = Array.from({ length: 10 }, (_, i) => {
-		const x = -160 + i * 150;
-		return `<path d="M ${x} 630 L ${x + 360} 0" stroke="#9aa6ff" stroke-opacity="0.055" stroke-width="1"/>`;
-	}).join("");
+	const { a: accentA, b: accentB } = pick(palettes);
+	const layout = Math.floor(random() * 3);
+
+	const isoDiamond = (cx: number, cy: number, rx: number, ry: number) =>
+		`${cx},${cy - ry} ${cx + rx},${cy} ${cx},${cy + ry} ${cx - rx},${cy}`;
 	const isoSide = (
 		cx: number,
 		cy: number,
@@ -588,49 +595,247 @@ function renderProjectFallbackSvg(hash: string): string {
 			<polygon points="${isoDiamond(cx, cy, size, size * 0.58)}" fill="${fill}" stroke="#fff" stroke-opacity="0.45" stroke-width="1.2"/>
 		</g>`;
 
-	const leftPanel = `
-		<g transform="translate(${96 + offsets[0] * 2} ${120 + offsets[1] * 2}) skewY(7)">
+	const stars = Array.from(
+		{ length: 48 + Math.floor(random() * 28) },
+		(_, i) => {
+			const x = between(10, 1190);
+			const y = between(10, 620);
+			const r = between(0.6, 2);
+			return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#ffe6f2" opacity="${(0.22 + (i % 5) * 0.11).toFixed(2)}"/>`;
+		},
+	).join("");
+	const beamAngle = between(-14, 14);
+	const beamSpacing = between(120, 170);
+	const beamOffset = between(-220, -60);
+	const beams = Array.from({ length: 12 }, (_, i) => {
+		const x = beamOffset + i * beamSpacing;
+		return `<path d="M ${x.toFixed(1)} 630 L ${(x + 360).toFixed(1)} 0" stroke="#9aa6ff" stroke-opacity="0.045" stroke-width="1"/>`;
+	}).join("");
+
+	const chartBars = Array.from(
+		{ length: 4 + Math.floor(random() * 3) },
+		(_, i) => {
+			const height = 26 + Math.floor(random() * 66);
+			const x = 24 + i * 25;
+			return `<rect x="${x}" y="${142 - height}" width="16" height="${height}" rx="5"/>`;
+		},
+	).join("");
+	const chartLine = [0, 1, 2, 3]
+		.map((i) => `${152 + i * 28},${(126 - random() * 50).toFixed(1)}`)
+		.join(" ");
+	const donutDash = (2 * Math.PI * 42 * between(0.42, 0.78)).toFixed(1);
+	const progA = Math.round(between(70, 160));
+	const progB = Math.round(between(50, 150));
+
+	const leftPanel = (x: number, y: number, skew: number) => `
+		<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) skewY(${skew.toFixed(1)})">
 			<rect width="252" height="178" rx="20" fill="url(#glass)" stroke="${accentA}" stroke-opacity="0.55" stroke-width="2"/>
 			<rect x="18" y="18" width="216" height="24" rx="8" fill="#ffffff" opacity="0.1"/>
 			<circle cx="31" cy="30" r="5" fill="${accentA}"/>
-			<path d="M 48 30 H 182" stroke="#ffffff" stroke-opacity="0.32" stroke-width="4" stroke-linecap="round"/>
-			<g fill="${accentA}" opacity="0.8">
-				<rect x="24" y="122" width="18" height="34" rx="5"/>
-				<rect x="52" y="100" width="18" height="56" rx="5"/>
-				<rect x="80" y="112" width="18" height="44" rx="5"/>
-				<rect x="108" y="82" width="18" height="74" rx="5"/>
-			</g>
-			<path d="M 152 136 C 170 104, 186 96, 204 112 S 226 122, 238 92" stroke="${accentB}" stroke-width="3" fill="none" stroke-linecap="round"/>
-			<circle cx="204" cy="112" r="4" fill="#fff" opacity="0.85"/>
+			<path d="M 48 30 H ${Math.round(between(140, 200))}" stroke="#ffffff" stroke-opacity="0.32" stroke-width="4" stroke-linecap="round"/>
+			<g fill="${accentA}" opacity="0.8">${chartBars}</g>
+			<polyline points="${chartLine}" fill="none" stroke="${accentB}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+			<circle cx="${chartLine.split(" ")[2]?.split(",")[0] ?? 208}" cy="108" r="4" fill="#fff" opacity="0.85"/>
 		</g>`;
 
-	const rightPanel = `
-		<g transform="translate(${820 - offsets[2]} ${104 + offsets[0]}) skewY(-8)">
+	const rightPanel = (x: number, y: number, skew: number) => `
+		<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) skewY(${skew.toFixed(1)})">
 			<rect width="286" height="206" rx="22" fill="url(#glass)" stroke="${accentB}" stroke-opacity="0.55" stroke-width="2"/>
 			<rect x="20" y="20" width="122" height="26" rx="8" fill="#ffffff" opacity="0.12"/>
 			<circle cx="172" cy="92" r="42" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="14"/>
-			<circle cx="172" cy="92" r="42" fill="none" stroke="${accentA}" stroke-width="14" stroke-dasharray="175 264" stroke-linecap="round" transform="rotate(-90 172 92)"/>
+			<circle cx="172" cy="92" r="42" fill="none" stroke="${accentA}" stroke-width="14" stroke-dasharray="${donutDash} 264" stroke-linecap="round" transform="rotate(-90 172 92)"/>
 			<circle cx="172" cy="92" r="20" fill="${accentA}" opacity="0.28"/>
-			<path d="M 46 76 H 112 M 46 98 H 96 M 46 120 H 116" stroke="#ffffff" stroke-opacity="0.38" stroke-width="5" stroke-linecap="round"/>
+			<path d="M 46 76 H ${Math.round(between(88, 120))} M 46 98 H ${Math.round(between(76, 108))} M 46 120 H ${Math.round(between(92, 124))}" stroke="#ffffff" stroke-opacity="0.38" stroke-width="5" stroke-linecap="round"/>
 			<rect x="46" y="150" width="194" height="10" rx="5" fill="#ffffff" opacity="0.12"/>
-			<rect x="46" y="150" width="128" height="10" rx="5" fill="${accentA}" opacity="0.72"/>
+			<rect x="46" y="150" width="${progA}" height="10" rx="5" fill="${accentA}" opacity="0.72"/>
 			<rect x="46" y="174" width="194" height="10" rx="5" fill="#ffffff" opacity="0.12"/>
-			<rect x="46" y="174" width="82" height="10" rx="5" fill="${accentB}" opacity="0.72"/>
+			<rect x="46" y="174" width="${progB}" height="10" rx="5" fill="${accentB}" opacity="0.72"/>
 		</g>`;
 
-	const bottomPanel = `
-		<g transform="translate(${150 + offsets[1]} 438) skewY(-6)">
+	const wavePath = `M 22 74 C ${between(36, 60).toFixed(1)} ${between(34, 62).toFixed(1)}, ${between(62, 86).toFixed(1)} ${between(42, 78).toFixed(1)}, 96 52 S ${between(128, 150).toFixed(1)} ${between(30, 54).toFixed(1)}, 166 62 S ${between(196, 212).toFixed(1)} ${between(60, 78).toFixed(1)}, 224 40`;
+	const bottomPanel = (x: number, y: number, skew: number) => `
+		<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) skewY(${skew.toFixed(1)})">
 			<rect width="248" height="112" rx="18" fill="url(#glass)" stroke="${accentA}" stroke-opacity="0.4" stroke-width="1.8"/>
-			<path d="M 22 74 C 48 44, 72 78, 96 52 S 142 34, 166 62 S 204 72, 224 40" stroke="${accentA}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+			<path d="${wavePath}" stroke="${accentA}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
 			<circle cx="96" cy="52" r="5" fill="#fff"/>
 			<circle cx="166" cy="62" r="5" fill="#fff"/>
 			<path d="M 22 22 H 114" stroke="#ffffff" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/>
 		</g>`;
 
+	let core = "";
+	let panels = "";
+	let flows = "";
+	let decorations = "";
+
+	if (layout === 0) {
+		const cx = 640 + between(-50, 50);
+		const baseY = 386 + between(-20, 20);
+		const scale = between(0.9, 1.08);
+		core = `
+			${slab(cx, baseY, 286 * scale, 142 * scale, 34, "url(#platformDeep)")}
+			${slab(cx, baseY - 42 * scale, 228 * scale, 114 * scale, 28, "url(#platform)")}
+			${slab(cx, baseY - 82 * scale, 168 * scale, 82 * scale, 24, "url(#platformDeep)")}
+			${slab(cx, baseY - 116 * scale, 118 * scale, 57 * scale, 20, "url(#platform)")}
+			<g>
+				${isoSide(cx, baseY - 146 * scale, 62 * scale, 31 * scale, 34 * scale)}
+				<polygon points="${isoDiamond(cx, baseY - 146 * scale, 62 * scale, 31 * scale)}" fill="#ffe1ee" opacity="0.94" stroke="#fff" stroke-opacity="0.75" stroke-width="2"/>
+				<polygon points="${isoDiamond(cx, baseY - 154 * scale, 40 * scale, 20 * scale)}" fill="${accentA}" opacity="0.55"/>
+				<polygon points="${isoDiamond(cx, baseY - 174 * scale, 32 * scale, 16 * scale)}" fill="#fff" opacity="0.55" stroke="#fff" stroke-opacity="0.75" stroke-width="1.5"/>
+			</g>`;
+		panels = [
+			leftPanel(70 + between(0, 50), 100 + between(0, 50), between(5, 9)),
+			rightPanel(790 - between(0, 50), 90 + between(0, 50), between(-9, -5)),
+			bottomPanel(150 + between(0, 40), 430 + between(0, 20), between(-7, -4)),
+		].join("");
+		flows = `
+			<g fill="none" stroke-linecap="round">
+				<path d="M ${(cx - 300).toFixed(1)} 292 C ${(cx - 220).toFixed(1)} 292, ${(cx - 180).toFixed(1)} 344, ${(cx - 100).toFixed(1)} 370" stroke="${accentA}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.72"/>
+				<path d="M ${(cx + 106).toFixed(1)} 356 C ${(cx + 186).toFixed(1)} 366, ${(cx + 240).toFixed(1)} 326, ${(cx + 300).toFixed(1)} 282" stroke="${accentB}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.68"/>
+				<path d="M ${(cx - 254).toFixed(1)} 478 C ${(cx - 140).toFixed(1)} 544, ${(cx + 72).toFixed(1)} 548, ${(cx + 198).toFixed(1)} 478" stroke="${accentA}" stroke-width="2" opacity="0.35"/>
+			</g>`;
+		decorations = [
+			node(cx - 242 + between(-20, 20), 208 + between(-20, 20), 25, accentA),
+			node(cx + 262 + between(-20, 20), 398 + between(-20, 20), 30, accentB),
+			node(cx + 222 + between(-20, 20), 496 + between(-20, 20), 20, accentA),
+			node(cx - 266 + between(-20, 20), 506 + between(-20, 20), 18, accentB),
+			node(cx + 368 + between(-20, 20), 232 + between(-20, 20), 22, accentA),
+			node(cx - 424 + between(-20, 20), 342 + between(-20, 20), 19, accentB),
+		].join("");
+	} else if (layout === 1) {
+		const cx = 600 + between(-40, 40);
+		const cy = 315 + between(-20, 20);
+		const tilt = between(-26, -12);
+		const tiltRad = (tilt * Math.PI) / 180;
+		const radii = [178, 252, 326].map((r) => r * between(0.9, 1.1));
+		const orbits = radii
+			.map(
+				(rx, i) => `
+			<g transform="rotate(${tilt.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})">
+				<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * 0.4).toFixed(1)}" fill="none" stroke="${i % 2 ? accentB : accentA}" stroke-opacity="${(0.52 - i * 0.1).toFixed(2)}" stroke-width="${i === 0 ? 2.4 : 1.6}"${i === 0 ? "" : ' stroke-dasharray="6 10"'}/>
+			</g>`,
+			)
+			.join("");
+		const satellites = Array.from({ length: 7 }, (_, i) => {
+			const angle = between(0, Math.PI * 2);
+			const rx = radii[Math.floor(random() * radii.length)] ?? 252;
+			const ex = Math.cos(angle) * rx;
+			const ey = Math.sin(angle) * rx * 0.4;
+			const x = cx + ex * Math.cos(tiltRad) - ey * Math.sin(tiltRad);
+			const y = cy + ex * Math.sin(tiltRad) + ey * Math.cos(tiltRad);
+			return node(x, y, 14 + random() * 14, i % 2 ? accentA : accentB);
+		}).join("");
+		core = `
+			${orbits}
+			<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="118" fill="url(#coreGlow)"/>
+			<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="78" fill="url(#platform)" stroke="#fff" stroke-opacity="0.55" stroke-width="2"/>
+			<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="56" fill="#0b1024" opacity="0.88" stroke="${accentA}" stroke-opacity="0.5" stroke-width="2"/>
+			<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="34" fill="url(#platform)" opacity="0.95"/>
+			<polygon points="${isoDiamond(cx, cy, 26, 15)}" fill="#fff" opacity="0.75"/>
+			${satellites}`;
+		panels = [
+			leftPanel(64 + between(0, 40), 84 + between(0, 40), between(4, 8)),
+			rightPanel(824 - between(0, 40), 322 + between(0, 30), between(-9, -5)),
+			bottomPanel(
+				438 + between(-30, 30),
+				444 + between(0, 16),
+				between(-7, -4),
+			),
+		].join("");
+		flows = `
+			<g fill="none" stroke-linecap="round">
+				<path d="M 318 250 C 400 210, 460 218, 528 ${(cy - 56).toFixed(1)}" stroke="${accentA}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.7"/>
+				<path d="M 690 ${(cy + 42).toFixed(1)} C 760 380, 810 390, 860 356" stroke="${accentB}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.65"/>
+				<path d="M ${(cx - 300).toFixed(1)} 462 C ${(cx - 160).toFixed(1)} 560, ${(cx + 170).toFixed(1)} 560, ${(cx + 316).toFixed(1)} 456" stroke="${accentA}" stroke-width="2" opacity="0.32"/>
+			</g>`;
+		decorations = [
+			node(cx - 190 + between(-30, 30), 120 + between(-20, 20), 22, accentB),
+			node(cx + 250 + between(-30, 30), 160 + between(-20, 20), 26, accentA),
+			node(cx - 330 + between(-20, 20), 450 + between(-20, 20), 20, accentB),
+			node(cx + 320 + between(-20, 20), 500 + between(-20, 20), 18, accentA),
+			node(cx + 80 + between(-30, 30), 82 + between(-10, 10), 16, accentA),
+		].join("");
+	} else {
+		const cx = 628 + between(-32, 32);
+		const cy = 318 + between(-18, 18);
+		const blocks = [
+			[-196, 14, 92, 46, 58],
+			[-22, -34, 128, 64, 92],
+			[176, 10, 100, 50, 70],
+			[-108, 122, 108, 54, 60],
+			[96, 126, 122, 61, 84],
+			[278, 116, 86, 43, 48],
+			[-292, 98, 78, 39, 44],
+		]
+			.map(([dx, dy, rx, ry, depth]) => ({
+				x: cx + dx * between(0.9, 1.08),
+				y: cy + dy * between(0.9, 1.08),
+				rx: rx * between(0.88, 1.1),
+				ry: ry * between(0.88, 1.1),
+				depth: depth * between(0.85, 1.1),
+			}))
+			.sort((a, b) => a.y - b.y);
+		const blockSvg = blocks
+			.map((block, i) => {
+				const fill = i % 2 === 0 ? "url(#platformDeep)" : "url(#platform)";
+				const cap =
+					i % 3 === 0
+						? `<polygon points="${isoDiamond(block.x, block.y - 4, block.rx * 0.42, block.ry * 0.42)}" fill="${accentA}" opacity="0.72" stroke="#fff" stroke-opacity="0.45" stroke-width="1.2"/>`
+						: "";
+				return `${slab(block.x, block.y, block.rx, block.ry, block.depth, fill)}${cap}`;
+			})
+			.join("");
+		const centerBlock = blocks.reduce((best, block) =>
+			Math.abs(block.y - cy) < Math.abs(best.y - cy) ? block : best,
+		);
+		const tower = `
+			${isoSide(centerBlock.x, centerBlock.y - centerBlock.depth - 34, 48, 24, 42)}
+			<polygon points="${isoDiamond(centerBlock.x, centerBlock.y - centerBlock.depth - 34, 48, 24)}" fill="#ffe1ee" opacity="0.92" stroke="#fff" stroke-opacity="0.75" stroke-width="2"/>
+			<polygon points="${isoDiamond(centerBlock.x, centerBlock.y - centerBlock.depth - 64, 26, 13)}" fill="${accentA}" opacity="0.65"/>`;
+		const connections = blocks
+			.slice(0, -1)
+			.map((block, i) => {
+				const next = blocks[i + 1];
+				if (!next) return "";
+				return `<path d="M ${block.x.toFixed(1)} ${(block.y + 6).toFixed(1)} L ${next.x.toFixed(1)} ${(next.y + 6).toFixed(1)}" stroke="${i % 2 ? accentB : accentA}" stroke-width="1.8" stroke-dasharray="4 8" opacity="0.45"/>`;
+			})
+			.join("");
+		core = `${connections}${blockSvg}${tower}`;
+		panels = [
+			leftPanel(64 + between(0, 30), 78 + between(0, 30), between(5, 8)),
+			rightPanel(838 - between(0, 30), 108 + between(0, 30), between(-9, -6)),
+			bottomPanel(
+				470 + between(-30, 30),
+				456 + between(0, 18),
+				between(-6, -4),
+			),
+		].join("");
+		flows = `
+			<g fill="none" stroke-linecap="round">
+				<path d="M 316 260 C 400 240, 470 250, 546 288" stroke="${accentA}" stroke-width="2.4" stroke-dasharray="5 8" opacity="0.65"/>
+				<path d="M 760 338 C 820 340, 870 310, 902 274" stroke="${accentB}" stroke-width="2.4" stroke-dasharray="5 8" opacity="0.6"/>
+				<path d="M 286 432 C 400 526, 790 526, 930 430" stroke="${accentA}" stroke-width="2" opacity="0.3"/>
+			</g>`;
+		decorations = [
+			node(408 + between(-30, 30), 168 + between(-20, 20), 24, accentA),
+			node(878 + between(-30, 30), 430 + between(-20, 20), 28, accentB),
+			node(352 + between(-20, 20), 488 + between(-20, 20), 18, accentB),
+			node(1004 + between(-20, 20), 260 + between(-20, 20), 20, accentA),
+			node(236 + between(-20, 20), 330 + between(-20, 20), 17, accentA),
+			node(740 + between(-20, 20), 128 + between(-20, 20), 16, accentB),
+		].join("");
+	}
+
+	const sparkles = `
+		<g stroke="#fff" stroke-linecap="round" opacity="0.72">
+			<path d="M ${between(720, 840).toFixed(1)} ${between(110, 140).toFixed(1)} l 0 18 M ${between(750, 820).toFixed(1)} ${between(120, 140).toFixed(1)} l 18 0" stroke="${accentA}" stroke-width="2.4"/>
+			<path d="M ${between(300, 360).toFixed(1)} ${between(104, 128).toFixed(1)} l 0 14 M ${between(330, 380).toFixed(1)} ${between(112, 136).toFixed(1)} l 14 0" stroke="${accentB}" stroke-width="2.2"/>
+			<path d="M ${between(1040, 1110).toFixed(1)} ${between(400, 450).toFixed(1)} l 0 16 M ${between(1070, 1120).toFixed(1)} ${between(408, 458).toFixed(1)} l 16 0" stroke="${accentA}" stroke-width="2"/>
+		</g>`;
+
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070a18"/>
+      <stop offset="0%" stop-color="#060916"/>
       <stop offset="48%" stop-color="#0e1530"/>
       <stop offset="100%" stop-color="#211436"/>
     </linearGradient>
@@ -641,6 +846,10 @@ function renderProjectFallbackSvg(hash: string): string {
     <radialGradient id="glowB" cx="16%" cy="88%" r="48%">
       <stop offset="0%" stop-color="${accentB}" stop-opacity="0.3"/>
       <stop offset="100%" stop-color="${accentB}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${accentA}" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="${accentA}" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="platform" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#ffd5e5" stop-opacity="0.88"/>
@@ -667,52 +876,15 @@ function renderProjectFallbackSvg(hash: string): string {
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#glowA)"/>
   <rect width="1200" height="630" fill="url(#glowB)"/>
-  <g transform="rotate(-8 600 315)" opacity="0.85">${beams}</g>
+  <g transform="rotate(${beamAngle.toFixed(1)} 600 315)" opacity="0.85">${beams}</g>
   ${stars}
-
-  <ellipse cx="650" cy="500" rx="330" ry="90" fill="${accentA}" opacity="0.12"/>
-  <ellipse cx="650" cy="500" rx="220" ry="54" fill="${accentB}" opacity="0.12"/>
-
-  <!-- stacked isometric platforms -->
-  ${slab(652, 392, 286, 142, 34, "url(#platformDeep)")}
-  ${slab(652, 350, 228, 114, 28, "url(#platform)")}
-  ${slab(652, 310, 168, 82, 24, "url(#platformDeep)")}
-  ${slab(652, 276, 118, 57, 20, "url(#platform)")}
-
-  <!-- glowing core cube -->
-  <g>
-    ${isoSide(652, 246, 62, 31, 34)}
-    <polygon points="${isoDiamond(652, 246, 62, 31)}" fill="#ffe1ee" opacity="0.94" stroke="#fff" stroke-opacity="0.75" stroke-width="2"/>
-    <polygon points="${isoDiamond(652, 238, 40, 20)}" fill="${accentA}" opacity="0.55"/>
-    <polygon points="${isoDiamond(652, 218, 32, 16)}" fill="#fff" opacity="0.55" stroke="#fff" stroke-opacity="0.75" stroke-width="1.5"/>
-  </g>
-
-  <!-- floating glass UI panels -->
-  ${leftPanel}
-  ${rightPanel}
-  ${bottomPanel}
-
-  <!-- data flow curves -->
-  <g fill="none" stroke-linecap="round">
-    <path d="M 352 292 C 430 292, 470 344, 548 370" stroke="${accentA}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.72"/>
-    <path d="M 758 356 C 838 366, 892 326, 952 282" stroke="${accentB}" stroke-width="2.5" stroke-dasharray="5 8" opacity="0.68"/>
-    <path d="M 398 478 C 512 544, 724 548, 850 478" stroke="${accentA}" stroke-width="2" opacity="0.35"/>
-  </g>
-
-  <!-- floating isometric nodes -->
-  ${node(410, 208, 25, accentA)}
-  ${node(914, 398, 30, accentB)}
-  ${node(874, 496, 20, accentA)}
-  ${node(386, 506, 18, accentB)}
-  ${node(1018, 232, 22, accentA)}
-  ${node(226, 342, 19, accentB)}
-
-  <!-- light beams/sparkles -->
-  <g stroke="#fff" stroke-linecap="round" opacity="0.72">
-    <path d="M 768 128 l 0 18 M 759 137 l 18 0" stroke="${accentA}" stroke-width="2.4"/>
-    <path d="M 328 116 l 0 14 M 321 123 l 14 0" stroke="${accentB}" stroke-width="2.2"/>
-    <path d="M 1090 420 l 0 16 M 1082 428 l 16 0" stroke="${accentA}" stroke-width="2"/>
-  </g>
+  <ellipse cx="${(600 + between(-40, 40)).toFixed(1)}" cy="500" rx="${between(240, 340).toFixed(1)}" ry="${between(70, 96).toFixed(1)}" fill="${accentA}" opacity="0.12"/>
+  <ellipse cx="${(600 + between(-40, 40)).toFixed(1)}" cy="500" rx="${between(160, 230).toFixed(1)}" ry="${between(42, 58).toFixed(1)}" fill="${accentB}" opacity="0.12"/>
+  ${core}
+  ${panels}
+  ${flows}
+  ${decorations}
+  ${sparkles}
   <rect x="1" y="1" width="1198" height="628" rx="0" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/>
 </svg>`;
 }
@@ -720,11 +892,13 @@ function renderProjectFallbackSvg(hash: string): string {
 export async function renderFallbackCover(
 	slug: string,
 	variant: "blog" | "project" = "blog",
+	seed?: string,
 ): Promise<Buffer> {
-	const hash = createHash("sha256").update(slug).digest("hex");
+	const material = seed ? `${slug}\n${seed}` : slug;
+	const hash = createHash("sha256").update(material).digest("hex");
 	const svg =
 		variant === "project"
-			? renderProjectFallbackSvg(hash)
+			? renderProjectFallbackSvg(material)
 			: renderBlogFallbackSvg(hash);
 	return sharp(Buffer.from(svg)).webp({ quality: 82 }).toBuffer();
 }
@@ -796,7 +970,7 @@ export async function generateCoverBuffer(
 			"[cover] imglink 生成失败，使用本地降级封面：",
 			error instanceof Error ? error.message : error,
 		);
-		const buffer = await renderFallbackCover(input.slug);
+		const buffer = await renderFallbackCover(input.slug, "blog", prompt);
 		return { buffer, source: "fallback", prompt, promptHash, promptSource };
 	}
 }
@@ -815,7 +989,7 @@ export async function generateProjectCoverBuffer(
 			"[cover] 作品集封面生成失败，使用本地降级封面：",
 			error instanceof Error ? error.message : error,
 		);
-		const buffer = await renderFallbackCover(input.slug, "project");
+		const buffer = await renderFallbackCover(input.slug, "project", prompt);
 		return { buffer, source: "fallback", prompt, promptHash, promptSource };
 	}
 }
