@@ -20,6 +20,8 @@ import {
 	reviewPost,
 	submitPostForReview,
 } from "#/features/blog/review.server";
+import { searchPublicPosts } from "#/features/blog/search.server";
+import { getHotSearchTerms } from "#/features/blog/search-terms.server";
 import {
 	isImageKitConfigured,
 	uploadToImageKit,
@@ -492,6 +494,56 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 						url: `/blog/${slug}`,
 					};
 				}),
+		);
+
+		server.registerTool(
+			"search_posts",
+			toolConfig(getInfo("search_posts"), {
+				q: z
+					.string()
+					.max(80)
+					.optional()
+					.describe("搜索关键词（标题 / 摘要 / 正文）"),
+				tag: z.string().max(80).optional().describe("按标签筛选"),
+				collaborator: z
+					.string()
+					.max(80)
+					.optional()
+					.describe("按协作者 GitHub login 筛选"),
+				limit: z.number().int().min(1).max(100).optional(),
+				offset: z.number().int().min(0).optional(),
+			}),
+			async (args) =>
+				runTool("search_posts", args as Record<string, unknown>, async () =>
+					searchPublicPosts({
+						q: args.q,
+						tag: args.tag,
+						collaborator: args.collaborator,
+						limit: args.limit,
+						offset: args.offset,
+					}),
+				),
+		);
+
+		server.registerTool(
+			"get_hot_searches",
+			toolConfig(getInfo("get_hot_searches"), {
+				limit: z
+					.number()
+					.int()
+					.min(1)
+					.max(20)
+					.optional()
+					.describe("返回热词数量，默认 8"),
+			}),
+			async (args) =>
+				runTool(
+					"get_hot_searches",
+					args as Record<string, unknown>,
+					async () => ({
+						terms: await getHotSearchTerms(args.limit ?? 8),
+					}),
+				),
 		);
 	}
 

@@ -1,9 +1,11 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	Check,
 	Copy,
 	Eye,
+	Flame,
 	Github,
 	Loader2,
 	LockKeyhole,
@@ -13,7 +15,7 @@ import {
 	Search,
 	Share2,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -34,7 +36,7 @@ import {
 	resolvePostCollaborators,
 } from "./index";
 import { McpArticleHint } from "./mcp-hint";
-import { recordPostViewFn } from "./server";
+import { recordPostViewFn, recordSearchTermFn, searchPostsFn } from "./server";
 import { createShareLinkFn } from "./share.functions";
 import { ArticleToc } from "./toc";
 
@@ -116,63 +118,66 @@ export function CollaboratorRow({
 	);
 }
 
+export interface BlogFilterQuery {
+	q: string;
+	tag: string;
+	collaborator: string;
+}
+
+export interface BlogHotTerm {
+	query: string;
+	count: number;
+}
+
 export interface BlogFiltersProps {
-	query: { q: string; tag: string; collaborator: string };
+	query: BlogFilterQuery;
 	tags: string[];
 	collaborators: Array<{
 		login: string;
 		name: string;
 		avatarUrl: string | null;
 	}>;
+	hotTerms: BlogHotTerm[];
 	total: number;
 	totalPublished: number;
 }
 
-export function BlogFilters({ result }: { result: BlogFiltersProps }) {
+export interface BlogInitialResult extends BlogFiltersProps {
+	posts: PostMeta[];
+}
+
+function BlogFilters({
+	qValue,
+	query,
+	tags,
+	collaborators,
+	hotTerms,
+	total,
+	totalPublished,
+	isFetching,
+	onQChange,
+	onTagChange,
+	onCollaboratorChange,
+	onClear,
+	onHotTermClick,
+}: {
+	qValue: string;
+	query: BlogFilterQuery;
+	tags: string[];
+	collaborators: BlogFiltersProps["collaborators"];
+	hotTerms: BlogHotTerm[];
+	total: number;
+	totalPublished: number;
+	isFetching: boolean;
+	onQChange: (value: string) => void;
+	onTagChange: (value: string) => void;
+	onCollaboratorChange: (value: string) => void;
+	onClear: () => void;
+	onHotTermClick: (term: string) => void;
+}) {
 	const m = useM();
-	const navigate = useNavigate();
-	const [q, setQ] = useState(result.query.q);
-
-	useEffect(() => {
-		setQ(result.query.q);
-	}, [result.query.q]);
-
-	const applySearch = useCallback(
-		(next: { q: string; tag: string; collaborator: string }) => {
-			void navigate({
-				to: "/blog",
-				search: {
-					q: next.q || undefined,
-					tag: next.tag || undefined,
-					collaborator: next.collaborator || undefined,
-				},
-				replace: true,
-			});
-		},
-		[navigate],
-	);
-
-	useEffect(() => {
-		const trimmed = q.trim();
-		if (trimmed === result.query.q) return;
-		const timer = window.setTimeout(() => {
-			applySearch({
-				q: trimmed,
-				tag: result.query.tag,
-				collaborator: result.query.collaborator,
-			});
-		}, 300);
-		return () => window.clearTimeout(timer);
-	}, [
-		q,
-		result.query.q,
-		result.query.tag,
-		result.query.collaborator,
-		applySearch,
-	]);
-
 	const hasFilter = Boolean(
-		result.query.q || result.query.tag || result.query.collaborator,
+		query.q || query.tag || query.collaborator || qValue.trim(),
 	);
 
 	return (
@@ -186,76 +191,203 @@ export function BlogFilters({ result }: { result: BlogFiltersProps }) {
 						className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--ink-soft)"
 					/>
 					<input
-						value={q}
-						onChange={(event) => setQ(event.target.value)}
+						value={qValue}
+						onChange={(event) => onQChange(event.target.value)}
 						placeholder={m.blog_filter_search_placeholder()}
 						className="w-full rounded-xl border border-(--line) bg-(--chip-bg) py-2 pr-3 pl-9 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)"
 					/>
 				</label>
 				<select
-					value={result.query.tag}
-					onChange={(event) =>
-						applySearch({
-							q: result.query.q,
-							tag: event.target.value,
-							collaborator: result.query.collaborator,
-						})
-					}
+					value={query.tag}
+					onChange={(event) => onTagChange(event.target.value)}
 					aria-label={m.blog_filter_tag_label()}
 					className="rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
 				>
 					<option value="">{m.blog_filter_all_tags()}</option>
-					{result.tags.map((tag) => (
+					{tags.map((tag) => (
 						<option key={tag} value={tag}>
 							{tag}
 						</option>
 					))}
 				</select>
 				<select
-					value={result.query.collaborator}
-					onChange={(event) =>
-						applySearch({
-							q: result.query.q,
-							tag: result.query.tag,
-							collaborator: event.target.value,
-						})
-					}
+					value={query.collaborator}
+					onChange={(event) => onCollaboratorChange(event.target.value)}
 					aria-label={m.blog_filter_collaborator_label()}
 					className="rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none focus:border-(--sakura)"
 				>
 					<option value="">{m.blog_filter_all_collaborators()}</option>
-					{result.collaborators.map((person) => (
+					{collaborators.map((person) => (
 						<option key={person.login} value={person.login}>
 							{person.name} (@{person.login})
 						</option>
 					))}
 				</select>
 				{hasFilter && (
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={() => {
-							setQ("");
-							applySearch({ q: "", tag: "", collaborator: "" });
-						}}
-					>
+					<Button type="button" size="sm" variant="outline" onClick={onClear}>
 						{m.blog_filter_clear()}
 					</Button>
 				)}
 			</div>
+			{hotTerms.length > 0 && (
+				<div className="mt-3 flex flex-wrap items-center gap-2">
+					<span className="inline-flex items-center gap-1 font-mono text-[0.66rem] text-(--ink-soft)">
+						<Flame size={12} aria-hidden="true" className="text-(--sakura)" />
+						{m.blog_filter_hot_title()}
+					</span>
+					{hotTerms.map((term) => {
+						const active = query.q === term.query;
+						return (
+							<button
+								key={term.query}
+								type="button"
+								onClick={() => onHotTermClick(term.query)}
+								className={cn(
+									"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] transition-colors",
+									active
+										? "border-(--sakura)/50 bg-(--sakura)/10 text-(--sakura)"
+										: "border-(--chip-line) bg-(--chip-bg) text-(--ink-soft) hover:border-(--sakura-deep) hover:text-(--ink)",
+								)}
+							>
+								{term.query}
+								<span className="font-mono text-[0.58rem] opacity-70">
+									{term.count}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+			)}
 			<div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.68rem] text-(--ink-soft)">
-				<span>
+				<span className="inline-flex items-center gap-2">
+					{isFetching && (
+						<Loader2 size={12} className="animate-spin" aria-hidden="true" />
+					)}
 					{hasFilter
 						? m.blog_filter_result({
-								count: `${result.total}`,
-								total: `${result.totalPublished}`,
+								count: `${total}`,
+								total: `${totalPublished}`,
 							})
-						: m.blog_filter_total({ count: `${result.totalPublished}` })}
+						: m.blog_filter_total({ count: `${totalPublished}` })}
+					{isFetching && (
+						<span className="text-(--sakura)">{m.blog_filter_searching()}</span>
+					)}
 				</span>
 				<span>{m.blog_filter_content_hint()}</span>
 			</div>
 		</Card>
+	);
+}
+
+/**
+ * 博客列表浏览器：筛选/搜索全部在客户端局部更新，不触发路由刷新；
+ * 服务端按匹配度排序返回结果，URL query 仅通过 replaceState 静默同步。
+ */
+export function BlogBrowser({
+	initialResult,
+}: {
+	initialResult: BlogInitialResult;
+}) {
+	const locale = useLocale();
+	const [qInput, setQInput] = useState(initialResult.query.q);
+	const [query, setQuery] = useState<BlogFilterQuery>(initialResult.query);
+	const [hotTerms, setHotTerms] = useState<BlogHotTerm[]>(
+		initialResult.hotTerms,
+	);
+	const [hydrated, setHydrated] = useState(false);
+	const lastRecordedRef = useRef("");
+
+	useEffect(() => {
+		setHydrated(true);
+	}, []);
+
+	useEffect(() => {
+		if (!hydrated) return;
+		const term = query.q.trim();
+		if (term.length < 2 || lastRecordedRef.current === term) return;
+		lastRecordedRef.current = term;
+		void recordSearchTermFn({ data: { q: term } })
+			.then((result) => {
+				if (result.recorded && result.hotTerms.length > 0) {
+					setHotTerms(result.hotTerms);
+				}
+			})
+			.catch(() => {
+				// 热词记录失败不影响搜索
+			});
+	}, [hydrated, query.q]);
+
+	useEffect(() => {
+		const trimmed = qInput.trim();
+		if (trimmed === query.q) return;
+		const timer = window.setTimeout(() => {
+			setQuery((prev) => ({ ...prev, q: trimmed }));
+		}, 300);
+		return () => window.clearTimeout(timer);
+	}, [qInput, query.q]);
+
+	useEffect(() => {
+		if (!hydrated) return;
+		const url = new URL(window.location.href);
+		const entries = [
+			["q", query.q],
+			["tag", query.tag],
+			["collaborator", query.collaborator],
+		] as const;
+		for (const [key, value] of entries) {
+			if (value) url.searchParams.set(key, value);
+			else url.searchParams.delete(key);
+		}
+		window.history.replaceState(
+			window.history.state,
+			"",
+			`${url.pathname}${url.search}${url.hash}`,
+		);
+	}, [hydrated, query]);
+
+	const isInitialQuery =
+		query.q === initialResult.query.q &&
+		query.tag === initialResult.query.tag &&
+		query.collaborator === initialResult.query.collaborator;
+
+	const { data, isFetching } = useQuery({
+		queryKey: ["blog-search", query.q, query.tag, query.collaborator],
+		queryFn: () => searchPostsFn({ data: query }),
+		initialData: isInitialQuery ? initialResult : undefined,
+		enabled: hydrated && !isInitialQuery,
+		placeholderData: keepPreviousData,
+		staleTime: 30_000,
+	});
+
+	const result = data ?? initialResult;
+
+	return (
+		<div className="space-y-6">
+			<BlogFilters
+				qValue={qInput}
+				query={query}
+				tags={result.tags}
+				collaborators={result.collaborators}
+				hotTerms={hotTerms}
+				total={result.total}
+				totalPublished={result.totalPublished}
+				isFetching={isFetching}
+				onQChange={setQInput}
+				onTagChange={(tag) => setQuery((prev) => ({ ...prev, tag }))}
+				onCollaboratorChange={(collaborator) =>
+					setQuery((prev) => ({ ...prev, collaborator }))
+				}
+				onClear={() => {
+					setQInput("");
+					setQuery({ q: "", tag: "", collaborator: "" });
+				}}
+				onHotTermClick={(term) => {
+					setQInput(term);
+					setQuery((prev) => ({ ...prev, q: term }));
+				}}
+			/>
+			<BlogList posts={result.posts} locale={locale} />
+		</div>
 	);
 }
 

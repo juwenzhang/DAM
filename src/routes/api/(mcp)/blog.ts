@@ -65,7 +65,7 @@ async function handleBlogMcpRequest(request: Request): Promise<Response> {
 		return jsonRpcError(
 			401,
 			-32001,
-			"Missing MCP access token. Apply a token at /account/mcp and send Authorization: Bearer dam_mcp_...",
+			"Missing MCP access token. Apply a token at /account/mcp/tokens and send Authorization: Bearer dam_mcp_...",
 			{ "WWW-Authenticate": 'Bearer realm="dam-blog"' },
 		);
 	}

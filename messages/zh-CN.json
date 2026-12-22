@@ -799,5 +799,18 @@
 	"review_reject_desc": "驳回《{title}》并退回草稿，作者会收到通知与审核意见。",
 	"review_note_label": "审核意见",
 	"review_note_placeholder": "填写需要作者修改的内容",
-	"review_reject_submit": "确认驳回"
+	"review_reject_submit": "确认驳回",
+	"mcp_hub_kicker": "ACCOUNT // MCP",
+	"mcp_hub_title": "MCP 令牌与权限",
+	"mcp_hub_sub": "申请和管理 MCP 访问令牌，以及申请写作 / 高级权限；站长可在此审批权限申请与调整用户权限。",
+	"mcp_tabs_aria": "MCP 管理页签",
+	"mcp_tab_tokens": "MCP 令牌",
+	"mcp_tab_permissions": "权限申请",
+	"mcp_permissions_meta_title": "MCP 权限申请 | DAM",
+	"mcp_permissions_meta_description": "申请写作 / 高级权限并查看审批状态；站长可在此审批访客申请并管理用户权限。",
+	"blog_filter_searching": "搜索中…",
+	"blog_filter_hot_title": "热门搜索",
+	"blog_mcp_prompt_search_label": "搜索相关文章",
+	"blog_mcp_prompt_search_desc": "按相关度搜索文章，并了解热门搜索词",
+	"blog_mcp_prompt_search_text": "请使用 dam-blog MCP 的 search_posts 工具搜索与《{title}》（slug: {slug}）主题相关的文章：先根据关键词 / 标签 / 协作者组合筛选，结果已按相关度排序；同时可以调用 get_hot_searches 查看搜索热词。列出命中的文章及推荐阅读顺序。"
 }

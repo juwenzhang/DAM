@@ -129,6 +129,17 @@ model PostVersion {
   @@map("post_versions")
 }
 
+model BlogSearchTerm {
+  query          String   @id
+  count          Int      @default(1)
+  lastSearchedAt DateTime @default(now()) @map("last_searched_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@index([count, lastSearchedAt])
+  @@map("blog_search_terms")
+}
+
 model MediaAsset {
   id        String   @id @default(uuid()) @db.Uuid
   fileId    String?  @unique @map("file_id")

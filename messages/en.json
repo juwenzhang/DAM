@@ -799,5 +799,18 @@
 	"review_reject_desc": "Reject \"{title}\" and return it to draft. The author will receive a notification with your note.",
 	"review_note_label": "Review note",
 	"review_note_placeholder": "Describe what the author needs to change",
-	"review_reject_submit": "Confirm rejection"
+	"review_reject_submit": "Confirm rejection",
+	"mcp_hub_kicker": "ACCOUNT // MCP",
+	"mcp_hub_title": "MCP tokens & permissions",
+	"mcp_hub_sub": "Apply for and manage MCP access tokens, request write / advanced permissions, and let the site owner review permission requests here.",
+	"mcp_tabs_aria": "MCP management tabs",
+	"mcp_tab_tokens": "MCP tokens",
+	"mcp_tab_permissions": "Permissions",
+	"mcp_permissions_meta_title": "MCP permissions | DAM",
+	"mcp_permissions_meta_description": "Request write / advanced permissions and check review status; the site owner can review requests and manage user permissions here.",
+	"blog_filter_searching": "Searching…",
+	"blog_filter_hot_title": "Popular searches",
+	"blog_mcp_prompt_search_label": "Search related posts",
+	"blog_mcp_prompt_search_desc": "Search posts ranked by relevance and check hot search terms",
+	"blog_mcp_prompt_search_text": "Use the dam-blog MCP search_posts tool to find posts related to \"{title}\" (slug: {slug}): combine keyword, tag and collaborator filters; results are ranked by relevance. You can also call get_hot_searches to inspect hot search terms. List the matching posts and a suggested reading order."
 }

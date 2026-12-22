@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogListSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { BlogFilters, BlogList } from "#/features/blog/components";
+import { BlogBrowser } from "#/features/blog/components";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
 } from "#/features/blog/index";
 import { searchPostsFn } from "#/features/blog/server";
-import { useLocale, useM } from "#/lib/locale";
+import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
@@ -76,7 +76,6 @@ export const Route = createFileRoute("/blog/")({
 
 function BlogIndex() {
 	const m = useM();
-	const locale = useLocale();
 	const result = Route.useLoaderData();
 	const posts = result.posts;
 	const stats = [
@@ -111,12 +110,8 @@ function BlogIndex() {
 				}
 			/>
 			<StatStrip items={stats} delay={140} />
-			<main
-				className="rise-in mt-10 space-y-6"
-				style={{ animationDelay: "180ms" }}
-			>
-				<BlogFilters result={result} />
-				<BlogList posts={posts} locale={locale} />
+			<main className="rise-in mt-10" style={{ animationDelay: "180ms" }}>
+				<BlogBrowser initialResult={result} />
 			</main>
 		</div>
 	);

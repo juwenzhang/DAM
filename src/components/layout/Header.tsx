@@ -180,7 +180,7 @@ function AuthControls() {
 				aria-label={m.nav_mcp_tokens()}
 				title={m.nav_mcp_tokens()}
 			>
-				<Link to="/account/mcp" preload="intent">
+				<Link to="/account/mcp/tokens" preload="intent">
 					<KeyRound size={15} aria-hidden="true" />
 				</Link>
 			</Button>

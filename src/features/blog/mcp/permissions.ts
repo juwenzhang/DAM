@@ -139,6 +139,29 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		supportsIdempotency: false,
 	},
 	{
+		name: "search_posts",
+		title: "搜索文章",
+		titleEn: "Search posts",
+		description:
+			"搜索已发布公开文章：支持关键词（标题 / 摘要 / 正文）、标签、协作者组合筛选，结果按匹配度相关度排序并返回搜索热词。",
+		descriptionEn:
+			"Search published public posts by keyword (title / summary / content), tag and collaborator, ranked by relevance, together with hot search terms.",
+		permission: "posts:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "get_hot_searches",
+		title: "搜索热词",
+		titleEn: "Hot searches",
+		description: "读取当前站点搜索热词排行（PostgreSQL 聚合 + Redis 短缓存）。",
+		descriptionEn:
+			"Read current hot search terms (PostgreSQL aggregation with short Redis cache).",
+		permission: "posts:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
 		name: "create_post",
 		title: "新建文章",
 		titleEn: "Create post",

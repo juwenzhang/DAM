@@ -5,7 +5,6 @@ import {
 	Plus,
 	ShieldCheck,
 	Trash2,
-	Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "#/components/ui/badge";
@@ -134,7 +133,7 @@ function PermissionChecklist({
 	);
 }
 
-function OwnerUserRow({ user }: { user: McpUserAdminView }) {
+export function OwnerUserRow({ user }: { user: McpUserAdminView }) {
 	const m = useM();
 	const locale = useLocale();
 	const isOwner = user.role === "owner";
@@ -256,13 +255,7 @@ function OwnerUserRow({ user }: { user: McpUserAdminView }) {
 	);
 }
 
-export function McpTokensPanel({
-	initial,
-	initialUsers,
-}: {
-	initial: McpAccessOverview;
-	initialUsers: McpUserAdminView[] | null;
-}) {
+export function McpTokensPanel({ initial }: { initial: McpAccessOverview }) {
 	const m = useM();
 	const locale = useLocale();
 	const [origin, setOrigin] = useState("");
@@ -709,33 +702,6 @@ export function McpTokensPanel({
 					</table>
 				</div>
 			</Card>
-
-			{initial.canManageUsers && (
-				<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
-					<div className="flex items-center gap-2">
-						<span className="flex h-8 w-8 items-center justify-center rounded-lg border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
-							<Users size={16} aria-hidden="true" />
-						</span>
-						<h2 className="display-title text-lg font-bold text-(--ink)">
-							{m.mcp_tokens_users_title()}
-						</h2>
-					</div>
-					<p className="mt-3 text-xs leading-6 text-(--ink-soft)">
-						{m.mcp_tokens_users_desc()}
-					</p>
-					{!initialUsers || initialUsers.length === 0 ? (
-						<p className="mt-4 text-sm text-(--ink-soft)">
-							{m.mcp_tokens_users_empty()}
-						</p>
-					) : (
-						<div className="mt-4 space-y-3">
-							{initialUsers.map((user) => (
-								<OwnerUserRow key={user.id} user={user} />
-							))}
-						</div>
-					)}
-				</Card>
-			)}
 
 			<Dialog
 				open={revokeTarget !== null}

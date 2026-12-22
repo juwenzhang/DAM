@@ -1,7 +1,16 @@
-import { PostStatus, PostVisibility } from "#/generated/prisma/client";
+import {
+	PostStatus,
+	PostVisibility,
+	type Prisma,
+} from "#/generated/prisma/client";
 import { getPrisma } from "#/lib/prisma.server";
 import type { PostCollaboratorView, PostMeta } from "./index";
-import { mapPostToMeta, postInclude } from "./repository";
+import {
+	mapPostToMeta,
+	type PostWithRelations,
+	postInclude,
+} from "./repository";
+import { getHotSearchTerms, type HotSearchTerm } from "./search-terms.server";
 
 export interface BlogSearchParams {
 	q?: string;
@@ -23,11 +32,60 @@ export interface BlogSearchResult {
 	totalPublished: number;
 	tags: string[];
 	collaborators: BlogFilterOptionCollaborator[];
+	hotTerms: HotSearchTerm[];
 	query: {
 		q: string;
 		tag: string;
 		collaborator: string;
 	};
+}
+
+function countOccurrences(haystack: string, needle: string): number {
+	if (!haystack || !needle) return 0;
+	let count = 0;
+	let index = haystack.indexOf(needle);
+	while (index !== -1) {
+		count += 1;
+		index = haystack.indexOf(needle, index + needle.length);
+		if (count >= 20) break;
+	}
+	return count;
+}
+
+/** 计算文章与搜索词的相关度：标题 > 标签 > 摘要 > slug > 正文出现次数 */
+export function scorePostRelevance(
+	post: PostWithRelations,
+	keyword: string,
+): number {
+	const kw = keyword.trim().toLowerCase();
+	if (!kw) return 0;
+	const title = post.title.toLowerCase();
+	const en = post.translations.find((item) => item.locale === "en");
+	const zh = post.translations.find((item) => item.locale === "zh-CN");
+	const titleEn = (en?.title || "").toLowerCase();
+	const description = (zh?.description || post.description).toLowerCase();
+	const descriptionEn = (en?.description || "").toLowerCase();
+	const slug = post.slug.toLowerCase();
+	const tags = post.tags.map((item) => item.tag.slug.toLowerCase());
+	const searchText = (post.searchText || "").toLowerCase();
+
+	let score = 0;
+	if (title === kw) score += 1000;
+	else if (title.startsWith(kw)) score += 520;
+	else if (title.includes(kw)) score += 320;
+
+	if (titleEn === kw) score += 760;
+	else if (titleEn.includes(kw)) score += 240;
+
+	if (tags.includes(kw)) score += 260;
+	else if (tags.some((tag) => tag.includes(kw))) score += 140;
+
+	if (description.includes(kw)) score += 170;
+	if (descriptionEn.includes(kw)) score += 120;
+	if (slug.includes(kw)) score += 150;
+
+	score += Math.min(countOccurrences(searchText, kw) * 12, 120);
+	return score;
 }
 
 export async function searchPublicPosts(
@@ -41,12 +99,12 @@ export async function searchPublicPosts(
 	const limit = Math.min(Math.max(params.limit ?? 50, 1), 100);
 	const offset = Math.max(params.offset ?? 0, 0);
 
-	const baseWhere = {
+	const baseWhere: Prisma.PostWhereInput = {
 		status: PostStatus.PUBLISHED,
 		visibility: PostVisibility.PUBLIC,
-	} as const;
+	};
 
-	const where = {
+	const where: Prisma.PostWhereInput = {
 		...baseWhere,
 		...(tag ? { tags: { some: { tag: { slug: tag } } } } : {}),
 		...(collaborator
@@ -59,25 +117,20 @@ export async function searchPublicPosts(
 		...(keyword
 			? {
 					OR: [
-						{ title: { contains: keyword, mode: "insensitive" as const } },
-						{
-							description: { contains: keyword, mode: "insensitive" as const },
-						},
-						{
-							searchText: { contains: keyword, mode: "insensitive" as const },
-						},
+						{ title: { contains: keyword, mode: "insensitive" } },
+						{ description: { contains: keyword, mode: "insensitive" } },
+						{ searchText: { contains: keyword, mode: "insensitive" } },
 					],
 				}
 			: {}),
 	};
 
-	const [posts, total, totalPublished, tagRows, collaboratorRows] =
+	const [posts, total, totalPublished, tagRows, collaboratorRows, hotTerms] =
 		await Promise.all([
 			prisma.post.findMany({
 				where,
 				orderBy: [{ publishedDate: "desc" }, { createdAt: "desc" }],
-				skip: offset,
-				take: limit,
+				take: 500,
 				include: postInclude,
 			}),
 			prisma.post.count({ where }),
@@ -110,10 +163,24 @@ export async function searchPublicPosts(
 				orderBy: { githubLogin: "asc" },
 				select: { githubLogin: true, name: true, avatarUrl: true },
 			}),
+			getHotSearchTerms(),
 		]);
 
+	let ranked = posts;
+	if (keyword) {
+		ranked = posts
+			.map((post) => ({ post, score: scorePostRelevance(post, keyword) }))
+			.sort((left, right) => {
+				if (right.score !== left.score) return right.score - left.score;
+				return (
+					right.post.publishedDate.getTime() - left.post.publishedDate.getTime()
+				);
+			})
+			.map((item) => item.post);
+	}
+
 	return {
-		posts: posts.map(mapPostToMeta),
+		posts: ranked.slice(offset, offset + limit).map(mapPostToMeta),
 		total,
 		totalPublished,
 		tags: tagRows.map((row) => row.slug),
@@ -122,6 +189,7 @@ export async function searchPublicPosts(
 			name: row.name,
 			avatarUrl: row.avatarUrl,
 		})),
+		hotTerms,
 		query: { q, tag, collaborator },
 	};
 }

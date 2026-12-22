@@ -87,6 +87,13 @@ export function McpArticleHint({
 			permission: "posts:read",
 			text: m.blog_mcp_prompt_read_text({ title, slug }),
 		},
+		{
+			key: "search",
+			label: m.blog_mcp_prompt_search_label(),
+			description: m.blog_mcp_prompt_search_desc(),
+			permission: "posts:read",
+			text: m.blog_mcp_prompt_search_text({ title, slug }),
+		},
 	];
 	if (canWrite) {
 		prompts.push(
@@ -188,7 +195,7 @@ export function McpArticleHint({
 								</h3>
 								<Button asChild size="xs" variant="outline">
 									<Link
-										to="/account/mcp"
+										to="/account/mcp/tokens"
 										preload="intent"
 										onClick={() => setOpen(false)}
 									>

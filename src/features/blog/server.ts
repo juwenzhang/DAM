@@ -74,6 +74,25 @@ export const recordPostViewFn = createServerFn({ method: "POST" })
 		return { viewCount };
 	});
 
+export const recordSearchTermFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const q =
+			typeof data === "object" && data !== null && "q" in data
+				? (data as { q?: unknown }).q
+				: data;
+		return typeof q === "string" ? q.slice(0, 80) : "";
+	})
+	.handler(async (ctx) => {
+		const { getHotSearchTerms, recordSearchTerm } = await import(
+			"./search-terms.server"
+		);
+		const result = await recordSearchTerm(ctx.data);
+		return {
+			...result,
+			hotTerms: result.recorded ? await getHotSearchTerms() : [],
+		};
+	});
+
 export const searchPostsFn = createServerFn({ method: "GET" })
 	.validator((data: unknown) => {
 		const payload =

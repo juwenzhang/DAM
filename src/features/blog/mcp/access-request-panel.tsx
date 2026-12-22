@@ -1,4 +1,4 @@
-import { Check, Loader2, ShieldCheck, X } from "lucide-react";
+import { Check, Loader2, ShieldCheck, Users, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -9,12 +9,13 @@ import {
 	createMcpAccessRequestFn,
 	reviewMcpAccessRequestFn,
 } from "./functions";
+import { OwnerUserRow } from "./panel";
 import {
 	MCP_PERMISSION_META,
 	MCP_PERMISSIONS,
 	type McpPermission,
 } from "./permissions";
-import type { McpAccessRequestView } from "./types";
+import type { McpAccessRequestView, McpUserAdminView } from "./types";
 
 function statusLabel(
 	status: McpAccessRequestView["status"],
@@ -160,11 +161,13 @@ export function AccessRequestPanel({
 	existingPermissions,
 	initialRequests,
 	initialOwnerRequests,
+	initialUsers,
 }: {
 	isOwner: boolean;
 	existingPermissions: McpPermission[];
 	initialRequests: McpAccessRequestView[];
 	initialOwnerRequests: McpAccessRequestView[] | null;
+	initialUsers: McpUserAdminView[] | null;
 }) {
 	const m = useM();
 	const [requests, setRequests] = useState(initialRequests);
@@ -386,6 +389,32 @@ export function AccessRequestPanel({
 										)
 									}
 								/>
+							))}
+						</div>
+					)}
+				</Card>
+			)}
+			{isOwner && (
+				<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
+					<div className="flex items-center gap-2">
+						<span className="flex h-8 w-8 items-center justify-center rounded-lg border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
+							<Users size={16} aria-hidden="true" />
+						</span>
+						<h2 className="display-title text-lg font-bold text-(--ink)">
+							{m.mcp_tokens_users_title()}
+						</h2>
+					</div>
+					<p className="mt-3 text-xs leading-6 text-(--ink-soft)">
+						{m.mcp_tokens_users_desc()}
+					</p>
+					{!initialUsers || initialUsers.length === 0 ? (
+						<p className="mt-4 text-sm text-(--ink-soft)">
+							{m.mcp_tokens_users_empty()}
+						</p>
+					) : (
+						<div className="mt-4 space-y-3">
+							{initialUsers.map((user) => (
+								<OwnerUserRow key={user.id} user={user} />
 							))}
 						</div>
 					)}
