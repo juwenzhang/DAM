@@ -15,9 +15,9 @@ pnpm dev
 ## 常用命令
 
 - `pnpm add <pkg>`：新增依赖
-- `pnpm build`：构建（同时重新生成 `src/routeTree.gen.ts`）
+- `pnpm build`：构建（同时重新生成 `src/routeTree.gen.ts` 与 `src/paraglide`）
 - `pnpm preview --port 4173`：预览生产构建（验证 SSR / 404 / SEO 输出）
-- `pnpm exec tsc --noEmit`：TypeScript 类型检查
+- `pnpm exec tsc --noEmit`：TypeScript 类型检查（CI 中需先执行 `pnpm build` 生成 Paraglide 产物）
 - `pnpm check` / `pnpm lint` / `pnpm format`：Biome 检查 / 格式
 - `pnpm generate-bg`：本地重新合成全站背景图（输出需手动上传 ImageKit 后才会被站点引用）
 - `pnpm assets:upload-imagekit [-- --material-icons]`：把 `public/` 本地资源按 `dam-*` 目录上传到 ImageKit

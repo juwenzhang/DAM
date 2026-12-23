@@ -48,11 +48,11 @@ jobs:
       - name: Spell check
         run: pnpm spell
 
-      - name: Type check
-        run: pnpm exec tsc --noEmit
-
       - name: Build
         run: pnpm build
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
 
       - name: Validate PR title
         if: github.event_name == 'pull_request'
