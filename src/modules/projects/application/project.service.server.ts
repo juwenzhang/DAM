@@ -3,11 +3,13 @@ import {
 	type Prisma,
 	ProjectStatus as PrismaProjectStatus,
 } from "#/generated/prisma/client";
+import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
 import type {
+	ProjectAdminView,
 	ProjectSeed,
 	ProjectStar,
 	ProjectStatus,
-} from "#/modules/projects/domain/project";
+} from "#/modules/projects/contracts/project";
 import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
 import {
 	cacheGetJson,
@@ -16,29 +18,12 @@ import {
 } from "#/server/cache/redis.server";
 import { getPrisma } from "#/server/db/prisma.server";
 
+export type { ProjectAdminView } from "#/modules/projects/contracts/project";
+
 const SITE_CACHE_VERSION = "v1";
 const SITE_CACHE_TTL_SECONDS = 300;
 const PROJECTS_CACHE_KEY = `site:projects:${SITE_CACHE_VERSION}`;
 const ADMIN_PROJECTS_CACHE_KEY = `site:projects:admin:${SITE_CACHE_VERSION}`;
-
-export interface ProjectAdminView {
-	id: string;
-	owner: string;
-	repo: string;
-	title: string;
-	description: string;
-	descriptionEn: string;
-	coverImage: string;
-	status: ProjectStatus;
-	techStack: string[];
-	techStackEn: string[];
-	star: ProjectStar;
-	featured: boolean;
-	visible: boolean;
-	sortOrder: number;
-	createdAt: string;
-	updatedAt: string;
-}
 
 function asStringArray(value: unknown): string[] {
 	return Array.isArray(value)
@@ -194,7 +179,10 @@ export async function getPublicProjects(): Promise<ProjectSeed[]> {
 }
 
 /** 站长后台作品集列表（含隐藏项与排序信息） */
-export async function getAdminProjects(): Promise<ProjectAdminView[]> {
+export async function getAdminProjects(
+	actor: Actor,
+): Promise<ProjectAdminView[]> {
+	assertOwnerActor(actor, "仅站点所有者可查看作品集后台");
 	try {
 		const cached = await cacheGetJson<ProjectAdminView[]>(
 			ADMIN_PROJECTS_CACHE_KEY,
@@ -363,7 +351,11 @@ function projectDbData(input: ProjectInput) {
 	};
 }
 
-export async function createProject(data: unknown): Promise<ProjectAdminView> {
+export async function createProject(
+	data: unknown,
+	actor: Actor,
+): Promise<ProjectAdminView> {
+	assertOwnerActor(actor, "仅站点所有者可创建作品集项目");
 	const input = parseProjectInput(data);
 	const prisma = getPrisma();
 	const existing = await prisma.project.findUnique({
@@ -387,7 +379,9 @@ export async function createProject(data: unknown): Promise<ProjectAdminView> {
 export async function updateProject(
 	id: string,
 	data: unknown,
+	actor: Actor,
 ): Promise<ProjectAdminView> {
+	assertOwnerActor(actor, "仅站点所有者可更新作品集项目");
 	const input = parseProjectInput(data);
 	const prisma = getPrisma();
 	const existing = await prisma.project.findUnique({ where: { id } });
@@ -418,14 +412,22 @@ export async function updateProject(
 	return mapProjectRow(row);
 }
 
-export async function deleteProject(id: string): Promise<boolean> {
+export async function deleteProject(
+	id: string,
+	actor: Actor,
+): Promise<boolean> {
+	assertOwnerActor(actor, "仅站点所有者可删除作品集项目");
 	const prisma = getPrisma();
 	const deleted = await prisma.project.deleteMany({ where: { id } });
 	if (deleted.count > 0) await invalidateProjectCache();
 	return deleted.count > 0;
 }
 
-export async function reorderProjects(ids: string[]): Promise<boolean> {
+export async function reorderProjects(
+	ids: string[],
+	actor: Actor,
+): Promise<boolean> {
+	assertOwnerActor(actor, "仅站点所有者可调整作品集顺序");
 	if (!Array.isArray(ids) || ids.length === 0) return false;
 	const uniqueIds = Array.from(
 		new Set(ids.filter((id) => typeof id === "string" && id)),

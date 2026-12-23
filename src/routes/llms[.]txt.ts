@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "#/lib/seo";
-import { listPublishedPosts } from "#/modules/blog/infrastructure/post.repository.server";
+import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
+import { listBlogPosts } from "#/modules/blog/application/post-query.service.server";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 import { getSiteProfile } from "#/modules/site/application/site-content.service.server";
 
@@ -12,7 +13,7 @@ interface LlmsPost {
 }
 
 async function readPosts(): Promise<LlmsPost[]> {
-	const posts = await listPublishedPosts();
+	const posts = await listBlogPosts(ANONYMOUS_ACTOR);
 	return posts.map((post) => ({
 		slug: post.slug,
 		title: post.title,

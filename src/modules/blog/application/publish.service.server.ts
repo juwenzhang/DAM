@@ -22,6 +22,20 @@ import {
 	PostVisibility,
 } from "#/generated/prisma/client";
 import { formatDateInTimeZone } from "#/lib/date";
+import {
+	type Actor,
+	ActorForbiddenError,
+	assertSignedInActor,
+	hasActorPermission,
+} from "#/modules/auth/contracts/actor";
+import type {
+	DeletePostResult,
+	MarkdownParseResult,
+	PostEditorInput,
+	PostEditorStatus,
+	PostEditorVisibility,
+	PublishResult,
+} from "#/modules/blog/contracts/post";
 import { BLOG_CACHE_SCHEMA, type TocItem } from "#/modules/blog/domain/post";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 import {
@@ -31,29 +45,6 @@ import {
 } from "#/server/cache/redis.server";
 import { getMongoCollection } from "#/server/db/mongo.server";
 import { getPrisma } from "#/server/db/prisma.server";
-
-export type PostEditorStatus = "draft" | "pending_review" | "published";
-export type PostEditorVisibility = "public" | "private";
-
-export type PostEditorInput = {
-	slug: string;
-	title: string;
-	titleEn?: string;
-	description: string;
-	descriptionEn?: string;
-	date: string;
-	tags: string[];
-	coverImage?: string;
-	coverPrompt?: string;
-	status: PostEditorStatus;
-	content: string;
-	visibility?: PostEditorVisibility;
-	// 只读附属信息（getEditablePost 返回，供权限判断与 UI 展示）
-	authorUserId?: string | null;
-	submittedByUserId?: string | null;
-	submittedAt?: string | null;
-	reviewNote?: string | null;
-};
 
 const postInputSchema = z.object({
 	slug: z
@@ -176,23 +167,21 @@ function buildMarkdown(
 export interface PublishOptions {
 	/** 迁移旧文章时传入本地封面图 Buffer，直接上传 ImageKit */
 	coverBuffer?: Buffer;
-	/** 当前操作者（统一 users.id），用于归属作者与协作者 */
-	actorUserId?: string;
+	/** 当前操作者（显式传入，application 不读取 Cookie / Token） */
+	actor: Actor;
 	/** 覆盖协作者列表（users.id 数组）；不传则保留原状 */
 	collaboratorUserIds?: string[];
 }
 
-export interface PublishResult {
-	slug: string;
-	status: PostEditorStatus;
-	visibility: PostEditorVisibility;
-	version: string;
-	markdownPath: string | null;
-	coverImagePath: string | null;
-	coverImageUrl: string;
-	coverSource?: "imglink" | "fallback" | "provided";
-	url: string;
-}
+// 兼容旧导入路径：类型事实源位于 contracts/post.ts
+export type {
+	DeletePostResult,
+	MarkdownParseResult,
+	PostEditorInput,
+	PostEditorStatus,
+	PostEditorVisibility,
+	PublishResult,
+} from "#/modules/blog/contracts/post";
 
 interface PostDocument {
 	_id: string;
@@ -229,11 +218,10 @@ function toPrismaVisibility(visibility: PostEditorVisibility): PostVisibility {
 async function syncCollaborators(
 	postId: string,
 	authorUserId: string | null,
-	actorUserId?: string,
 	collaboratorUserIds?: string[],
 ): Promise<void> {
 	const prisma = getPrisma();
-	const finalAuthorId = authorUserId || actorUserId || null;
+	const finalAuthorId = authorUserId || null;
 	if (finalAuthorId) {
 		await prisma.postCollaborator.upsert({
 			where: { postId_userId: { postId, userId: finalAuthorId } },
@@ -284,19 +272,15 @@ async function syncOwnershipOnFastPath(
 			data: { authorUserId },
 		});
 	}
-	await syncCollaborators(
-		postId,
-		authorUserId,
-		options.actorUserId,
-		options.collaboratorUserIds,
-	);
+	await syncCollaborators(postId, authorUserId, options.collaboratorUserIds);
 	await bumpBlogCacheVersion();
 }
 
 export async function publishPost(
 	rawInput: PostEditorInput,
-	options: PublishOptions = {},
+	options: PublishOptions,
 ): Promise<PublishResult> {
+	assertSignedInActor(options.actor, "请先登录后再保存文章");
 	const parsed = postInputSchema.safeParse({
 		...rawInput,
 		tags: normalizeTags(rawInput.tags),
@@ -322,7 +306,11 @@ export async function publishPost(
 				: existing
 					? mapVisibility(existing.visibility)
 					: "public";
-	const authorUserId = existing?.authorUserId ?? options.actorUserId ?? null;
+	const authorUserId =
+		existing?.authorUserId ??
+		rawInput.authorUserId ??
+		options.actor.userId ??
+		null;
 	const searchText = buildSearchText(input);
 
 	const contentFingerprint = sha256(
@@ -618,12 +606,7 @@ export async function publishPost(
 			);
 		}
 		await prisma.$transaction(sideEffects);
-		await syncCollaborators(
-			post.id,
-			authorUserId,
-			options.actorUserId,
-			options.collaboratorUserIds,
-		);
+		await syncCollaborators(post.id, authorUserId, options.collaboratorUserIds);
 
 		await upsertMongoDocument({
 			_id: input.slug,
@@ -751,12 +734,7 @@ export async function publishPost(
 				tags: { deleteMany: {}, create: privateTagCreates },
 			},
 		});
-		await syncCollaborators(
-			post.id,
-			authorUserId,
-			options.actorUserId,
-			options.collaboratorUserIds,
-		);
+		await syncCollaborators(post.id, authorUserId, options.collaboratorUserIds);
 
 		// 切为私有：撤销已有公开分享令牌
 		await prisma.postShareToken
@@ -874,7 +852,9 @@ export async function publishPost(
 			authorUserId,
 			searchText,
 			submittedByUserId:
-				mongoStatus === "pending_review" ? (options.actorUserId ?? null) : null,
+				mongoStatus === "pending_review"
+					? (options.actor.userId ?? null)
+					: null,
 			submittedAt: mongoStatus === "pending_review" ? now : null,
 			reviewNote:
 				mongoStatus === "pending_review" ? null : existing?.reviewNote,
@@ -894,7 +874,7 @@ export async function publishPost(
 			searchText,
 			...(mongoStatus === "pending_review"
 				? {
-						submittedByUserId: options.actorUserId ?? null,
+						submittedByUserId: options.actor.userId ?? null,
 						submittedAt: now,
 						reviewNote: null,
 						reviewedByUserId: null,
@@ -905,12 +885,7 @@ export async function publishPost(
 			tags: { deleteMany: {}, create: workingTagCreates },
 		},
 	});
-	await syncCollaborators(
-		post.id,
-		authorUserId,
-		options.actorUserId,
-		options.collaboratorUserIds,
-	);
+	await syncCollaborators(post.id, authorUserId, options.collaboratorUserIds);
 
 	await upsertMongoDocument({
 		_id: input.slug,
@@ -975,20 +950,6 @@ async function warmDetailCache(
 		{ cacheSchema: BLOG_CACHE_SCHEMA, postVersion: version, post },
 		3600,
 	);
-}
-
-export interface MarkdownParseResult {
-	slug: string;
-	title: string;
-	titleEn?: string;
-	description: string;
-	descriptionEn?: string;
-	date: string;
-	tags: string[];
-	coverImage?: string;
-	coverPrompt?: string;
-	visibility?: PostEditorVisibility;
-	content: string;
 }
 
 /** 解析导入的 Markdown 文件（frontmatter + 正文），缺失字段给出合理默认值 */
@@ -1116,6 +1077,69 @@ export async function getEditablePost(
 	};
 }
 
+/** 按 Actor 权限读取可编辑文章：站长 / posts:read_draft / 作者本人 */
+export async function getEditablePostForActor(
+	slug: string,
+	actor: Actor,
+): Promise<PostEditorInput | null> {
+	const post = await getEditablePost(slug);
+	if (!post) return null;
+	if (hasActorPermission(actor, "posts:read_draft")) return post;
+	if (actor.userId && post.authorUserId === actor.userId) return post;
+	return null;
+}
+
+/** 作者 / 站长切换文章可见性（非站长不能直接公开） */
+export async function setPostVisibilityForActor(
+	input: { slug: string; visibility: PostEditorVisibility },
+	actor: Actor,
+): Promise<PublishResult> {
+	assertSignedInActor(actor, "请先登录");
+	const prisma = getPrisma();
+	const post = await prisma.post.findUnique({
+		where: { slug: input.slug },
+		select: { authorUserId: true },
+	});
+	if (!post) throw new Error("文章不存在");
+	const isAuthor = Boolean(actor.userId) && post.authorUserId === actor.userId;
+	if (!actor.isOwner && !isAuthor) {
+		throw new ActorForbiddenError("只能管理自己的文章");
+	}
+	if (!actor.isOwner && input.visibility === "public") {
+		throw new ActorForbiddenError("公开文章需要站长审核发布，请先提交审核");
+	}
+	const editable = await getEditablePost(input.slug);
+	if (!editable) throw new Error("文章不存在");
+	return publishPost(
+		{ ...editable, status: "published", visibility: input.visibility },
+		{ actor },
+	);
+}
+
+/** 校验当前 Actor 是否可保存 / 新建该 slug 的文章，并返回归属信息 */
+export async function assertCanSavePost(
+	actor: Actor,
+	slug: string,
+): Promise<{ existingAuthorUserId: string | null }> {
+	assertSignedInActor(actor, "请先登录");
+	if (!hasActorPermission(actor, "posts:write")) {
+		throw new ActorForbiddenError(
+			"需要 posts:write 权限，且只能编辑自己的文章",
+		);
+	}
+	const prisma = getPrisma();
+	const existing = await prisma.post.findUnique({
+		where: { slug },
+		select: { authorUserId: true },
+	});
+	if (!actor.isOwner && existing && existing.authorUserId !== actor.userId) {
+		throw new ActorForbiddenError(
+			"需要 posts:write 权限，且只能编辑自己的文章",
+		);
+	}
+	return { existingAuthorUserId: existing?.authorUserId ?? null };
+}
+
 const adminPostInclude = {
 	translations: true,
 	tags: { include: { tag: true } },
@@ -1174,7 +1198,10 @@ function mapAdminPost(post: {
 	};
 }
 
-export async function listAdminPosts() {
+export async function listAdminPosts(actor: Actor) {
+	if (!hasActorPermission(actor, "posts:read_draft")) {
+		throw new ActorForbiddenError("缺少权限：posts:read_draft");
+	}
 	const prisma = getPrisma();
 	const posts = await prisma.post.findMany({
 		orderBy: [{ updatedAt: "desc" }],
@@ -1183,7 +1210,10 @@ export async function listAdminPosts() {
 	return posts.map(mapAdminPost);
 }
 
-export async function listPostsForUser(userId: string) {
+export async function listPostsForUser(actor: Actor) {
+	assertSignedInActor(actor, "请先登录");
+	const userId = actor.userId;
+	if (!userId) throw new ActorForbiddenError("当前用户未关联站点账号");
 	const prisma = getPrisma();
 	const posts = await prisma.post.findMany({
 		where: {
@@ -1195,15 +1225,11 @@ export async function listPostsForUser(userId: string) {
 	return posts.map(mapAdminPost);
 }
 
-export interface DeletePostResult {
-	slug: string;
-	deletedFiles: number;
-	warnings: string[];
-}
-
 export async function deletePost(
 	rawSlug: string,
+	actor: Actor,
 ): Promise<DeletePostResult | null> {
+	assertSignedInActor(actor, "请先登录");
 	const slug = rawSlug.trim().toLowerCase();
 	const prisma = getPrisma();
 	const post = await prisma.post.findUnique({
@@ -1211,6 +1237,22 @@ export async function deletePost(
 		include: { versions: true },
 	});
 	if (!post) return null;
+
+	const canDeleteAny =
+		actor.isOwner || hasActorPermission(actor, "posts:delete");
+	if (!canDeleteAny) {
+		if (!actor.userId || post.authorUserId !== actor.userId) {
+			throw new ActorForbiddenError("只能删除自己的文章");
+		}
+		if (
+			post.status === PostStatus.PUBLISHED &&
+			post.visibility === PostVisibility.PUBLIC
+		) {
+			throw new ActorForbiddenError(
+				"已公开文章需要站长或 posts:delete 权限才能删除",
+			);
+		}
+	}
 
 	const assets = await prisma.mediaAsset.findMany({
 		where: { ownerId: slug },

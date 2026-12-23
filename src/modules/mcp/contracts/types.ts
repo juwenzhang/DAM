@@ -30,6 +30,22 @@ export interface McpUserAdminView {
 	activeTokenCount: number;
 }
 
+export interface McpAuthContext {
+	tokenId: string;
+	tokenName: string;
+	tokenPrefix: string;
+	user: {
+		id: string;
+		siteUserId: string | null;
+		githubId: string;
+		githubLogin: string;
+		name: string;
+		email: string | null;
+		role: McpRoleName;
+	};
+	permissions: McpPermission[];
+}
+
 export interface McpAccessOverview {
 	signedIn: true;
 	user: {

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL } from "#/lib/seo";
-import { listPublishedPosts } from "#/modules/blog/infrastructure/post.repository.server";
+import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
+import { listBlogPosts } from "#/modules/blog/application/post-query.service.server";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 
 interface SitemapEntry {
@@ -11,7 +12,7 @@ interface SitemapEntry {
 }
 
 async function readPostDates(): Promise<Array<{ slug: string; date: string }>> {
-	const posts = await listPublishedPosts();
+	const posts = await listBlogPosts(ANONYMOUS_ACTOR);
 	return posts.map((post) => ({
 		slug: post.slug,
 		date: post.date,

@@ -1,13 +1,38 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { Viewer } from "#/features/auth/types";
 import {
 	PostStatus,
 	PostVisibility,
 	type Prisma,
 } from "#/generated/prisma/client";
-import type { Post } from "#/modules/blog/domain/post";
+import {
+	type Actor,
+	assertOwnerActor,
+	assertSignedInActor,
+	isSignedInActor,
+} from "#/modules/auth/contracts/actor";
+import type {
+	CreateShareLinkOptions,
+	CreateShareLinkResult,
+	RenewShareTokenOptions,
+	ResolveSharedPostOptions,
+	SharedPostResult,
+	ShareTokenAdminView,
+	ShareTokenStatus,
+} from "#/modules/blog/contracts/share";
 import { findPublishedPost } from "#/modules/blog/infrastructure/post.repository.server";
 import { getPrisma } from "#/server/db/prisma.server";
+
+// 兼容旧导入路径：类型事实源位于 contracts/share.ts
+export type {
+	CreateShareLinkOptions,
+	CreateShareLinkResult,
+	RenewShareTokenOptions,
+	ResolveSharedPostOptions,
+	SharedPostInfo,
+	SharedPostResult,
+	ShareTokenAdminView,
+	ShareTokenStatus,
+} from "#/modules/blog/contracts/share";
 
 export const SHARE_TOKEN_MAX_USES = 10;
 export const SHARE_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -22,37 +47,12 @@ export function shareSeenCookieName(rawToken: string): string {
 	return `dam_share_${hashShareToken(rawToken.trim()).slice(0, 16)}`;
 }
 
-export interface ResolveSharedPostOptions {
-	/** 是否扣减一次未登录访问次数；默认 true */
-	consume?: boolean;
-	/** 已打开过的访客即使在名额用完后也允许继续阅读 */
-	bypassLimit?: boolean;
-}
-
-export interface CreateShareLinkOptions {
-	/** 最多允许的未登录访客数，默认 10，范围 1-100 */
-	maxUses?: number;
-	/** 有效期天数，默认 7，范围 1-30 */
-	expiresInDays?: number;
-}
-
-export interface CreateShareLinkResult {
-	token: string;
-	path: string;
-	maxUses: number;
-	remainingUses: number;
-	expiresAt: string;
-	sharerName: string | null;
-}
-
 export async function createPostShareLink(
 	slug: string,
-	viewer: Viewer,
+	actor: Actor,
 	options: CreateShareLinkOptions = {},
 ): Promise<CreateShareLinkResult> {
-	if (!viewer.signedIn) {
-		throw new Error("请先登录后再分享文章");
-	}
+	assertSignedInActor(actor, "请先登录后再分享文章");
 	const prisma = getPrisma();
 	const post = await prisma.post.findFirst({
 		where: {
@@ -95,8 +95,8 @@ export async function createPostShareLink(
 		data: {
 			tokenHash: hashShareToken(token),
 			postId: post.id,
-			createdBy: viewer.userId,
-			sharerName: viewer.name,
+			createdBy: actor.identityId ?? actor.userId ?? null,
+			sharerName: actor.name ?? actor.login ?? null,
 			maxUses,
 			expiresAt,
 		},
@@ -108,30 +108,13 @@ export async function createPostShareLink(
 		maxUses,
 		remainingUses: maxUses,
 		expiresAt: expiresAt.toISOString(),
-		sharerName: viewer.name,
+		sharerName: actor.name ?? actor.login ?? null,
 	};
 }
 
-export interface SharedPostInfo {
-	sharerName: string | null;
-	remainingUses: number;
-	maxUses: number;
-	expiresAt: string;
-}
-
-export type SharedPostResult =
-	| { status: "ok"; post: Post; share: SharedPostInfo }
-	| { status: "invalid" | "expired" | "exhausted" };
-
-/**
- * 校验并消费分享令牌：
- * - 仅已登录分享者可创建令牌；
- * - 未登录访客每次成功打开分享页消耗 1 次机会，最多 maxUses 次；
- * - 已登录访问者不消耗次数（本身已具备阅读权限）。
- */
 export async function resolveSharedPost(
 	rawToken: string,
-	viewer: Viewer,
+	actor: Actor,
 	options: ResolveSharedPostOptions = {},
 ): Promise<SharedPostResult> {
 	const token = rawToken.trim();
@@ -165,7 +148,7 @@ export async function resolveSharedPost(
 	const bypassLimit = options.bypassLimit ?? false;
 	let usedCount = record.usedCount;
 
-	if (!viewer.signedIn) {
+	if (!isSignedInActor(actor)) {
 		if (consume) {
 			const updated = await prisma.postShareToken.updateMany({
 				where: {
@@ -228,28 +211,6 @@ export async function resolveSharedPost(
 	};
 }
 
-export type ShareTokenStatus = "active" | "expired" | "exhausted" | "revoked";
-
-export interface ShareTokenAdminView {
-	id: string;
-	shortId: string;
-	postSlug: string;
-	postTitle: string;
-	postStatus: string;
-	postVisibility: "public" | "private";
-	postAvailable: boolean;
-	sharerName: string | null;
-	createdBy: string | null;
-	maxUses: number;
-	usedCount: number;
-	remainingUses: number;
-	expiresAt: string;
-	revokedAt: string | null;
-	lastUsedAt: string | null;
-	createdAt: string;
-	status: ShareTokenStatus;
-}
-
 const shareTokenPostInclude = {
 	post: {
 		select: {
@@ -308,8 +269,10 @@ function mapShareTokenAdminRow(
 
 /** 站长后台：最近 200 条分享令牌及状态 */
 export async function listShareTokensForAdmin(
+	actor: Actor,
 	limit = 200,
 ): Promise<ShareTokenAdminView[]> {
+	assertOwnerActor(actor, "仅站点所有者可查看分享令牌");
 	const prisma = getPrisma();
 	const now = Date.now();
 	const rows = await prisma.postShareToken.findMany({
@@ -320,18 +283,13 @@ export async function listShareTokensForAdmin(
 	return rows.map((row) => mapShareTokenAdminRow(row, now));
 }
 
-export interface RenewShareTokenOptions {
-	/** 延长天数，1-365，默认 7 */
-	expiresInDays?: number;
-	/** 是否同时重置已用访客次数 */
-	resetUsedCount?: boolean;
-}
-
 /** 站长后台：分享令牌续期（从当前有效期或现在起延长；已撤销令牌不可续期） */
 export async function renewShareTokenById(
 	id: string,
+	actor: Actor,
 	options: RenewShareTokenOptions = {},
 ): Promise<ShareTokenAdminView | null> {
+	assertOwnerActor(actor, "仅站点所有者可续期分享令牌");
 	const prisma = getPrisma();
 	const record = await prisma.postShareToken.findUnique({
 		where: { id },
@@ -359,7 +317,11 @@ export async function renewShareTokenById(
 	return mapShareTokenAdminRow(updated, now.getTime());
 }
 
-export async function revokeShareTokenById(id: string): Promise<boolean> {
+export async function revokeShareTokenById(
+	id: string,
+	actor: Actor,
+): Promise<boolean> {
+	assertOwnerActor(actor, "仅站点所有者可撤销分享令牌");
 	const prisma = getPrisma();
 	const updated = await prisma.postShareToken.updateMany({
 		where: { id, revokedAt: null },
@@ -368,7 +330,11 @@ export async function revokeShareTokenById(id: string): Promise<boolean> {
 	return updated.count > 0;
 }
 
-export async function deleteShareTokenById(id: string): Promise<boolean> {
+export async function deleteShareTokenById(
+	id: string,
+	actor: Actor,
+): Promise<boolean> {
+	assertOwnerActor(actor, "仅站点所有者可删除分享令牌");
 	const prisma = getPrisma();
 	const deleted = await prisma.postShareToken.deleteMany({
 		where: { id },

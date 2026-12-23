@@ -2,25 +2,29 @@ import { createServerFn } from "@tanstack/react-start";
 
 export const listProjectsAdminFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) return { allowed: false as const, projects: [] };
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
+		if (!actor.isOwner) return { allowed: false as const, projects: [] };
 		const { getAdminProjects } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
-		return { allowed: true as const, projects: await getAdminProjects() };
+		return { allowed: true as const, projects: await getAdminProjects(actor) };
 	},
 );
 
 export const createProjectFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { createProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
-		return createProject(ctx.data);
+		return createProject(ctx.data, actor);
 	});
 
 export const updateProjectFn = createServerFn({ method: "POST" })
@@ -35,12 +39,14 @@ export const updateProjectFn = createServerFn({ method: "POST" })
 		return { id: payload.id.trim(), project: payload.project };
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { updateProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
-		return updateProject(ctx.data.id, ctx.data.project);
+		return updateProject(ctx.data.id, ctx.data.project, actor);
 	});
 
 export const deleteProjectFn = createServerFn({ method: "POST" })
@@ -53,12 +59,14 @@ export const deleteProjectFn = createServerFn({ method: "POST" })
 		return id.trim();
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { deleteProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
-		return { deleted: await deleteProject(ctx.data) };
+		return { deleted: await deleteProject(ctx.data, actor) };
 	});
 
 export const reorderProjectsFn = createServerFn({ method: "POST" })
@@ -73,23 +81,27 @@ export const reorderProjectsFn = createServerFn({ method: "POST" })
 		return ids as string[];
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { reorderProjects } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
-		return { reordered: await reorderProjects(ctx.data) };
+		return { reordered: await reorderProjects(ctx.data, actor) };
 	});
 
 export const uploadProjectCoverFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { uploadProjectCoverImage } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);
-		return uploadProjectCoverImage(ctx.data);
+		return uploadProjectCoverImage(ctx.data, actor);
 	});
 
 export const generateProjectCoverPreviewFn = createServerFn({
@@ -97,21 +109,25 @@ export const generateProjectCoverPreviewFn = createServerFn({
 })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { generateProjectCoverPreview } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);
-		return generateProjectCoverPreview(ctx.data);
+		return generateProjectCoverPreview(ctx.data, actor);
 	});
 
 export const suggestProjectCoverPromptFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { suggestProjectCoverPrompt } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);
-		return suggestProjectCoverPrompt(ctx.data);
+		return suggestProjectCoverPrompt(ctx.data, actor);
 	});

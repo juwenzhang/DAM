@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { McpRoleName } from "#/modules/mcp/contracts/permissions";
 import type {
 	McpAccessOverview,
 	McpUserAdminView,
@@ -33,46 +32,26 @@ const updateMcpUserSchema = z.object({
 
 export const getMcpAccessOverviewFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<McpAccessOverview | { signedIn: false }> => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) return { signedIn: false };
-
-		const { ensureMcpUser, listMcpTokens } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		const { resolveUserPermissions } = await import(
-			"#/modules/mcp/contracts/permissions"
+		const { getMcpAccessOverviewForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
 		);
-		const user = await ensureMcpUser(viewer);
-		const role: McpRoleName = viewer.isOwner ? "owner" : "standard";
-		const permissions = resolveUserPermissions({
-			role,
-			permissions: user.permissions,
-		});
-		return {
-			signedIn: true,
-			user: {
-				githubLogin: user.githubLogin,
-				name: user.name,
-				role,
-				permissions,
-				active: user.active,
-			},
-			tokens: await listMcpTokens(user),
-			canManageUsers: viewer.isOwner,
-		};
+		return getMcpAccessOverviewForActor(await getRequestActor());
 	},
 );
 
 export const getMcpViewerCapabilitiesFn = createServerFn({
 	method: "GET",
 }).handler(async (): Promise<McpViewerCapabilities> => {
-	const { getViewer } = await import("#/features/auth/auth.server");
-	const viewer = await getViewer();
-	const { getViewerMcpCapabilities } = await import(
-		"#/modules/mcp/infrastructure/tokens.server"
+	const { getRequestActor } = await import(
+		"#/modules/auth/application/actor.service.server"
 	);
-	return getViewerMcpCapabilities(viewer);
+	const { getActorMcpCapabilities } = await import(
+		"#/modules/mcp/application/capabilities.server"
+	);
+	return getActorMcpCapabilities(await getRequestActor());
 });
 
 export const createMcpTokenFn = createServerFn({ method: "POST" })
@@ -84,13 +63,13 @@ export const createMcpTokenFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录后再申请 MCP 令牌");
-		const { createMcpToken } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return createMcpToken(viewer, ctx.data);
+		const { createMcpTokenForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return createMcpTokenForActor(await getRequestActor(), ctx.data);
 	});
 
 export const revokeMcpTokenFn = createServerFn({ method: "POST" })
@@ -100,29 +79,36 @@ export const revokeMcpTokenFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录后再管理 MCP 令牌");
-		const { revokeMcpToken } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return { revoked: await revokeMcpToken(viewer, ctx.data.id) };
+		const { revokeMcpTokenForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return {
+			revoked: await revokeMcpTokenForActor(
+				await getRequestActor(),
+				ctx.data.id,
+			),
+		};
 	});
 
 export const listMcpUsersFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
+		if (!actor.isOwner) {
 			return {
 				allowed: false as const,
 				users: [] as McpUserAdminView[],
 			};
 		}
-		const { listMcpUsers } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { listMcpUsersForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
 		);
-		return { allowed: true as const, users: await listMcpUsers() };
+		return { allowed: true as const, users: await listMcpUsersForActor(actor) };
 	},
 );
 
@@ -135,14 +121,13 @@ export const updateMcpUserFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
-		if (!viewer.isOwner) throw new Error("仅站点所有者可管理 MCP 用户权限");
-		const { updateMcpUser } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return updateMcpUser(ctx.data);
+		const { updateMcpUserForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return updateMcpUserForActor(await requireOwnerActor(), ctx.data);
 	});
 
 const requestPermissionsSchema = z.object({
@@ -159,45 +144,41 @@ export const createMcpAccessRequestFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录后再申请权限");
-		const { createAccessRequest } = await import(
-			"#/modules/mcp/infrastructure/requests.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return createAccessRequest(viewer, ctx.data);
+		const { createAccessRequestForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return createAccessRequestForActor(await getRequestActor(), ctx.data);
 	});
 
 export const listMyMcpRequestsFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) return { signedIn: false as const, requests: [] };
-		const { findSiteUserId } = await import("#/features/users/users.server");
-		const userId = await findSiteUserId(viewer);
-		if (!userId) return { signedIn: true as const, requests: [] };
-		const { listMyAccessRequests } = await import(
-			"#/modules/mcp/infrastructure/requests.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return {
-			signedIn: true as const,
-			requests: await listMyAccessRequests(userId),
-		};
+		const { listMyAccessRequestsForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return listMyAccessRequestsForActor(await getRequestActor());
 	},
 );
 
 export const listMcpAccessRequestsFn = createServerFn({
 	method: "GET",
 }).handler(async () => {
-	const { getViewer } = await import("#/features/auth/auth.server");
-	const viewer = await getViewer();
-	if (!viewer.isOwner) return { allowed: false as const, requests: [] };
-	const { listAccessRequestsForOwner } = await import(
-		"#/modules/mcp/infrastructure/requests.server"
+	const { getRequestActor } = await import(
+		"#/modules/auth/application/actor.service.server"
+	);
+	const actor = await getRequestActor();
+	if (!actor.isOwner) return { allowed: false as const, requests: [] };
+	const { listAccessRequestsForOwnerActor } = await import(
+		"#/modules/mcp/application/access.service.server"
 	);
 	return {
 		allowed: true as const,
-		requests: await listAccessRequestsForOwner(),
+		requests: await listAccessRequestsForOwnerActor(actor),
 	};
 });
 
@@ -216,11 +197,11 @@ export const reviewMcpAccessRequestFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) throw new Error("仅站点所有者可审批权限申请");
-		const { reviewAccessRequest } = await import(
-			"#/modules/mcp/infrastructure/requests.server"
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		return reviewAccessRequest(viewer, ctx.data);
+		const { reviewAccessRequestForActor } = await import(
+			"#/modules/mcp/application/access.service.server"
+		);
+		return reviewAccessRequestForActor(await requireOwnerActor(), ctx.data);
 	});

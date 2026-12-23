@@ -80,44 +80,30 @@ export const savePostFn = createServerFn({ method: "POST" })
 		return data as SavePostPayload;
 	})
 	.handler(async (ctx): Promise<PublishResult> => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
-		const { ensureSiteUser } = await import("#/features/users/users.server");
-		const siteUser = await ensureSiteUser(viewer);
-		if (!siteUser) throw new Error("无法读取用户信息");
-		const { getPrisma } = await import("#/server/db/prisma.server");
-		const existing = await getPrisma().post.findUnique({
-			where: { slug: ctx.data.slug },
-			select: { authorUserId: true },
-		});
-		let canEdit = viewer.isOwner;
-		const { getViewerMcpCapabilities } = await import(
-			"#/modules/mcp/infrastructure/tokens.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		const capabilities = await getViewerMcpCapabilities(viewer);
-		const hasWrite = capabilities.permissions.includes("posts:write");
-		if (!canEdit && hasWrite) {
-			if (existing) {
-				canEdit = existing.authorUserId === siteUser.id;
-			} else {
-				canEdit = true;
-			}
-		}
-		if (!canEdit) {
-			throw new Error("需要 posts:write 权限，且只能编辑自己的文章");
-		}
-		if (!viewer.isOwner && ctx.data.status === "published") {
+		const actor = await getRequestActor();
+		const { assertCanSavePost, publishPost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
+		const { existingAuthorUserId } = await assertCanSavePost(
+			actor,
+			ctx.data.slug,
+		);
+		const actorUserId = actor.userId;
+		if (!actorUserId) throw new Error("无法读取用户信息");
+		if (!actor.isOwner && ctx.data.status === "published") {
 			throw new Error("发布文章需要站长审核，请保存草稿后提交审核");
 		}
 		const { coverImageDataUrl, ...postInput } = ctx.data;
 		const coverBuffer = decodeCoverDataUrl(coverImageDataUrl);
-		const { publishPost } = await import(
-			"#/modules/blog/application/publish.service.server"
-		);
 		return publishPost(
-			{ ...postInput, authorUserId: existing?.authorUserId ?? siteUser.id },
-			{ coverBuffer, actorUserId: siteUser.id },
+			{
+				...postInput,
+				authorUserId: existingAuthorUserId ?? actorUserId,
+			},
+			{ coverBuffer, actor },
 		);
 	});
 
@@ -139,9 +125,11 @@ export const parseMarkdownImportFn = createServerFn({ method: "POST" })
 		};
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const { parseImportedMarkdown } = await import(
 			"#/modules/blog/application/publish.service.server"
 		);
@@ -158,22 +146,26 @@ export const renderMarkdownPreviewFn = createServerFn({ method: "POST" })
 		return { content: payload.content.slice(0, MAX_PREVIEW_CONTENT_LENGTH) };
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
-		const { parseMarkdown } = await import(
-			"#/modules/blog/infrastructure/markdown.server"
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
 		);
-		const parsed = await parseMarkdown(ctx.data.content);
-		return { html: parsed.html, toc: parsed.toc };
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const actor = await getRequestActor();
+		if (!isSignedInActor(actor)) throw new Error("请先登录");
+		const { renderMarkdownForActor } = await import(
+			"#/modules/blog/application/markdown.service.server"
+		);
+		return renderMarkdownForActor(ctx.data.content, actor);
 	});
 
 export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => readCoverPreviewInput(data))
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const { resolveCoverPrompt } = await import(
 			"#/features/media/cover.server"
 		);
@@ -187,9 +179,11 @@ export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 export const generateCoverPreviewFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => readCoverPreviewInput(data))
 	.handler(async (ctx): Promise<CoverPreviewResponse> => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) throw new Error("请先登录");
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const input = ctx.data;
 		const cacheKey = JSON.stringify([
 			input.slug,
@@ -243,21 +237,20 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 		return data.trim();
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const actor = await getRequestActor();
+		if (!isSignedInActor(actor)) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
-		const { getEditablePost } = await import(
+		const { getEditablePostForActor } = await import(
 			"#/modules/blog/application/publish.service.server"
 		);
-		const post = await getEditablePost(ctx.data);
-		if (!viewer.isOwner) {
-			const { findSiteUserId } = await import("#/features/users/users.server");
-			const siteUserId = await findSiteUserId(viewer);
-			if (!post || !siteUserId || post.authorUserId !== siteUserId) {
-				return { allowed: false, post: null, coverImageUrl: undefined };
-			}
+		const post = await getEditablePostForActor(ctx.data, actor);
+		if (!post) {
+			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
 		const { imagekitUrl } = await import("#/features/media/imagekit-paths");
 		return {
@@ -272,13 +265,20 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 
 export const listAdminPostsFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) return { allowed: false, posts: [] };
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { hasActorPermission } = await import(
+			"#/modules/auth/contracts/actor"
+		);
+		const actor = await getRequestActor();
+		if (!hasActorPermission(actor, "posts:read_draft")) {
+			return { allowed: false, posts: [] };
+		}
 		const { listAdminPosts } = await import(
 			"#/modules/blog/application/publish.service.server"
 		);
-		return { allowed: true, posts: await listAdminPosts() };
+		return { allowed: true, posts: await listAdminPosts(actor) };
 	},
 );
 
@@ -297,12 +297,14 @@ export const deletePostFn = createServerFn({ method: "POST" })
 		return slug.trim().toLowerCase();
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { deletePost } = await import(
 			"#/modules/blog/application/publish.service.server"
 		);
-		const result = await deletePost(ctx.data);
+		const result = await deletePost(ctx.data, actor);
 		if (!result) throw new Error("文章不存在或已被删除");
 		return result;
 	});

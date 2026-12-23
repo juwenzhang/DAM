@@ -1,14 +1,18 @@
-import type { Viewer } from "#/features/auth/types";
 import {
 	createNotification,
 	notifyOwners,
 } from "#/features/notifications/notifications.server";
-import { ensureSiteUser } from "#/features/users/users.server";
 import {
 	type McpAccessRequest,
 	McpRequestStatus,
 	NotificationType,
 } from "#/generated/prisma/client";
+import {
+	type Actor,
+	assertOwnerActor,
+	assertSignedInActor,
+	requireActorUserId,
+} from "#/modules/auth/contracts/actor";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,
@@ -62,10 +66,13 @@ const requesterSelect = {
 } as const;
 
 export async function createAccessRequest(
-	viewer: Viewer,
+	actor: Actor,
 	input: { permissions: string[]; reason: string },
 ): Promise<McpAccessRequestView> {
-	const user = await ensureSiteUser(viewer);
+	assertSignedInActor(actor, "请先登录后再申请权限");
+	const userId = requireActorUserId(actor, "请先登录后再申请权限");
+	const prisma = getPrisma();
+	const user = await prisma.user.findUnique({ where: { id: userId } });
 	if (!user) throw new Error("请先登录后再申请权限");
 
 	const unknown = input.permissions.filter(
@@ -82,7 +89,6 @@ export async function createAccessRequest(
 	if (reason.length < 4) throw new Error("请填写申请理由（至少 4 个字符）");
 	if (reason.length > 500) throw new Error("申请理由最长 500 个字符");
 
-	const prisma = getPrisma();
 	const pending = await prisma.mcpAccessRequest.count({
 		where: { requesterUserId: user.id, status: McpRequestStatus.PENDING },
 	});
@@ -138,12 +144,11 @@ export async function listAccessRequestsForOwner(): Promise<
 }
 
 export async function reviewAccessRequest(
-	viewer: Viewer,
+	actor: Actor,
 	input: { id: string; action: "approve" | "reject"; note?: string },
 ): Promise<McpAccessRequestView> {
-	const reviewer = await ensureSiteUser(viewer);
-	if (!reviewer) throw new Error("请先登录");
-	if (!viewer.isOwner) throw new Error("仅站点所有者可审批权限申请");
+	assertOwnerActor(actor, "仅站点所有者可审批权限申请");
+	const reviewerUserId = requireActorUserId(actor, "请先登录");
 
 	const prisma = getPrisma();
 	const request = await prisma.mcpAccessRequest.findUnique({
@@ -168,7 +173,7 @@ export async function reviewAccessRequest(
 				where: { id: request.id },
 				data: {
 					status: McpRequestStatus.APPROVED,
-					reviewerUserId: reviewer.id,
+					reviewerUserId,
 					reviewedAt,
 					reviewNote: note,
 				},
@@ -184,7 +189,7 @@ export async function reviewAccessRequest(
 			title: "MCP 权限申请已通过",
 			body: `你申请的权限已开通：${permissions.join(", ")}${note ? `\n站长备注：${note}` : ""}`,
 			link: "/account/mcp/permissions",
-			actorUserId: reviewer.id,
+			actorUserId: reviewerUserId,
 			metadata: { requestId: request.id },
 			dedupeKey: `permission-approved:${request.id}`,
 		}).catch(() => {});
@@ -193,7 +198,7 @@ export async function reviewAccessRequest(
 			where: { id: request.id },
 			data: {
 				status: McpRequestStatus.REJECTED,
-				reviewerUserId: reviewer.id,
+				reviewerUserId,
 				reviewedAt,
 				reviewNote: note,
 			},
@@ -204,7 +209,7 @@ export async function reviewAccessRequest(
 			title: "MCP 权限申请未通过",
 			body: `你申请的权限未通过：${permissions.join(", ")}${note ? `\n站长备注：${note}` : ""}`,
 			link: "/account/mcp/permissions",
-			actorUserId: reviewer.id,
+			actorUserId: reviewerUserId,
 			metadata: { requestId: request.id },
 			dedupeKey: `permission-rejected:${request.id}`,
 		}).catch(() => {});

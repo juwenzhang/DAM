@@ -3,13 +3,20 @@ import { z } from "zod";
 
 export const listPendingReviewsFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) return { allowed: false as const, posts: [] };
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { hasActorPermission } = await import(
+			"#/modules/auth/contracts/actor"
+		);
+		const actor = await getRequestActor();
+		if (!hasActorPermission(actor, "posts:review")) {
+			return { allowed: false as const, posts: [] };
+		}
 		const { listPendingReviews } = await import(
 			"#/modules/blog/application/review.service.server"
 		);
-		return { allowed: true as const, posts: await listPendingReviews() };
+		return { allowed: true as const, posts: await listPendingReviews(actor) };
 	},
 );
 
@@ -26,19 +33,17 @@ export const reviewPostFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) throw new Error("仅站点所有者可审核文章");
-		const { ensureSiteUser } = await import("#/features/users/users.server");
-		const siteUser = await ensureSiteUser(viewer);
-		if (!siteUser) throw new Error("无法读取审核人信息");
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
 		const { reviewPost } = await import(
 			"#/modules/blog/application/review.service.server"
 		);
 		return reviewPost({
 			slug: ctx.data.slug,
-			reviewerUserId: siteUser.id,
 			action: ctx.data.action,
 			note: ctx.data.note,
+			actor,
 		});
 	});

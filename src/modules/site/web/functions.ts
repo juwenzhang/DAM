@@ -1,13 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { ProjectSeed } from "#/modules/projects/domain/project";
-import type { SiteAboutContent } from "#/modules/site/domain/about";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
+import type { ProjectSeed } from "#/modules/projects/contracts/project";
+import type { SiteBootstrapData } from "#/modules/site/contracts/site";
 
-export interface SiteBootstrapData {
-	profile: SiteProfileData;
-	projects: ProjectSeed[];
-	about: SiteAboutContent;
-}
+export type { SiteBootstrapData } from "#/modules/site/contracts/site";
 
 export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<SiteBootstrapData> => {
@@ -29,30 +24,36 @@ export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 export const updateSiteProfileFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		const viewer = await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { updateSiteProfile } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
-		return updateSiteProfile(ctx.data, { login: viewer.login ?? viewer.name });
+		return updateSiteProfile(ctx.data, actor);
 	});
 
 export const resetSiteProfileFn = createServerFn({ method: "POST" }).handler(
 	async () => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		const viewer = await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { resetSiteProfile } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
-		return resetSiteProfile({ login: viewer.login ?? viewer.name });
+		return resetSiteProfile(actor);
 	},
 );
 
 export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
+		if (!actor.isOwner) {
 			return {
 				allowed: false as const,
 				about: null,
@@ -76,21 +77,25 @@ export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
 export const updateSiteAboutFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		const viewer = await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { updateSiteAbout } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
-		return updateSiteAbout(ctx.data, { login: viewer.login ?? viewer.name });
+		return updateSiteAbout(ctx.data, actor);
 	});
 
 export const resetSiteAboutFn = createServerFn({ method: "POST" }).handler(
 	async () => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		const viewer = await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { resetSiteAbout } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
-		return resetSiteAbout({ login: viewer.login ?? viewer.name });
+		return resetSiteAbout(actor);
 	},
 );

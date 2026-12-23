@@ -1,5 +1,10 @@
 import { z } from "zod";
 import type { Prisma } from "#/generated/prisma/client";
+import {
+	type Actor,
+	actorDisplayName,
+	assertOwnerActor,
+} from "#/modules/auth/contracts/actor";
 import { seedProjectsFromDefaults } from "#/modules/projects/application/project.service.server";
 import type {
 	AboutFaqItem,
@@ -7,8 +12,9 @@ import type {
 	AboutSkillGroup,
 	AboutSkillIcon,
 	SiteAboutContent,
-} from "#/modules/site/domain/about";
-import type { SiteProfileData, TechLogo } from "#/modules/site/domain/profile";
+	SiteProfileData,
+	TechLogo,
+} from "#/modules/site/contracts/site";
 import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 import {
@@ -269,8 +275,9 @@ export async function getSiteAbout(): Promise<SiteAboutContent> {
 
 export async function updateSiteAbout(
 	data: unknown,
-	actor?: { login?: string | null },
+	actor: Actor,
 ): Promise<SiteAboutContent> {
+	assertOwnerActor(actor, "仅站点所有者可更新关于页");
 	const about = parseAboutInput(data);
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
@@ -279,20 +286,19 @@ export async function updateSiteAbout(
 			id: 1,
 			...profileDbData(PROFILE),
 			aboutContent: about as unknown as Prisma.InputJsonValue,
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 		update: {
 			aboutContent: about as unknown as Prisma.InputJsonValue,
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 	});
 	await invalidateSiteContentCache();
 	return about;
 }
 
-export async function resetSiteAbout(actor?: {
-	login?: string | null;
-}): Promise<SiteAboutContent> {
+export async function resetSiteAbout(actor: Actor): Promise<SiteAboutContent> {
+	assertOwnerActor(actor, "仅站点所有者可重置关于页");
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
 		where: { id: 1 },
@@ -300,11 +306,11 @@ export async function resetSiteAbout(actor?: {
 			id: 1,
 			...profileDbData(PROFILE),
 			aboutContent: ABOUT_CONTENT_SEED as unknown as Prisma.InputJsonValue,
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 		update: {
 			aboutContent: ABOUT_CONTENT_SEED as unknown as Prisma.InputJsonValue,
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 	});
 	await invalidateSiteContentCache();
@@ -395,8 +401,9 @@ function profileDbData(profile: SiteProfileData) {
 
 export async function updateSiteProfile(
 	data: unknown,
-	actor?: { login?: string | null },
+	actor: Actor,
 ): Promise<SiteProfileData> {
+	assertOwnerActor(actor, "仅站点所有者可更新个人信息");
 	const profile = parseProfileInput(data);
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
@@ -404,11 +411,11 @@ export async function updateSiteProfile(
 		create: {
 			id: 1,
 			...profileDbData(profile),
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 		update: {
 			...profileDbData(profile),
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 	});
 	await invalidateSiteContentCache();
@@ -416,20 +423,19 @@ export async function updateSiteProfile(
 }
 
 /** 恢复默认个人信息（seed → PostgreSQL） */
-export async function resetSiteProfile(actor?: {
-	login?: string | null;
-}): Promise<SiteProfileData> {
+export async function resetSiteProfile(actor: Actor): Promise<SiteProfileData> {
+	assertOwnerActor(actor, "仅站点所有者可重置个人信息");
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
 		where: { id: 1 },
 		create: {
 			id: 1,
 			...profileDbData(PROFILE),
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 		update: {
 			...profileDbData(PROFILE),
-			updatedBy: actor?.login ?? null,
+			updatedBy: actorDisplayName(actor),
 		},
 	});
 	await invalidateSiteContentCache();

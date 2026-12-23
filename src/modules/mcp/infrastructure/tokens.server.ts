@@ -1,8 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isOwnerIdentity } from "#/features/auth/auth.server";
-import type { Viewer } from "#/features/auth/types";
-import { ensureSiteUser } from "#/features/users/users.server";
 import { McpRole, type User } from "#/generated/prisma/client";
+import {
+	type Actor,
+	assertSignedInActor,
+} from "#/modules/auth/contracts/actor";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,
@@ -12,11 +14,13 @@ import {
 	resolveUserPermissions,
 } from "#/modules/mcp/contracts/permissions";
 import type {
+	McpAuthContext,
 	McpTokenView,
 	McpUserAdminView,
-	McpViewerCapabilities,
 } from "#/modules/mcp/contracts/types";
 import { getPrisma } from "#/server/db/prisma.server";
+
+export type { McpAuthContext } from "#/modules/mcp/contracts/types";
 
 export const MCP_TOKEN_PREFIX = "dam_mcp_";
 export const MCP_TOKEN_MAX_TTL_DAYS = 366;
@@ -52,74 +56,33 @@ function isOwnerRecord(user: McpUserRecordLike): boolean {
 	});
 }
 
-/** 文章卡片 / 详情页展示 MCP 提示词时读取权限，不产生数据库写入 */
-export async function getViewerMcpCapabilities(
-	viewer: Viewer,
-): Promise<McpViewerCapabilities> {
-	if (!viewer.signedIn || !viewer.userId) {
-		return {
-			signedIn: false,
-			isOwner: false,
-			role: null,
-			permissions: [],
-			active: true,
-		};
-	}
-	let permissionsRecord: unknown = [];
-	let active = true;
-	try {
-		const prisma = getPrisma();
-		const user = await prisma.mcpUser.findUnique({
-			where: { githubId: viewer.userId },
-			select: { permissions: true, active: true },
-		});
-		if (user) {
-			permissionsRecord = user.permissions;
-			active = user.active;
-		}
-	} catch {
-		// 权限读取失败时按只读兜底，不影响文章阅读
-	}
-	const role: McpRoleName = viewer.isOwner ? "owner" : "standard";
-	return {
-		signedIn: true,
-		isOwner: viewer.isOwner,
-		role,
-		permissions: resolveUserPermissions({
-			role,
-			permissions: permissionsRecord,
-		}),
-		active,
-	};
-}
-
 /** 登录用户在数据库中的 MCP 权限档案（首次访问 / 申请令牌时自动建档） */
-export async function ensureMcpUser(viewer: Viewer) {
-	if (!viewer.signedIn || !viewer.userId) {
-		throw new Error("请先登录后再管理 MCP 令牌");
+export async function ensureMcpUser(actor: Actor) {
+	assertSignedInActor(actor, "请先登录后再管理 MCP 令牌");
+	const githubId = actor.identityId;
+	if (!githubId) {
+		throw new Error("无法读取当前用户的 GitHub 身份");
 	}
 	const prisma = getPrisma();
-	const siteUser = await ensureSiteUser(viewer).catch(() => null);
-	const githubId = viewer.userId;
-	const githubLogin = viewer.login || viewer.name || `user-${githubId}`;
-	const name = viewer.name || githubLogin;
-	const role = viewer.isOwner ? McpRole.OWNER : McpRole.STANDARD;
+	const githubLogin = actor.login || actor.name || `user-${githubId}`;
+	const name = actor.name || githubLogin;
+	const role = actor.isOwner ? McpRole.OWNER : McpRole.STANDARD;
 
 	return prisma.mcpUser.upsert({
 		where: { githubId },
 		create: {
 			githubId,
-			userId: siteUser?.id ?? null,
+			userId: actor.userId ?? null,
 			githubLogin,
 			name,
-			email: viewer.email,
+			email: actor.email ?? null,
 			role,
 		},
 		update: {
-			userId: siteUser?.id ?? undefined,
+			userId: actor.userId ?? undefined,
 			githubLogin,
 			name,
-			email: viewer.email,
+			email: actor.email ?? null,
 			role,
 		},
 	});
@@ -210,10 +173,10 @@ export interface CreateMcpTokenResult {
 }
 
 export async function createMcpToken(
-	viewer: Viewer,
+	actor: Actor,
 	input: CreateMcpTokenInput,
 ): Promise<CreateMcpTokenResult> {
-	const user = await ensureMcpUser(viewer);
+	const user = await ensureMcpUser(actor);
 	if (!user.active) {
 		throw new Error("账号已被停用，无法申请 MCP 令牌");
 	}
@@ -291,32 +254,16 @@ export async function createMcpToken(
 }
 
 export async function revokeMcpToken(
-	viewer: Viewer,
+	actor: Actor,
 	tokenId: string,
 ): Promise<boolean> {
-	const user = await ensureMcpUser(viewer);
+	const user = await ensureMcpUser(actor);
 	const prisma = getPrisma();
 	const updated = await prisma.mcpAccessToken.updateMany({
 		where: { id: tokenId, userId: user.id, revokedAt: null },
 		data: { revokedAt: new Date() },
 	});
 	return updated.count > 0;
-}
-
-export interface McpAuthContext {
-	tokenId: string;
-	tokenName: string;
-	tokenPrefix: string;
-	user: {
-		id: string;
-		siteUserId: string | null;
-		githubId: string;
-		githubLogin: string;
-		name: string;
-		email: string | null;
-		role: McpRoleName;
-	};
-	permissions: McpPermission[];
 }
 
 export type McpTokenResolveResult =

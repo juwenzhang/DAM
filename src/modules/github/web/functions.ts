@@ -1,6 +1,7 @@
 import { Octokit } from "@octokit/rest";
 import { createServerFn } from "@tanstack/react-start";
-import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
+import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
+import { renderMarkdownForActor } from "#/modules/blog/application/markdown.service.server";
 import { getGithubRequestAuth } from "#/modules/github/infrastructure/request-auth.server";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 import type {
@@ -849,7 +850,7 @@ export const getProjectReadme = createServerFn({ method: "GET" })
 			}
 			return null;
 		}
-		const { html } = await parseMarkdown(raw);
+		const { html } = await renderMarkdownForActor(raw, ANONYMOUS_ACTOR);
 		const result: ProjectReadme = { filename, html };
 		if (!bypassCache) {
 			readmeHtmlCache.set(cacheKey, { at: Date.now(), data: result });

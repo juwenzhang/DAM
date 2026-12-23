@@ -178,6 +178,14 @@ export interface Actor {
 }
 ```
 
+阶段 6 落地位置：
+
+- 统一契约与判断：`src/modules/auth/contracts/actor.ts`（`Actor`、`ANONYMOUS_ACTOR`、`assertOwnerActor`、`assertActorPermission` 等）
+- Web 入口适配：`src/modules/auth/application/actor.service.server.ts`（`getRequestActor`、`requireOwnerActor`）
+- MCP 入口适配：`src/modules/mcp/application/actor.server.ts`（`actorFromMcpAuth`）
+- 模块 contracts：`src/modules/blog/contracts/*`、`src/modules/site/contracts/*`、`src/modules/projects/contracts/*`、`src/modules/mcp/contracts/*`
+- application service 显式接收 `Actor`，Web Server Functions 与 MCP Tool 共用；`getViewerMcpCapabilities` 归位至 `src/modules/mcp/application/capabilities.server.ts`
+
 ## 7. 数据职责与异步边界
 
 | 存储 / 能力 | 角色                     | 原则                                       |
@@ -203,7 +211,7 @@ MQ 的两种接入必须分开：
 | 3    | 拆 MCP：`projects/*-mcp` → `modules/mcp/servers/*`，GitHub 数据层 → `modules/github`  | 已完成       |
 | 4    | 拆 blog：UI、application、infrastructure、functions 分层                              | 已完成       |
 | 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 已完成       |
-| 6    | 引入 contracts、Actor、application service                                            | 待开始       |
+| 6    | 引入 contracts、Actor、application service                                            | 已完成       |
 | 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 待开始       |
 | 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始       |
 

@@ -3,6 +3,9 @@ import path from "node:path";
 
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
+const { createCliOwnerActor } = await import(
+	"../src/modules/auth/application/cli-actor.server"
+);
 const { parseImportedMarkdown, publishPost } = await import(
 	"../src/modules/blog/application/publish.service.server"
 );
@@ -17,9 +20,12 @@ if (!file) {
 
 const raw = await readFile(path.resolve(process.cwd(), file), "utf-8");
 const parsed = parseImportedMarkdown(raw, path.basename(file));
-const result = await publishPost({
-	...parsed,
-	status: asDraft ? "draft" : "published",
-});
+const result = await publishPost(
+	{
+		...parsed,
+		status: asDraft ? "draft" : "published",
+	},
+	{ actor: createCliOwnerActor("blog-publish") },
+);
 console.log(JSON.stringify(result, null, 2));
 process.exit(0);

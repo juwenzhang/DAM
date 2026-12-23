@@ -14,15 +14,14 @@ export const createShareLinkFn = createServerFn({ method: "POST" })
 		return normalized;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.signedIn) {
-			throw new Error("请先登录后再分享文章");
-		}
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
 		const { createPostShareLink } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
-		return createPostShareLink(ctx.data, viewer);
+		return createPostShareLink(ctx.data, actor);
 	});
 
 export const getSharedPostFn = createServerFn({ method: "POST" })
@@ -36,14 +35,18 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 		return normalized.length > 200 ? "" : normalized;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const actor = await getRequestActor();
+		const signedIn = isSignedInActor(actor);
 		const { resolveSharedPost, shareSeenCookieName } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
 		const token = ctx.data;
 		if (!token) {
-			return resolveSharedPost(token, viewer, { consume: false });
+			return resolveSharedPost(token, actor, { consume: false });
 		}
 
 		const { getCookie, getRequest, setCookie } = await import(
@@ -68,12 +71,11 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 			);
 		const cookieName = shareSeenCookieName(token);
 		const seenCookie = Boolean(getCookie(cookieName));
-		const shouldConsume =
-			!viewer.signedIn && !seenCookie && !isBot && !isPrefetch;
+		const shouldConsume = !signedIn && !seenCookie && !isBot && !isPrefetch;
 
-		const result = await resolveSharedPost(token, viewer, {
+		const result = await resolveSharedPost(token, actor, {
 			consume: shouldConsume,
-			bypassLimit: !viewer.signedIn && seenCookie,
+			bypassLimit: !signedIn && seenCookie,
 		});
 
 		if (result.status === "ok" && shouldConsume) {
@@ -102,15 +104,20 @@ const shareTokenIdSchema = (data: unknown): string | null => {
 
 export const listShareTokensFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		if (!viewer.isOwner) {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await getRequestActor();
+		if (!actor.isOwner) {
 			return { allowed: false as const, tokens: [] };
 		}
 		const { listShareTokensForAdmin } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
-		return { allowed: true as const, tokens: await listShareTokensForAdmin() };
+		return {
+			allowed: true as const,
+			tokens: await listShareTokensForAdmin(actor),
+		};
 	},
 );
 
@@ -121,12 +128,14 @@ export const revokeShareTokenFn = createServerFn({ method: "POST" })
 		return id;
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { revokeShareTokenById } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
-		return { revoked: await revokeShareTokenById(ctx.data) };
+		return { revoked: await revokeShareTokenById(ctx.data, actor) };
 	});
 
 export const deleteShareTokenFn = createServerFn({ method: "POST" })
@@ -136,12 +145,14 @@ export const deleteShareTokenFn = createServerFn({ method: "POST" })
 		return id;
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { deleteShareTokenById } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
-		return { deleted: await deleteShareTokenById(ctx.data) };
+		return { deleted: await deleteShareTokenById(ctx.data, actor) };
 	});
 
 const renewShareTokenSchema = (
@@ -183,12 +194,14 @@ export const renewShareTokenFn = createServerFn({ method: "POST" })
 		return parsed;
 	})
 	.handler(async (ctx) => {
-		const { requireOwner } = await import("#/features/auth/auth.server");
-		await requireOwner();
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const actor = await requireOwnerActor();
 		const { renewShareTokenById } = await import(
 			"#/modules/blog/application/share.service.server"
 		);
-		const token = await renewShareTokenById(ctx.data.id, {
+		const token = await renewShareTokenById(ctx.data.id, actor, {
 			expiresInDays: ctx.data.expiresInDays,
 			resetUsedCount: ctx.data.resetUsedCount,
 		});

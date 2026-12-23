@@ -15,6 +15,11 @@ import {
 	imagekitUrl,
 	projectCoverFolder,
 } from "#/features/media/imagekit-paths";
+import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
+import type {
+	ProjectCoverPreviewResult,
+	ProjectCoverUploadResult,
+} from "#/modules/projects/contracts/cover";
 import { getPrisma } from "#/server/db/prisma.server";
 
 const MAX_PROJECT_COVER_DATA_URL_LENGTH = 12 * 1024 * 1024;
@@ -108,19 +113,11 @@ function decodeCoverDataUrl(value: unknown): Buffer {
 	return buffer;
 }
 
-export interface ProjectCoverUploadResult {
-	fileId?: string;
-	path: string;
-	url: string;
-	mediaAssetId: string;
-	width: number;
-	height: number;
-	size: number;
-}
-
 export async function uploadProjectCoverImage(
 	data: unknown,
+	actor: Actor,
 ): Promise<ProjectCoverUploadResult> {
+	assertOwnerActor(actor, "仅站点所有者可上传作品集封面");
 	if (!data || typeof data !== "object") {
 		throw new Error("无效的作品集封面上传参数");
 	}
@@ -217,21 +214,11 @@ export async function uploadProjectCoverImage(
 	};
 }
 
-export interface ProjectCoverPreviewResult {
-	dataUrl: string;
-	source: GeneratedCover["source"];
-	promptSource: GeneratedCover["promptSource"];
-	promptHash: string;
-	prompt: string;
-	mimeType: "image/webp";
-	width: number;
-	height: number;
-	size: number;
-}
-
 export async function generateProjectCoverPreview(
 	data: unknown,
+	actor: Actor,
 ): Promise<ProjectCoverPreviewResult> {
+	assertOwnerActor(actor, "仅站点所有者可生成作品集封面预览");
 	const { promptInput } = parseProjectCoverData(data);
 	const generated = await generateProjectCoverBuffer(promptInput);
 	return {
@@ -249,7 +236,9 @@ export async function generateProjectCoverPreview(
 
 export async function suggestProjectCoverPrompt(
 	data: unknown,
+	actor: Actor,
 ): Promise<{ prompt: string; source: GeneratedCover["promptSource"] }> {
+	assertOwnerActor(actor, "仅站点所有者可生成作品集封面提示词");
 	const { promptInput } = parseProjectCoverData(data);
 	const resolved = await resolveProjectCoverPrompt(promptInput, {
 		forceAI: true,

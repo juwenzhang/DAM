@@ -1,12 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
 import type { Post, PostMeta } from "#/modules/blog/domain/post";
 import { buildPostPreview } from "#/modules/blog/domain/preview";
-import {
-	findPostForViewer,
-	listPublishedPosts,
-	recordPostView,
-} from "#/modules/blog/infrastructure/post.repository.server";
-import { searchPublicPosts } from "#/modules/blog/infrastructure/search.repository.server";
 
 /**
  * 数据访问一律走 Server Functions：
@@ -15,7 +10,10 @@ import { searchPublicPosts } from "#/modules/blog/infrastructure/search.reposito
  */
 export const getPosts = createServerFn({ method: "GET" }).handler(
 	async (): Promise<PostMeta[]> => {
-		const posts = await listPublishedPosts();
+		const { listBlogPosts } = await import(
+			"#/modules/blog/application/post-query.service.server"
+		);
+		const posts = await listBlogPosts(ANONYMOUS_ACTOR);
 		return posts.map(({ filePath: _filePath, ...rest }) => rest);
 	},
 );
@@ -29,20 +27,18 @@ export const getPostBySlug = createServerFn({ method: "GET" })
 	})
 	.handler(async (ctx): Promise<Post | undefined> => {
 		const slug = ctx.data;
-		const { getViewer } = await import("#/features/auth/auth.server");
-		const viewer = await getViewer();
-		let siteUserId: string | null = null;
-		if (viewer.signedIn) {
-			const { findSiteUserId } = await import("#/features/users/users.server");
-			siteUserId = await findSiteUserId(viewer);
-		}
-		const post = await findPostForViewer(slug, {
-			isOwner: viewer.isOwner,
-			userId: siteUserId,
-		});
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { findBlogPostForActor } = await import(
+			"#/modules/blog/application/post-query.service.server"
+		);
+		const actor = await getRequestActor();
+		const post = await findBlogPostForActor(slug, actor);
 		if (!post) return undefined;
 
-		if (!viewer.signedIn) {
+		if (!isSignedInActor(actor)) {
 			const { filePath: _filePath, ...safePost } = post;
 			const preview = buildPostPreview(post.html, post.toc);
 			return {
@@ -70,7 +66,13 @@ export const recordPostViewFn = createServerFn({ method: "POST" })
 		return slug.trim().toLowerCase();
 	})
 	.handler(async (ctx): Promise<{ viewCount: number | null }> => {
-		const viewCount = await recordPostView(ctx.data);
+		const { recordBlogPostViewForActor } = await import(
+			"#/modules/blog/application/post-query.service.server"
+		);
+		const viewCount = await recordBlogPostViewForActor(
+			ctx.data,
+			ANONYMOUS_ACTOR,
+		);
 		return { viewCount };
 	});
 
@@ -83,14 +85,10 @@ export const recordSearchTermFn = createServerFn({ method: "POST" })
 		return typeof q === "string" ? q.slice(0, 80) : "";
 	})
 	.handler(async (ctx) => {
-		const { getHotSearchTerms, recordSearchTerm } = await import(
-			"#/modules/blog/infrastructure/search-terms.repository.server"
+		const { recordBlogSearchTermForActor } = await import(
+			"#/modules/blog/application/post-query.service.server"
 		);
-		const result = await recordSearchTerm(ctx.data);
-		return {
-			...result,
-			hotTerms: result.recorded ? await getHotSearchTerms() : [],
-		};
+		return recordBlogSearchTermForActor(ctx.data, ANONYMOUS_ACTOR);
 	});
 
 export const searchPostsFn = createServerFn({ method: "GET" })
@@ -109,4 +107,9 @@ export const searchPostsFn = createServerFn({ method: "GET" })
 			offset: typeof payload.offset === "number" ? payload.offset : undefined,
 		};
 	})
-	.handler(async (ctx) => searchPublicPosts(ctx.data));
+	.handler(async (ctx) => {
+		const { searchBlogPostsForActor } = await import(
+			"#/modules/blog/application/post-query.service.server"
+		);
+		return searchBlogPostsForActor(ctx.data, ANONYMOUS_ACTOR);
+	});

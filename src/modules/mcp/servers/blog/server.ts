@@ -15,13 +15,19 @@ import {
 } from "#/features/media/imagekit-paths";
 import { getUsersByLogins } from "#/features/users/users.server";
 import { PostStatus, PostVisibility } from "#/generated/prisma/client";
+import type { Actor } from "#/modules/auth/contracts/actor";
+import {
+	findPublishedBlogPostForActor,
+	getHotSearchTermsForActor,
+	listBlogPosts,
+	searchBlogPostsForActor,
+} from "#/modules/blog/application/post-query.service.server";
 import {
 	deletePost,
 	getEditablePost,
 	listAdminPosts,
 	listPostsForUser,
 	normalizeTags,
-	type PostEditorInput,
 	parseImportedMarkdown,
 	publishPost,
 } from "#/modules/blog/application/publish.service.server";
@@ -31,19 +37,15 @@ import {
 	submitPostForReview,
 } from "#/modules/blog/application/review.service.server";
 import { createPostShareLink } from "#/modules/blog/application/share.service.server";
-import {
-	findPublishedPost,
-	listPublishedPosts,
-} from "#/modules/blog/infrastructure/post.repository.server";
-import { searchPublicPosts } from "#/modules/blog/infrastructure/search.repository.server";
-import { getHotSearchTerms } from "#/modules/blog/infrastructure/search-terms.repository.server";
+import type { PostEditorInput } from "#/modules/blog/contracts/post";
+import { actorFromMcpAuth } from "#/modules/mcp/application/actor.server";
 import {
 	BLOG_MCP_TOOLS,
 	type BlogMcpToolInfo,
 	getBlogMcpToolInfo,
 	type McpPermission,
 } from "#/modules/mcp/contracts/permissions";
-import type { McpAuthContext } from "#/modules/mcp/infrastructure/tokens.server";
+import type { McpAuthContext } from "#/modules/mcp/contracts/types";
 import { getPrisma } from "#/server/db/prisma.server";
 import { executeWithIdempotency } from "#/server/mcp/idempotency.server";
 import { assertHostAllowed } from "#/server/security/remote-network";
@@ -182,19 +184,25 @@ function isOwnerAuth(auth: McpAuthContext): boolean {
 	return auth.user.role === "owner";
 }
 
-async function resolveActorSiteUserId(auth: McpAuthContext): Promise<string> {
-	if (auth.user.siteUserId) return auth.user.siteUserId;
-	const prisma = getPrisma();
-	const user = await prisma.user
-		.findUnique({
-			where: { githubId: auth.user.githubId },
-			select: { id: true },
-		})
-		.catch(() => null);
-	if (!user) {
+async function resolveMcpActor(
+	auth: McpAuthContext,
+	options: { requireSiteUser?: boolean } = {},
+): Promise<Actor> {
+	let siteUserId = auth.user.siteUserId;
+	if (!siteUserId) {
+		const prisma = getPrisma();
+		const user = await prisma.user
+			.findUnique({
+				where: { githubId: auth.user.githubId },
+				select: { id: true },
+			})
+			.catch(() => null);
+		siteUserId = user?.id ?? null;
+	}
+	if (options.requireSiteUser && !siteUserId) {
 		throw new Error("当前令牌未关联站点用户，请重新登录网站并申请令牌");
 	}
-	return user.id;
+	return actorFromMcpAuth(auth, siteUserId);
 }
 
 async function resolveCollaboratorIds(
@@ -431,8 +439,10 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 						if (!hasPermission(auth, "posts:read_own")) {
 							throw new Error("缺少 MCP 权限：posts:read_own");
 						}
-						const siteUserId = await resolveActorSiteUserId(auth);
-						const items = await listPostsForUser(siteUserId);
+						const actor = await resolveMcpActor(auth, {
+							requireSiteUser: true,
+						});
+						const items = await listPostsForUser(actor);
 						return {
 							...filterPostItems(items as never, filters),
 							scope: "mine",
@@ -440,7 +450,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					}
 
 					if (hasPermission(auth, "posts:read_draft")) {
-						const items = await listAdminPosts();
+						const actor = await resolveMcpActor(auth);
+						const items = await listAdminPosts(actor);
 						return {
 							...filterPostItems(items as never, filters),
 							scope: "admin",
@@ -454,7 +465,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					) {
 						throw new Error("缺少 MCP 权限：posts:read_draft");
 					}
-					const metas = await listPublishedPosts();
+					const actor = await resolveMcpActor(auth);
+					const metas = await listBlogPosts(actor);
 					const items = metas.map(({ filePath: _filePath, ...rest }) => ({
 						...rest,
 						status: "published" as const,
@@ -476,20 +488,19 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					}
 					if (hasPermission(auth, "posts:read_own")) {
 						const prisma = getPrisma();
-						const siteUserId = await resolveActorSiteUserId(auth).catch(
-							() => null,
-						);
-						if (siteUserId) {
+						const actor = await resolveMcpActor(auth).catch(() => null);
+						if (actor?.userId) {
 							const record = await prisma.post.findUnique({
 								where: { slug },
 								select: { authorUserId: true },
 							});
-							if (record?.authorUserId === siteUserId) {
+							if (record?.authorUserId === actor.userId) {
 								return loadAdminPostDetail(slug);
 							}
 						}
 					}
-					const post = await findPublishedPost(slug);
+					const actor = await resolveMcpActor(auth);
+					const post = await findPublishedBlogPostForActor(slug, actor);
 					if (!post) throw new Error(`文章不存在或未发布：${slug}`);
 					const { filePath: _filePath, ...safePost } = post;
 					return {
@@ -519,15 +530,19 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 				offset: z.number().int().min(0).optional(),
 			}),
 			async (args) =>
-				runTool("search_posts", args as Record<string, unknown>, async () =>
-					searchPublicPosts({
-						q: args.q,
-						tag: args.tag,
-						collaborator: args.collaborator,
-						limit: args.limit,
-						offset: args.offset,
-					}),
-				),
+				runTool("search_posts", args as Record<string, unknown>, async () => {
+					const actor = await resolveMcpActor(auth);
+					return searchBlogPostsForActor(
+						{
+							q: args.q,
+							tag: args.tag,
+							collaborator: args.collaborator,
+							limit: args.limit,
+							offset: args.offset,
+						},
+						actor,
+					);
+				}),
 		);
 
 		server.registerTool(
@@ -546,7 +561,10 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					"get_hot_searches",
 					args as Record<string, unknown>,
 					async () => ({
-						terms: await getHotSearchTerms(args.limit ?? 8),
+						terms: await getHotSearchTermsForActor(
+							args.limit ?? 8,
+							await resolveMcpActor(auth),
+						),
 					}),
 				),
 		);
@@ -612,16 +630,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					"create_post_share_link",
 					args as Record<string, unknown>,
 					async () => {
-						const viewer = {
-							signedIn: true,
-							isOwner: isOwnerAuth(auth),
-							userId: auth.user.githubId,
-							login: auth.user.githubLogin,
-							name: auth.user.name,
-							email: auth.user.email,
-							imageUrl: null,
-						};
-						const result = await createPostShareLink(args.slug, viewer, {
+						const actor = await resolveMcpActor(auth);
+						const result = await createPostShareLink(args.slug, actor, {
 							maxUses: args.maxUses,
 							expiresInDays: args.expiresInDays,
 						});
@@ -681,7 +691,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 						);
 					}
 					const coverBuffer = decodeCoverDataUrl(args.coverDataUrl);
-					const actorUserId = await resolveActorSiteUserId(auth);
+					const actor = await resolveMcpActor(auth, { requireSiteUser: true });
 					const collaboratorUserIds = await resolveCollaboratorIds(
 						args.collaborators,
 					);
@@ -701,7 +711,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					};
 					return publishPost(input, {
 						coverBuffer,
-						actorUserId,
+						actor,
 						collaboratorUserIds,
 					});
 				}),
@@ -730,10 +740,13 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 				runTool("update_post", args as Record<string, unknown>, async () => {
 					const existing = await getEditablePost(args.slug);
 					if (!existing) throw new Error(`文章不存在：${args.slug}`);
-					const actorUserId = await resolveActorSiteUserId(auth);
+					const actor = await resolveMcpActor(auth, { requireSiteUser: true });
 					const canEditAny =
 						isOwnerAuth(auth) || hasPermission(auth, "posts:read_draft");
-					if (!canEditAny && existing.authorUserId !== actorUserId) {
+					if (
+						!canEditAny &&
+						(!actor.userId || existing.authorUserId !== actor.userId)
+					) {
 						throw new Error("只能编辑自己的文章");
 					}
 					const hasChanges = [
@@ -792,7 +805,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					};
 					return publishPost(merged, {
 						coverBuffer,
-						actorUserId,
+						actor,
 						collaboratorUserIds,
 					});
 				}),
@@ -827,7 +840,9 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 							assertPermission(auth, "posts:publish");
 						}
 						const parsed = parseImportedMarkdown(args.markdown, args.filename);
-						const actorUserId = await resolveActorSiteUserId(auth);
+						const actor = await resolveMcpActor(auth, {
+							requireSiteUser: true,
+						});
 						const collaboratorUserIds = await resolveCollaboratorIds(
 							args.collaborators,
 						);
@@ -837,7 +852,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 								status,
 								visibility: args.visibility ?? parsed.visibility,
 							},
-							{ actorUserId, collaboratorUserIds },
+							{ actor, collaboratorUserIds },
 						);
 					},
 				),
@@ -855,23 +870,12 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					"submit_for_review",
 					args as Record<string, unknown>,
 					async () => {
-						const actorUserId = await resolveActorSiteUserId(auth);
-						const prisma = getPrisma();
-						const record = await prisma.post.findUnique({
-							where: { slug: args.slug },
-							select: { authorUserId: true },
+						const actor = await resolveMcpActor(auth, {
+							requireSiteUser: true,
 						});
-						if (!record) throw new Error(`文章不存在：${args.slug}`);
-						if (
-							!isOwnerAuth(auth) &&
-							!hasPermission(auth, "posts:read_draft") &&
-							record.authorUserId !== actorUserId
-						) {
-							throw new Error("只能提交自己的文章");
-						}
 						return submitPostForReview({
 							slug: args.slug,
-							actorUserId,
+							actor,
 							note: args.note,
 						});
 					},
@@ -890,11 +894,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 				runTool("publish_post", args as Record<string, unknown>, async () => {
 					const existing = await getEditablePost(args.slug);
 					if (!existing) throw new Error(`文章不存在：${args.slug}`);
-					const actorUserId = await resolveActorSiteUserId(auth);
-					return publishPost(
-						{ ...existing, status: "published" },
-						{ actorUserId },
-					);
+					const actor = await resolveMcpActor(auth, { requireSiteUser: true });
+					return publishPost({ ...existing, status: "published" }, { actor });
 				}),
 		);
 	}
@@ -905,7 +906,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 			toolConfig(getInfo("list_pending_reviews"), {}),
 			async () =>
 				runTool("list_pending_reviews", {}, async () => {
-					const posts = await listPendingReviews();
+					const actor = await resolveMcpActor(auth);
+					const posts = await listPendingReviews(actor);
 					return { total: posts.length, posts };
 				}),
 		);
@@ -920,10 +922,10 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 			}),
 			async (args) =>
 				runTool("review_post", args as Record<string, unknown>, async () => {
-					const reviewerUserId = await resolveActorSiteUserId(auth);
+					const actor = await resolveMcpActor(auth, { requireSiteUser: true });
 					return reviewPost({
 						slug: args.slug,
-						reviewerUserId,
+						actor,
 						action: args.action,
 						note: args.note,
 					});
@@ -949,32 +951,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					if (!args.confirm) {
 						throw new Error("删除不可恢复：请传 confirm=true 确认删除");
 					}
-					const prisma = getPrisma();
-					const record = await prisma.post.findUnique({
-						where: { slug: args.slug },
-						select: {
-							slug: true,
-							authorUserId: true,
-							status: true,
-							visibility: true,
-						},
-					});
-					if (!record) throw new Error(`文章不存在或已被删除：${args.slug}`);
-					const canDeleteAny =
-						isOwnerAuth(auth) || hasPermission(auth, "posts:delete");
-					if (!canDeleteAny) {
-						const actorUserId = await resolveActorSiteUserId(auth);
-						if (record.authorUserId !== actorUserId) {
-							throw new Error("只能删除自己的文章");
-						}
-						if (
-							record.status === PostStatus.PUBLISHED &&
-							record.visibility === PostVisibility.PUBLIC
-						) {
-							throw new Error("已公开文章需要 posts:delete 权限才能删除");
-						}
-					}
-					const result = await deletePost(args.slug);
+					const actor = await resolveMcpActor(auth);
+					const result = await deletePost(args.slug, actor);
 					if (!result) throw new Error(`文章不存在或已被删除：${args.slug}`);
 					return result;
 				}),
@@ -1037,9 +1015,8 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 							throw new Error("attachToPost 需要 upload=true");
 						}
 
-						const actorUserId = await resolveActorSiteUserId(auth).catch(
-							() => null,
-						);
+						const actor = await resolveMcpActor(auth).catch(() => null);
+						const actorUserId = actor?.userId ?? null;
 						const rawExisting = await getEditablePost(slug);
 						let existing: PostEditorInput | null = null;
 						if (rawExisting) {
@@ -1058,14 +1035,14 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 						let attachPlan: {
 							editExisting: PostEditorInput;
 							targetStatus: PostEditorInput["status"];
-							actorUserId: string;
+							actor: Actor;
 						} | null = null;
 						if (args.attachToPost) {
 							assertPermission(auth, "posts:write");
 							if (!rawExisting) {
 								throw new Error(`文章不存在：${slug}，无法 attachToPost`);
 							}
-							if (!actorUserId) {
+							if (!actor?.userId) {
 								throw new Error("当前令牌未关联站点用户，无法修改文章");
 							}
 							const canEditAny =
@@ -1086,7 +1063,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 							attachPlan = {
 								editExisting: rawExisting,
 								targetStatus,
-								actorUserId,
+								actor,
 							};
 						}
 
@@ -1225,7 +1202,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 									args.prompt?.trim() || attachPlan.editExisting.coverPrompt,
 								status: attachPlan.targetStatus,
 							},
-							{ actorUserId: attachPlan.actorUserId },
+							{ actor: attachPlan.actor },
 						);
 						return {
 							...result,
