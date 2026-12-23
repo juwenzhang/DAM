@@ -1,7 +1,7 @@
 import type { EChartsOption } from "echarts";
 import { useEffect, useRef, useState } from "react";
 import { useM } from "#/lib/locale";
-import type { LanguageStat } from "../github-mcp/server";
+import type { LanguageStat } from "#/modules/github/web/functions";
 
 const MAX_BARS = 10;
 

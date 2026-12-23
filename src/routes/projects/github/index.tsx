@@ -10,12 +10,12 @@ import {
 	localizedProjectDescription,
 	ProjectCard,
 } from "#/features/projects/components/project-components";
+import { type Messages, useM } from "#/lib/locale";
+import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
 import {
 	getGithubOverview,
 	getProjectRepos,
-} from "#/features/projects/github-mcp/server";
-import { type Messages, useM } from "#/lib/locale";
-import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
+} from "#/modules/github/web/functions";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

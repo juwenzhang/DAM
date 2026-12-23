@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
-import { getMcpAccessOverviewFn } from "#/features/blog/mcp/functions";
-import { McpTokensPanel } from "#/features/blog/mcp/panel";
 import { pageHead } from "#/lib/seo";
+import { getMcpAccessOverviewFn } from "#/modules/mcp/web/functions";
+import { McpTokensPanel } from "#/modules/mcp/web/panel";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/account/mcp/tokens")({

@@ -12,15 +12,15 @@ import { RepoOverviewSkeleton } from "#/components/layout/RouteStates";
 import { Badge } from "#/components/ui/badge";
 import { ActivityChart } from "#/features/projects/components/activity-chart";
 import { formatDateTime } from "#/features/projects/components/project-components";
+import { useM } from "#/lib/locale";
+import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import {
 	type CommitDetail,
 	type CommitItem,
 	getProjectActivity,
 	getProjectCommit,
 	getProjectCommits,
-} from "#/features/projects/github-mcp/server";
-import { useM } from "#/lib/locale";
-import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
+} from "#/modules/github/web/functions";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/github/$owner/$repo/")({

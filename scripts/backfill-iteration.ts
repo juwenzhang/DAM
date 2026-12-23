@@ -10,7 +10,7 @@ const { getPrimaryOwnerUser } = await import(
 	"../src/features/users/users.server"
 );
 const { ensureMcpUserForUser } = await import(
-	"../src/features/blog/mcp/tokens.server"
+	"../src/modules/mcp/infrastructure/tokens.server"
 );
 const { getEditablePost, buildSearchText } = await import(
 	"../src/features/blog/publish.server"

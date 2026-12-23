@@ -26,20 +26,19 @@
   - `repository.ts`：远程读取链路（Redis → PostgreSQL + MongoDB → ImageKit）；`publish.server.ts`：发布 / 草稿 / 导入服务；`content.ts` 与本地 fallback 已移除
   - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
   - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
-  - `mcp/`：Blog MCP 工具与权限（`permissions.ts` 权限矩阵与工具元数据、`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`idempotency.server.ts` 写操作幂等、`execute.server.ts` 工具执行与动态注册、`functions.ts` 站内 Server Functions、`panel.tsx` `/account/mcp` 令牌管理面板）
-  - `mcp-hint.tsx`：文章卡片 / 详情页内嵌的 MCP 引导与提示词弹窗——引导配置 MCP（令牌入口 + CLI / `.mcp.json` 示例），按当前账号权限（`getMcpViewerCapabilitiesFn`）展示可复制的查 / 增 / 改 / 发布 / 删提示词
+  - Blog MCP 已拆出到 `src/modules/mcp/servers/blog/`（`server.ts` 工具执行与动态注册、`handler.server.ts` 请求处理、`writing-guide.ts` 写作提示词、`panel.tsx` 套件面板）；`src/modules/mcp/web/` 提供 `/account/mcp` 令牌与权限管理面板、站内 MCP Server Functions，以及文章卡片 / 详情页的 MCP 引导弹窗（`mcp-hint.tsx`）
   - `toc.tsx`：桌面端与移动端文章目录，随页面滚动高亮当前章节，并在 TOC 内部自动滚动把高亮项滚入可视区域（移动端展开目录时同步定位）
 - PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）、`users`（统一用户信息 / 头像）、`post_collaborators`（文章协作者）、`notifications`（站内通知 / 邮件状态）、`mcp_access_requests`（权限申请与审批）、`blog_search_terms`（搜索热词统计）、`site_profile`（个人资料与关于页内容 `about_content`，单行）、`projects`（作品集清单与排序 / 显隐）
-- `src/features/projects/`：作品集数据、展示与 MCP 套件
+- `src/features/projects/`：作品集数据与展示
   - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`
-  - `components/mcp/`：`market-page.tsx`、`suite-page.tsx`、`shared.tsx`、`remote-mcp-panel.tsx`——MCP Market（`/projects/mcp`）、6 个套件页共用壳层与通用远程 Panel / Playground
-  - `blog-mcp/`：`panel.tsx`——Blog MCP 套件面板（端点配置、令牌与权限引导、16 个工具清单、在线 Playground）
-  - `github-mcp/`：`server.ts`（GitHub Server Functions、缓存与降级）、`request-auth.ts`（解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文）、`tools.ts`、`panel.tsx`
-  - `database-mcp/`：`remote.ts`（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读驱动 + SSRF 防护）、`tools.ts`、`panel.tsx`
-  - `mq-mcp/`：Kafka / RabbitMQ / Pulsar / MQTT 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
-  - `vector-mcp/`：Qdrant / Milvus / Weaviate / ChromaDB / Neo4j 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
-  - `register-config-mcp/`：etcd / ZooKeeper / Nacos / Consul 远程只读（`remote.ts` / `tools.ts` / `panel.tsx`）
-  - `shared/`：`remote-types.ts`、`remote-network.ts`（SSRF 校验、URL 解析、鉴权头）、`remote-result.ts`、`remote-mcp-route.ts`（远程 MCP 端点统一限流与响应）
+- `src/modules/github/`：GitHub 数据层与请求级认证
+  - `web/functions.ts`：作品集 GitHub Server Functions、缓存与降级；`infrastructure/request-auth.server.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文
+- `src/modules/mcp/`：MCP 平台与套件
+  - `contracts/`：`permissions.ts` 权限矩阵与工具元数据、`types.ts` 管理视图类型、`remote.ts` 远程连接 / 工具响应类型
+  - `infrastructure/`：`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`requests.server.ts` 权限申请与审批
+  - `web/`：`functions.ts` 站内 Server Functions、`panel.tsx` 令牌管理面板、`access-request-panel.tsx` 权限审批面板、`mcp-hint.tsx` 文章页引导与提示词弹窗、`components/` MCP Market / 套件壳层 / 通用远程 Panel 与 Playground
+  - `servers/`：`blog/`、`github/`、`database/`、`mq/`、`vector/`、`register-config/` 各自的 `handler.server.ts`（HTTP 入口）、`tools.ts`、`remote.ts`（服务端连接驱动 + SSRF 防护）与 `panel.tsx`
+- `src/server/mcp/`：MCP 平台运行时——`remote-route.server.ts`（远程端点统一响应）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
 - `src/features/site/`：站点内容服务与后台面板（`content.server.ts` 负责 `SiteProfile`（含关于页 `aboutContent`）/ `Project` 的 Redis → PostgreSQL → seed fallback、CRUD 与缓存失效；`functions.ts` 站长 Server Functions；`profile-context.tsx` / `root-data.ts` 根布局注入与 head 读取；`admin-profile-panel.tsx` / `admin-about-panel.tsx` / `admin-projects-panel.tsx`；`project-cover.server.ts` 负责作品集封面本地上传、AI 提示词与预览生成）

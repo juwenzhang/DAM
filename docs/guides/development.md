@@ -113,7 +113,7 @@ pnpm dev
   }
   ```
   每次调用独立连接，仅允许公网远程主机，所有工具只读。
-- **MCP 代码目录**：`src/features/projects/` 按套件拆分：`github-mcp/`、`database-mcp/`、`mq-mcp/`、`vector-mcp/`、`register-config-mcp/`，通用视图在 `components/`（MCP 公共组件在 `components/mcp/`），跨套件远程连接与路由工具在 `shared/`；Blog MCP 位于 `src/features/blog/mcp/`。
+- **MCP 代码目录**：`src/modules/mcp/servers/` 按套件拆分：`blog/`、`github/`、`database/`、`mq/`、`vector/`、`register-config/`；通用 MCP 面板与套件壳层在 `src/modules/mcp/web/components/`；远程连接协议、限流、Streamable HTTP 与幂等运行时在 `src/server/mcp/`；GitHub 数据层在 `src/modules/github/`。
 - **Blog MCP（`/api/blog`）**：面向站内用户的远程博客管理 MCP，支持标准 MCP Streamable HTTP（无状态 JSON 模式）。
   - **令牌与权限**：登录站点后在 `/account/mcp` 申请令牌（`dam_mcp_...`）。数据库只保存 SHA-256 哈希与可识别前缀，明文仅在创建时返回一次；有效期 1-366 天（30 / 60 / 90 / 180 / 365 天预设或自定义天数，类似 GitHub PAT），可随时撤销并记录最近使用时间。请求头使用 `Authorization: Bearer <token>`（兼容 `X-MCP-Token`）。
   - **PostgreSQL 表**：`mcp_users`（用户权限档案）、`mcp_access_tokens`（令牌 / scopes / 有效期 / 撤销）、`mcp_idempotency_keys`（写操作幂等记录）。首次部署后执行 `pnpm db:push` 建表。
@@ -240,4 +240,4 @@ pnpm dev
 
 - **搜索相关度与热词**：`searchPublicPosts` 支持关键词 / 标签 / 协作者组合筛选，并在服务端通过 `scorePostRelevance` 按标题 > 标签 > 摘要 > slug > 正文出现次数加权排序；`/blog` 前端按需调用 `searchPostsFn` 局部刷新结果（不触发路由 loader），并通过 `history.replaceState` 静默同步 URL。搜索热词存入 `blog_search_terms`（PG upsert 原子计数），读取走 Redis 短缓存 `blog:hot-searches:s1`（TTL 60s，写入后失效），MCP 通过 `search_posts` / `get_hot_searches` 暴露；新增表后需执行 `pnpm db:push` 并重启本地 dev server 以刷新 Prisma Client。
 
-- **文章写作提示词与分享链接 MCP**：`get_writing_prompt` 返回技术博客文章写作规范（不绑定具体项目，可通过可选 `project` 参数传入项目背景；包含 frontmatter、STAR 结构、Context 四问、全流程总结与最终叙述逻辑、多方案对比、真实代码、SOP、发布与分享流程），实现在 `src/features/blog/mcp/writing-guide.ts`；`create_post_share_link` 为公开已发布文章生成限时分享链接（支持 `maxUses` 1-100、`expiresInDays` 1-30、`idempotencyKey`），返回 path / url / 剩余次数 / 过期时间。分享令牌消费已改为按访客 Cookie 去重（`dam_share_<hash>`，HttpOnly、SameSite=Lax、path=/）并忽略爬虫 UA 与 prefetch/preview 请求，同一访客刷新不重复扣减。
+- **文章写作提示词与分享链接 MCP**：`get_writing_prompt` 返回技术博客文章写作规范（不绑定具体项目，可通过可选 `project` 参数传入项目背景；包含 frontmatter、STAR 结构、Context 四问、全流程总结与最终叙述逻辑、多方案对比、真实代码、SOP、发布与分享流程），实现在 `src/modules/mcp/servers/blog/writing-guide.ts`；`create_post_share_link` 为公开已发布文章生成限时分享链接（支持 `maxUses` 1-100、`expiresInDays` 1-30、`idempotencyKey`），返回 path / url / 剩余次数 / 过期时间。分享令牌消费已改为按访客 Cookie 去重（`dam_share_<hash>`，HttpOnly、SameSite=Lax、path=/）并忽略爬虫 UA 与 prefetch/preview 请求，同一访客刷新不重复扣减。

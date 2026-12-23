@@ -89,7 +89,9 @@ export const savePostFn = createServerFn({ method: "POST" })
 			select: { authorUserId: true },
 		});
 		let canEdit = viewer.isOwner;
-		const { getViewerMcpCapabilities } = await import("./mcp/tokens.server");
+		const { getViewerMcpCapabilities } = await import(
+			"#/modules/mcp/infrastructure/tokens.server"
+		);
 		const capabilities = await getViewerMcpCapabilities(viewer);
 		const hasWrite = capabilities.permissions.includes("posts:write");
 		if (!canEdit && hasWrite) {

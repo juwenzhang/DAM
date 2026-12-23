@@ -195,17 +195,17 @@ MQ 的两种接入必须分开：
 
 ## 8. 迁移阶段与状态
 
-| 阶段 | 内容                                                                                  | 状态                  |
-| ---- | ------------------------------------------------------------------------------------- | --------------------- |
-| 0    | 基线盘点：确认目录、依赖引用、生成产物与兼容边界                                      | 已完成                |
-| 1    | 固化本规范文档与命名规则                                                              | 已落地本文档          |
-| 2    | 基础设施归位：Redis / Mongo / Prisma / remote-network → `src/server`                  | 进行中 / 本轮完成迁移 |
-| 3    | 拆 MCP：`projects/*-mcp` → `modules/mcp/servers/*`，GitHub 数据层 → `modules/github`  | 待开始                |
-| 4    | 拆 blog：UI、application、infrastructure、functions 分层                              | 待开始                |
-| 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 待开始                |
-| 6    | 引入 contracts、Actor、application service                                            | 待开始                |
-| 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 待开始                |
-| 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始                |
+| 阶段 | 内容                                                                                  | 状态         |
+| ---- | ------------------------------------------------------------------------------------- | ------------ |
+| 0    | 基线盘点：确认目录、依赖引用、生成产物与兼容边界                                      | 已完成       |
+| 1    | 固化本规范文档与命名规则                                                              | 已落地本文档 |
+| 2    | 基础设施归位：Redis / Mongo / Prisma / remote-network → `src/server`                  | 已完成       |
+| 3    | 拆 MCP：`projects/*-mcp` → `modules/mcp/servers/*`，GitHub 数据层 → `modules/github`  | 已完成       |
+| 4    | 拆 blog：UI、application、infrastructure、functions 分层                              | 待开始       |
+| 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 待开始       |
+| 6    | 引入 contracts、Actor、application service                                            | 待开始       |
+| 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 待开始       |
+| 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始       |
 
 ### 阶段 SOP
 

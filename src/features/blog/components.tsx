@@ -29,13 +29,13 @@ import {
 import { useViewer } from "#/features/auth/use-viewer";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import { McpArticleHint } from "#/modules/mcp/web/mcp-hint";
 import type { Post, PostCollaboratorView, PostMeta } from "./index";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
 	resolvePostCollaborators,
 } from "./index";
-import { McpArticleHint } from "./mcp-hint";
 import { recordPostViewFn, recordSearchTermFn, searchPostsFn } from "./server";
 import { createShareLinkFn } from "./share.functions";
 import { ArticleToc } from "./toc";

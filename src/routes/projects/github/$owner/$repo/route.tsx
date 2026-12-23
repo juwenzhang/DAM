@@ -19,14 +19,14 @@ import {
 	StarBlock,
 	TAG_BADGE_CLASS,
 } from "#/features/projects/components/project-components";
+import { profileFromMatches } from "#/features/site/root-data";
+import { useLocale, useM } from "#/lib/locale";
+import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
 import {
 	getProjectReadmeMeta,
 	getProjectRepos,
 	type ProjectRepo,
-} from "#/features/projects/github-mcp/server";
-import { profileFromMatches } from "#/features/site/root-data";
-import { useLocale, useM } from "#/lib/locale";
-import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
+} from "#/modules/github/web/functions";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

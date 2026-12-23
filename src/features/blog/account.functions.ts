@@ -36,7 +36,9 @@ export const listMyPostsFn = createServerFn({ method: "GET" }).handler(
 			return { allowed: false as const, posts: [], canWrite: false };
 		}
 		const { listPostsForUser } = await import("./publish.server");
-		const { getViewerMcpCapabilities } = await import("./mcp/tokens.server");
+		const { getViewerMcpCapabilities } = await import(
+			"#/modules/mcp/infrastructure/tokens.server"
+		);
 		const capabilities = await getViewerMcpCapabilities(viewer);
 		const canWrite =
 			viewer.isOwner || capabilities.permissions.includes("posts:write");

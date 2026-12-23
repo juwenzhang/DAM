@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { McpMarketPage } from "#/features/projects/components/mcp/market-page";
 import { profileFromMatches } from "#/features/site/root-data";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { McpMarketPage } from "#/modules/mcp/web/components/market-page";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/mcp/")({

@@ -218,7 +218,7 @@ async function invalidateSiteContentCache(): Promise<void> {
 	]);
 	try {
 		const { clearProjectRepoCache } = await import(
-			"#/features/projects/github-mcp/server"
+			"#/modules/github/web/functions"
 		);
 		clearProjectRepoCache();
 	} catch {
