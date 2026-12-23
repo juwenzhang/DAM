@@ -15,15 +15,15 @@ import {
 	type ProjectStatus,
 } from "#/data/projects";
 import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/features/media/redis.server";
-import {
 	type Prisma,
 	ProjectStatus as PrismaProjectStatus,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import {
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "#/server/cache/redis.server";
+import { getPrisma } from "#/server/db/prisma.server";
 
 const SITE_CACHE_VERSION = "v1";
 const SITE_CACHE_TTL_SECONDS = 300;

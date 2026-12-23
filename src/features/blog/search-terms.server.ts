@@ -2,8 +2,8 @@ import {
 	cacheGetJson,
 	cacheSetJson,
 	deleteCacheKey,
-} from "#/features/media/redis.server";
-import { getPrisma } from "#/lib/prisma.server";
+} from "#/server/cache/redis.server";
+import { getPrisma } from "#/server/db/prisma.server";
 
 const HOT_SEARCH_CACHE_KEY = "blog:hot-searches:s1";
 const HOT_SEARCH_CACHE_TTL_SECONDS = 60;

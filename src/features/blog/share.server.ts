@@ -5,7 +5,7 @@ import {
 	PostVisibility,
 	type Prisma,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import type { Post } from "./index";
 import { findPublishedPost } from "./repository";
 

@@ -6,7 +6,7 @@ import {
 import type { Viewer } from "#/features/auth/types";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { SiteRole, type User } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 
 const SITE_AVATAR_URL = imagekitUrl("dam-site/avatar.webp");
 

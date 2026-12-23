@@ -5,7 +5,7 @@ import {
 	cacheGetJson,
 	cacheSetBuffer,
 	cacheSetJson,
-} from "#/features/media/redis.server";
+} from "#/server/cache/redis.server";
 
 const IMGLINK_ENDPOINT = "https://imglink.ai/images";
 const OPENROUTER_CHAT_ENDPOINT =

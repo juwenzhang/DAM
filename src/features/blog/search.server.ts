@@ -3,7 +3,7 @@ import {
 	PostVisibility,
 	type Prisma,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import type { PostCollaboratorView, PostMeta } from "./index";
 import {
 	mapPostToMeta,

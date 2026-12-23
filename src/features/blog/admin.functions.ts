@@ -83,7 +83,7 @@ export const savePostFn = createServerFn({ method: "POST" })
 		const { ensureSiteUser } = await import("#/features/users/users.server");
 		const siteUser = await ensureSiteUser(viewer);
 		if (!siteUser) throw new Error("无法读取用户信息");
-		const { getPrisma } = await import("#/lib/prisma.server");
+		const { getPrisma } = await import("#/server/db/prisma.server");
 		const existing = await getPrisma().post.findUnique({
 			where: { slug: ctx.data.slug },
 			select: { authorUserId: true },

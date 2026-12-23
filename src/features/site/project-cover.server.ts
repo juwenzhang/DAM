@@ -15,7 +15,7 @@ import {
 	imagekitUrl,
 	projectCoverFolder,
 } from "#/features/media/imagekit-paths";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 
 const MAX_PROJECT_COVER_DATA_URL_LENGTH = 12 * 1024 * 1024;
 

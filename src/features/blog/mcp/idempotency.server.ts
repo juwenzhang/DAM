@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import { MCP_IDEMPOTENCY_TTL_MS } from "./tokens.server";
 
 export interface McpToolResult {

@@ -1,18 +1,18 @@
 import { fetchImageKitText } from "#/features/media/imagekit.server";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
-import { getMongoCollection } from "#/features/media/mongo.server";
-import {
-	cacheGetJson,
-	cacheSetJson,
-	getBlogCacheVersion,
-} from "#/features/media/redis.server";
 import {
 	PostCollaboratorRole,
 	PostStatus,
 	PostVisibility,
 	type Prisma,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import {
+	cacheGetJson,
+	cacheSetJson,
+	getBlogCacheVersion,
+} from "#/server/cache/redis.server";
+import { getMongoCollection } from "#/server/db/mongo.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import {
 	BLOG_CACHE_SCHEMA,
 	type Post,

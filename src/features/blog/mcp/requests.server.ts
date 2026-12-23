@@ -9,7 +9,7 @@ import {
 	McpRequestStatus,
 	NotificationType,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,

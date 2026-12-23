@@ -1,15 +1,15 @@
-import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/features/media/redis.server";
 import { getPrimaryOwnerUser } from "#/features/users/users.server";
 import type {
 	Notification,
 	NotificationType,
 	Prisma,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import {
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "#/server/cache/redis.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import { sendNotificationEmail } from "./email.server";
 
 const UNREAD_CACHE_TTL_SECONDS = 30;

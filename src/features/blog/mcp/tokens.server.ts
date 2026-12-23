@@ -3,7 +3,7 @@ import { isOwnerIdentity } from "#/features/auth/auth.server";
 import type { Viewer } from "#/features/auth/types";
 import { ensureSiteUser } from "#/features/users/users.server";
 import { McpRole, type User } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,

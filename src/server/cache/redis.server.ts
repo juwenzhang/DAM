@@ -3,6 +3,7 @@ import Redis from "ioredis";
 const globalForRedis = globalThis as unknown as {
 	__damRedis?: Redis | null;
 };
+const MAX_CACHED_BUFFER_BYTES = 1024 * 1024; // 1MB
 
 function getRedis(): Redis | null {
 	if (globalForRedis.__damRedis !== undefined) return globalForRedis.__damRedis;
@@ -81,8 +82,6 @@ export async function cacheSetJson(
 		// 缓存失败不影响主流程
 	}
 }
-
-const MAX_CACHED_BUFFER_BYTES = 1024 * 1024; // 1MB
 
 export async function cacheGetBuffer(key: string): Promise<Buffer | null> {
 	const client = getRedis();

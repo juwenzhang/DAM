@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "#/generated/prisma/client";
-import { normalizePostgresUrl } from "#/lib/postgres-url";
+import { normalizePostgresUrl } from "#/server/db/postgres-url";
 
 const globalForPrisma = globalThis as unknown as {
 	__damPrisma?: PrismaClient;

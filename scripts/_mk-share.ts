@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
-const { getPrisma } = await import("../src/lib/prisma.server");
+const { getPrisma } = await import("../src/server/db/prisma.server");
 const prisma = getPrisma();
 const post = await prisma.post.findFirst({ where: { status: "PUBLISHED", visibility: "PUBLIC" }, select: { id: true, slug: true } });
 const raw = randomBytes(32).toString("base64url");

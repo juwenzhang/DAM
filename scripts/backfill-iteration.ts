@@ -5,7 +5,7 @@ import path from "node:path";
 
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
-const { getPrisma } = await import("../src/lib/prisma.server");
+const { getPrisma } = await import("../src/server/db/prisma.server");
 const { getPrimaryOwnerUser } = await import(
 	"../src/features/users/users.server"
 );
@@ -16,7 +16,7 @@ const { getEditablePost, buildSearchText } = await import(
 	"../src/features/blog/publish.server"
 );
 const { getMongoCollection } = await import(
-	"../src/features/media/mongo.server"
+	"../src/server/db/mongo.server"
 );
 
 const prisma = getPrisma();

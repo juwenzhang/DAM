@@ -56,7 +56,7 @@ export const setMyPostVisibilityFn = createServerFn({ method: "POST" })
 	})
 	.handler(async (ctx) => {
 		const { viewer, siteUser } = await requireSignedInSiteUser();
-		const { getPrisma } = await import("#/lib/prisma.server");
+		const { getPrisma } = await import("#/server/db/prisma.server");
 		const post = await getPrisma().post.findUnique({
 			where: { slug: ctx.data.slug },
 			select: { authorUserId: true },
@@ -90,7 +90,7 @@ export const submitMyPostForReviewFn = createServerFn({ method: "POST" })
 	})
 	.handler(async (ctx) => {
 		const { viewer, siteUser } = await requireSignedInSiteUser();
-		const { getPrisma } = await import("#/lib/prisma.server");
+		const { getPrisma } = await import("#/server/db/prisma.server");
 		const post = await getPrisma().post.findUnique({
 			where: { slug: ctx.data.slug },
 			select: { authorUserId: true },
@@ -114,7 +114,7 @@ export const deleteMyPostFn = createServerFn({ method: "POST" })
 	})
 	.handler(async (ctx) => {
 		const { viewer, siteUser } = await requireSignedInSiteUser();
-		const { getPrisma } = await import("#/lib/prisma.server");
+		const { getPrisma } = await import("#/server/db/prisma.server");
 		const post = await getPrisma().post.findUnique({
 			where: { slug: ctx.data.slug },
 			select: { authorUserId: true, status: true, visibility: true },

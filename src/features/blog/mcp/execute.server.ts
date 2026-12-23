@@ -35,10 +35,10 @@ import {
 	imagekitUrl,
 	normalizeImageKitPath,
 } from "#/features/media/imagekit-paths";
-import { assertHostAllowed } from "#/features/projects/shared/remote-network";
 import { getUsersByLogins } from "#/features/users/users.server";
 import { PostStatus, PostVisibility } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { getPrisma } from "#/server/db/prisma.server";
+import { assertHostAllowed } from "#/server/security/remote-network";
 import { executeWithIdempotency } from "./idempotency.server";
 import {
 	BLOG_MCP_TOOLS,

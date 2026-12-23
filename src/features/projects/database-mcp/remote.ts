@@ -3,7 +3,7 @@ import {
 	assertMongoSrvAllowed,
 	normalizeConnectionUrl,
 	resolveHttpEndpoint,
-} from "../shared/remote-network";
+} from "#/server/security/remote-network";
 import { operationErrorResult, textResult } from "../shared/remote-result";
 
 /**

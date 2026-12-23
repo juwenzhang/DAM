@@ -1,5 +1,3 @@
-import { getMongoCollection } from "#/features/media/mongo.server";
-import { bumpBlogCacheVersion } from "#/features/media/redis.server";
 import {
 	createNotification,
 	notifyOwners,
@@ -9,7 +7,9 @@ import {
 	PostStatus,
 	PostVisibility,
 } from "#/generated/prisma/client";
-import { getPrisma } from "#/lib/prisma.server";
+import { bumpBlogCacheVersion } from "#/server/cache/redis.server";
+import { getMongoCollection } from "#/server/db/mongo.server";
+import { getPrisma } from "#/server/db/prisma.server";
 import { getEditablePost, listAdminPosts, publishPost } from "./publish.server";
 
 export interface SubmitForReviewResult {
