@@ -1,7 +1,7 @@
 # 架构概览
 
 技术底座：TanStack Start + TanStack Router（file-router）+ TanStack Query + Tailwind CSS + Shadcn。
-服务端：TanStack Start Server Functions（BFF）+ 服务端路由（MCP / robots / sitemap / llms）。
+服务端：TanStack Start Server Functions（BFF）+ 服务端路由（REST API v1 / MCP / robots / sitemap / llms）。
 外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、通过 Vercel Integrations 接入的基础设施（MongoDB Atlas、Supabase / Postgres、Upstash Redis，见 `docs/guides/vercel-integrations.md`）以及自建 GitHub OAuth 登录、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
 
 ## 数据流
@@ -10,6 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
+  ├─ REST API → /api/v1/posts、/api/v1/posts/$slug、/api/v1/projects、/api/v1/site（公开只读，统一 Actor 与 application service，Cookie 登录态可读私有文章详情，未登录沿用预览限制）
   ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，均支持标准 MCP Streamable HTTP；远程套件在每次工具调用的 arguments.connection 中动态传入连接信息，兼容 Playground JSON 信封）、/api/blog（站内令牌鉴权、工具级权限与写操作幂等）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
@@ -21,7 +22,7 @@
 
 - `src/routes/`：file-based 路由
   - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
-  - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
+  - 服务端路由：`api/v1/{posts,posts.$slug,projects,site}.ts`（REST API v1，统一 `{ data }` / `{ error }` 与 `X-API-Version: v1`）、`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/modules/auth/`：统一认证主体
   - `contracts/actor.ts`：`Actor`（`viewer` / `mcp-token` / `api-key` / `anonymous`）与权限断言
   - `application/`：`actor.service.server.ts`（Cookie 登录态 → Actor、`requireOwnerActor`）、`cli-actor.server.ts`（本地维护脚本站长 Actor）
@@ -46,7 +47,8 @@
   - `infrastructure/`：`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`requests.server.ts` 权限申请与审批
   - `web/`：`functions.ts` 站内 Server Functions、`panel.tsx` 令牌管理面板、`access-request-panel.tsx` 权限审批面板、`mcp-hint.tsx` 文章页引导与提示词弹窗、`components/` MCP Market / 套件壳层 / 通用远程 Panel 与 Playground
   - `servers/`：`blog/`、`github/`、`database/`、`mq/`、`vector/`、`register-config/` 各自的 `handler.server.ts`（HTTP 入口）、`tools.ts`、`remote.ts`（服务端连接驱动 + SSRF 防护）与 `panel.tsx`
-- `src/server/mcp/`：MCP 平台运行时——`remote-route.server.ts`（远程端点统一响应）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
+- `src/server/mcp/`：MCP 平台运行时——`http-handler.server.ts`（无状态端点通用处理：限流、鉴权、JSON-RPC 错误、405 / OPTIONS、Bearer 解析）、`remote-route.server.ts`（远程套件统一响应与 Playground JSON 信封）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
+- `src/server/http/`：HTTP 入口公共能力——`api-response.server.ts`（`/api/v1` 统一 JSON 信封、错误响应与分页参数校验）
 - `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
 - `src/modules/site/`：站点业务域
   - `contracts/`：`site.ts`（个人资料、关于页与站点启动数据 DTO）

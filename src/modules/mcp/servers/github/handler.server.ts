@@ -13,8 +13,11 @@ import {
 	getProjectReadme,
 	getProjectRepos,
 } from "#/modules/github/web/functions";
-import { createMemoryRateLimiter } from "#/server/mcp/rate-limit.server";
-import { handleStatelessMcpRequest } from "#/server/mcp/streamable-http.server";
+import {
+	createStatelessMcpHandlers,
+	jsonRpcError,
+} from "#/server/mcp/http-handler.server";
+import { operationErrorResult, textResult } from "#/server/mcp/result.server";
 import { getMcpToolInfo } from "./tools";
 
 const OWNER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
@@ -42,31 +45,13 @@ function toolMeta(name: string): { title: string; description: string } {
 	};
 }
 
-function textResult(data: unknown) {
-	return {
-		content: [
-			{
-				type: "text" as const,
-				text: JSON.stringify(data ?? null, null, 2),
-			},
-		],
-	};
-}
-
-function errorResult(message: string) {
-	return {
-		content: [{ type: "text" as const, text: message }],
-		isError: true,
-	};
-}
-
 async function runTool<T>(fn: () => Promise<T>) {
 	try {
-		return textResult(await fn());
+		const result = textResult(await fn());
+		return { content: result.content };
 	} catch (error) {
-		return errorResult(
-			error instanceof Error ? error.message : "tool execution failed",
-		);
+		const result = operationErrorResult(error);
+		return { content: result.content, isError: true as const };
 	}
 }
 
@@ -178,83 +163,41 @@ function createGithubMcpServer() {
 	return server;
 }
 
-/* 轻量内存限流：每 IP 每分钟最多 30 次 MCP 请求 */
-const allowRequest = createMemoryRateLimiter({
-	windowMs: 60_000,
-	max: 30,
-});
-
-async function handleMcpRequest(request: Request): Promise<Response> {
-	const auth = parseGithubRequestToken(request);
-	if (auth.malformed) {
-		return new Response(
-			JSON.stringify({
-				jsonrpc: "2.0",
-				id: null,
-				error: {
-					code: -32001,
-					message: auth.placeholder
+export const handlers = createStatelessMcpHandlers<string | null>({
+	rateMax: 30,
+	allowedHeaders: [
+		"Content-Type",
+		"Accept",
+		"Authorization",
+		"X-GitHub-Token",
+		"Mcp-Session-Id",
+		"MCP-Protocol-Version",
+	],
+	authenticate: (request) => {
+		const auth = parseGithubRequestToken(request);
+		if (auth.malformed) {
+			return {
+				ok: false,
+				response: jsonRpcError(
+					401,
+					-32001,
+					auth.placeholder
 						? "Unresolved GitHub token placeholder detected. Your MCP client did not expand the environment variable (such as GITHUB_TOKEN); replace the placeholder with a real GitHub token in the client config, or configure the variable in the client's environment, then restart the client."
 						: "Invalid GitHub token header. Use Authorization: Bearer <your GitHub token> (or X-GitHub-Token).",
-				},
-			}),
-			{
-				status: 401,
-				headers: { "Content-Type": "application/json" },
-			},
+				),
+			};
+		}
+		return {
+			ok: true,
+			context: auth.token,
+			run: (fn) => runWithGithubRequestAuth(auth.token, fn),
+		};
+	},
+	createServer: () => createGithubMcpServer(),
+	onError: (error) => {
+		console.error(
+			"[mcp-github] request failed:",
+			error instanceof Error ? error.message : error,
 		);
-	}
-
-	if (!allowRequest(request)) {
-		return new Response(
-			JSON.stringify({
-				jsonrpc: "2.0",
-				id: null,
-				error: { code: -32000, message: "Rate limit exceeded" },
-			}),
-			{
-				status: 429,
-				headers: { "Content-Type": "application/json" },
-			},
-		);
-	}
-
-	return runWithGithubRequestAuth(auth.token, async () => {
-		const server = createGithubMcpServer();
-		return handleStatelessMcpRequest(request, server);
-	});
-}
-
-function methodNotAllowed(allow: string): Response {
-	return new Response(
-		JSON.stringify({
-			jsonrpc: "2.0",
-			id: null,
-			error: {
-				code: -32000,
-				message:
-					"Only POST is supported (stateless Streamable HTTP JSON mode).",
-			},
-		}),
-		{
-			status: 405,
-			headers: { "Content-Type": "application/json", Allow: allow },
-		},
-	);
-}
-
-export const handlers = {
-	POST: ({ request }: { request: Request }) => handleMcpRequest(request),
-	GET: () => methodNotAllowed("POST, OPTIONS"),
-	DELETE: () => methodNotAllowed("POST, OPTIONS"),
-	OPTIONS: () =>
-		new Response(null, {
-			status: 204,
-			headers: {
-				"Access-Control-Allow-Origin": "*",
-				"Access-Control-Allow-Methods": "POST, OPTIONS",
-				"Access-Control-Allow-Headers":
-					"Content-Type, Accept, Authorization, X-GitHub-Token, Mcp-Session-Id, MCP-Protocol-Version",
-			},
-		}),
-};
+	},
+});

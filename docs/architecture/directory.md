@@ -186,6 +186,12 @@ export interface Actor {
 - 模块 contracts：`src/modules/blog/contracts/*`、`src/modules/site/contracts/*`、`src/modules/projects/contracts/*`、`src/modules/mcp/contracts/*`
 - application service 显式接收 `Actor`，Web Server Functions 与 MCP Tool 共用；`getViewerMcpCapabilities` 归位至 `src/modules/mcp/application/capabilities.server.ts`
 
+阶段 7 落地位置：
+
+- REST API 入口：`src/routes/api/v1/{posts,posts.$slug,projects,site}.ts`，统一通过 `getRequestActor()` 与各模块 application service 读取公开内容，响应由 `src/server/http/api-response.server.ts` 输出为 `{ data }` / `{ error }`（带 `X-API-Version: v1`）
+- 博客公开 API DTO：`src/modules/blog/contracts/api.ts`（列表与详情均不暴露 `filePath`，详情正文沿用登录态预览规则）
+- MCP 通用 runtime：`src/server/mcp/http-handler.server.ts` 提供 `createStatelessMcpHandlers`（限流 → 鉴权 → 创建 server → 请求级上下文 → 无状态 Streamable HTTP）、`jsonRpcError`、`mcpMethodNotAllowed`、`mcpPreflight`、`getBearerToken`；blog 与 GitHub handler 复用该 runtime，远程套件继续使用 `remote-route.server.ts` 并共用响应 helper
+
 ## 7. 数据职责与异步边界
 
 | 存储 / 能力 | 角色                     | 原则                                       |
@@ -212,7 +218,7 @@ MQ 的两种接入必须分开：
 | 4    | 拆 blog：UI、application、infrastructure、functions 分层                              | 已完成       |
 | 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 已完成       |
 | 6    | 引入 contracts、Actor、application service                                            | 已完成       |
-| 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 待开始       |
+| 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 已完成       |
 | 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始       |
 
 ### 阶段 SOP

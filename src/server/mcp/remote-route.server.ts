@@ -4,6 +4,11 @@ import type {
 	RemoteToolInfo,
 	RemoteToolResponse,
 } from "#/modules/mcp/contracts/remote";
+import {
+	jsonRpcError,
+	mcpMethodNotAllowed,
+	mcpPreflight,
+} from "#/server/mcp/http-handler.server";
 import { createMemoryRateLimiter } from "#/server/mcp/rate-limit.server";
 import { handleStatelessMcpRequest } from "#/server/mcp/streamable-http.server";
 
@@ -31,18 +36,6 @@ function jsonResponse(status: number, data: unknown): Response {
 	return new Response(JSON.stringify(data), {
 		status,
 		headers: { "Content-Type": "application/json" },
-	});
-}
-
-function mcpErrorResponse(
-	status: number,
-	code: number,
-	message: string,
-): Response {
-	return jsonResponse(status, {
-		jsonrpc: "2.0",
-		id: null,
-		error: { code, message },
 	});
 }
 
@@ -276,7 +269,7 @@ export function createRemoteMcpHandlers<
 				try {
 					return await handleMcpRequest(request, body);
 				} catch (error) {
-					return mcpErrorResponse(
+					return jsonRpcError(
 						500,
 						-32603,
 						error instanceof Error ? error.message : "internal error",
@@ -308,34 +301,15 @@ export function createRemoteMcpHandlers<
 				});
 			}
 		},
-		GET: () =>
-			new Response(
-				JSON.stringify({
-					jsonrpc: "2.0",
-					id: null,
-					error: {
-						code: -32000,
-						message:
-							"Only POST is supported (stateless Streamable HTTP JSON mode).",
-					},
-				}),
-				{
-					status: 405,
-					headers: {
-						"Content-Type": "application/json",
-						Allow: "POST, OPTIONS",
-					},
-				},
-			),
+		GET: () => mcpMethodNotAllowed(),
+		DELETE: () => mcpMethodNotAllowed(),
 		OPTIONS: () =>
-			new Response(null, {
-				status: 204,
-				headers: {
-					"Access-Control-Allow-Origin": "*",
-					"Access-Control-Allow-Methods": "POST, OPTIONS",
-					"Access-Control-Allow-Headers":
-						"Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version",
-				},
-			}),
+			mcpPreflight([
+				"Content-Type",
+				"Accept",
+				"Authorization",
+				"Mcp-Session-Id",
+				"MCP-Protocol-Version",
+			]),
 	};
 }

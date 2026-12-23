@@ -44,6 +44,9 @@ import { Route as ApimcpRegisterConfigRouteImport } from './routes/api/(mcp)/reg
 import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiV1PostsRouteImport } from './routes/api/v1/posts'
+import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
+import { Route as ApiV1SiteRouteImport } from './routes/api/v1/site'
 import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
 import { Route as ProjectsOwnerRepoRouteRouteImport } from './routes/projects/$owner/$repo/route'
 import { Route as ProjectsGithubIndexRouteImport } from './routes/projects/github/index'
@@ -54,6 +57,7 @@ import { Route as ProjectsMcpGithubRouteImport } from './routes/projects/mcp/git
 import { Route as ProjectsMcpMqRouteImport } from './routes/projects/mcp/mq'
 import { Route as ProjectsMcpRegisterConfigRouteImport } from './routes/projects/mcp/register-config'
 import { Route as ProjectsMcpVectorRouteImport } from './routes/projects/mcp/vector'
+import { Route as ApiV1PostsSlugRouteImport } from './routes/api/v1/posts.$slug'
 import { Route as ProjectsOwnerRepoIndexRouteImport } from './routes/projects/$owner/$repo/index'
 import { Route as ProjectsOwnerRepoCodeRouteImport } from './routes/projects/$owner/$repo/code'
 import { Route as ProjectsOwnerRepoReadmeRouteImport } from './routes/projects/$owner/$repo/readme'
@@ -239,6 +243,21 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
   path: '/api/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1PostsRoute = ApiV1PostsRouteImport.update({
+  id: '/api/v1/posts',
+  path: '/api/v1/posts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProjectsRoute = ApiV1ProjectsRouteImport.update({
+  id: '/api/v1/projects',
+  path: '/api/v1/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SiteRoute = ApiV1SiteRouteImport.update({
+  id: '/api/v1/site',
+  path: '/api/v1/site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogEditSlugRoute = BlogEditSlugRouteImport.update({
   id: '/edit/$slug',
   path: '/edit/$slug',
@@ -289,6 +308,11 @@ const ProjectsMcpVectorRoute = ProjectsMcpVectorRouteImport.update({
   id: '/mcp/vector',
   path: '/mcp/vector',
   getParentRoute: () => ProjectsRouteRoute,
+} as any)
+const ApiV1PostsSlugRoute = ApiV1PostsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ApiV1PostsRoute,
 } as any)
 const ProjectsOwnerRepoIndexRoute = ProjectsOwnerRepoIndexRouteImport.update({
   id: '/',
@@ -378,6 +402,9 @@ export interface FileRoutesByFullPath {
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
+  '/api/v1/projects': typeof ApiV1ProjectsRoute
+  '/api/v1/site': typeof ApiV1SiteRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
@@ -389,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/projects/github/': typeof ProjectsGithubIndexRoute
   '/projects/mcp/': typeof ProjectsMcpIndexRoute
   '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
+  '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
@@ -430,6 +458,9 @@ export interface FileRoutesByTo {
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
+  '/api/v1/projects': typeof ApiV1ProjectsRoute
+  '/api/v1/site': typeof ApiV1SiteRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
@@ -440,6 +471,7 @@ export interface FileRoutesByTo {
   '/account/mcp': typeof AccountMcpIndexRoute
   '/projects/github': typeof ProjectsGithubIndexRoute
   '/projects/mcp': typeof ProjectsMcpIndexRoute
+  '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
@@ -486,6 +518,9 @@ export interface FileRoutesById {
   '/api/(mcp)/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
+  '/api/v1/projects': typeof ApiV1ProjectsRoute
+  '/api/v1/site': typeof ApiV1SiteRoute
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/projects/mcp/blog': typeof ProjectsMcpBlogRoute
   '/projects/mcp/database': typeof ProjectsMcpDatabaseRoute
@@ -497,6 +532,7 @@ export interface FileRoutesById {
   '/projects/github/': typeof ProjectsGithubIndexRoute
   '/projects/mcp/': typeof ProjectsMcpIndexRoute
   '/projects/github/$owner/$repo': typeof ProjectsGithubOwnerRepoRouteRouteWithChildren
+  '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/projects/$owner/$repo/code': typeof ProjectsOwnerRepoCodeRoute
   '/projects/$owner/$repo/readme': typeof ProjectsOwnerRepoReadmeRoute
   '/projects/$owner/$repo/readme-zh': typeof ProjectsOwnerRepoReadmeZhRoute
@@ -544,6 +580,9 @@ export interface FileRouteTypes {
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/v1/posts'
+    | '/api/v1/projects'
+    | '/api/v1/site'
     | '/blog/edit/$slug'
     | '/projects/mcp/blog'
     | '/projects/mcp/database'
@@ -555,6 +594,7 @@ export interface FileRouteTypes {
     | '/projects/github/'
     | '/projects/mcp/'
     | '/projects/github/$owner/$repo'
+    | '/api/v1/posts/$slug'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
@@ -596,6 +636,9 @@ export interface FileRouteTypes {
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/v1/posts'
+    | '/api/v1/projects'
+    | '/api/v1/site'
     | '/blog/edit/$slug'
     | '/projects/mcp/blog'
     | '/projects/mcp/database'
@@ -606,6 +649,7 @@ export interface FileRouteTypes {
     | '/account/mcp'
     | '/projects/github'
     | '/projects/mcp'
+    | '/api/v1/posts/$slug'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
@@ -651,6 +695,9 @@ export interface FileRouteTypes {
     | '/api/(mcp)/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/v1/posts'
+    | '/api/v1/projects'
+    | '/api/v1/site'
     | '/blog/edit/$slug'
     | '/projects/mcp/blog'
     | '/projects/mcp/database'
@@ -662,6 +709,7 @@ export interface FileRouteTypes {
     | '/projects/github/'
     | '/projects/mcp/'
     | '/projects/github/$owner/$repo'
+    | '/api/v1/posts/$slug'
     | '/projects/$owner/$repo/code'
     | '/projects/$owner/$repo/readme'
     | '/projects/$owner/$repo/readme-zh'
@@ -699,6 +747,9 @@ export interface RootRouteChildren {
   ApimcpVectorRoute: typeof ApimcpVectorRoute
   ApiAuthGithubRoute: typeof ApiAuthGithubRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiV1PostsRoute: typeof ApiV1PostsRouteWithChildren
+  ApiV1ProjectsRoute: typeof ApiV1ProjectsRoute
+  ApiV1SiteRoute: typeof ApiV1SiteRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -948,6 +999,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/posts': {
+      id: '/api/v1/posts'
+      path: '/api/v1/posts'
+      fullPath: '/api/v1/posts'
+      preLoaderRoute: typeof ApiV1PostsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/projects': {
+      id: '/api/v1/projects'
+      path: '/api/v1/projects'
+      fullPath: '/api/v1/projects'
+      preLoaderRoute: typeof ApiV1ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/site': {
+      id: '/api/v1/site'
+      path: '/api/v1/site'
+      fullPath: '/api/v1/site'
+      preLoaderRoute: typeof ApiV1SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/edit/$slug': {
       id: '/blog/edit/$slug'
       path: '/edit/$slug'
@@ -1017,6 +1089,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/mcp/vector'
       preLoaderRoute: typeof ProjectsMcpVectorRouteImport
       parentRoute: typeof ProjectsRouteRoute
+    }
+    '/api/v1/posts/$slug': {
+      id: '/api/v1/posts/$slug'
+      path: '/$slug'
+      fullPath: '/api/v1/posts/$slug'
+      preLoaderRoute: typeof ApiV1PostsSlugRouteImport
+      parentRoute: typeof ApiV1PostsRoute
     }
     '/projects/$owner/$repo/': {
       id: '/projects/$owner/$repo/'
@@ -1195,6 +1274,18 @@ const AccountMcpRouteRouteWithChildren = AccountMcpRouteRoute._addFileChildren(
   AccountMcpRouteRouteChildren,
 )
 
+interface ApiV1PostsRouteChildren {
+  ApiV1PostsSlugRoute: typeof ApiV1PostsSlugRoute
+}
+
+const ApiV1PostsRouteChildren: ApiV1PostsRouteChildren = {
+  ApiV1PostsSlugRoute: ApiV1PostsSlugRoute,
+}
+
+const ApiV1PostsRouteWithChildren = ApiV1PostsRoute._addFileChildren(
+  ApiV1PostsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BlogRouteRoute: BlogRouteRouteWithChildren,
@@ -1222,6 +1313,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApimcpVectorRoute: ApimcpVectorRoute,
   ApiAuthGithubRoute: ApiAuthGithubRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiV1PostsRoute: ApiV1PostsRouteWithChildren,
+  ApiV1ProjectsRoute: ApiV1ProjectsRoute,
+  ApiV1SiteRoute: ApiV1SiteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
