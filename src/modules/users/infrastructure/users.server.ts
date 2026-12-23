@@ -76,7 +76,7 @@ export async function upsertSiteUserFromSession(session: {
 	name: string;
 	email: string | null;
 	avatarUrl: string | null;
-}): Promise<User> {
+}): Promise<{ user: User; created: boolean }> {
 	const prisma = getPrisma();
 	const existing = await prisma.user.findUnique({
 		where: { githubId: session.id },
@@ -90,7 +90,7 @@ export async function upsertSiteUserFromSession(session: {
 		})
 			? SiteRole.OWNER
 			: SiteRole.USER;
-	return prisma.user.upsert({
+	const user = await prisma.user.upsert({
 		where: { githubId: session.id },
 		create: {
 			githubId: session.id,
@@ -108,6 +108,7 @@ export async function upsertSiteUserFromSession(session: {
 			role,
 		},
 	});
+	return { user, created: existing === null };
 }
 
 /** 站长用户（通知接收人、历史文章默认作者）；不存在时幂等创建 */

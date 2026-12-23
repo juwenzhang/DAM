@@ -114,7 +114,18 @@ async function handleGithubCallback(
 			const { upsertSiteUserFromSession } = await import(
 				"#/modules/users/infrastructure/users.server"
 			);
-			await upsertSiteUserFromSession(githubUser);
+			const { user, created } = await upsertSiteUserFromSession(githubUser);
+			if (created) {
+				const { notifyUserRegistered } = await import(
+					"#/modules/notifications/application/notification.service.server"
+				);
+				await notifyUserRegistered(user).catch((error) => {
+					console.warn(
+						"[auth] 创建注册欢迎通知失败：",
+						error instanceof Error ? error.message : error,
+					);
+				});
+			}
 		} catch (error) {
 			console.warn(
 				"[auth] 同步站点用户失败：",

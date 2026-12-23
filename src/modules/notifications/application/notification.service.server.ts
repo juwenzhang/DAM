@@ -1,8 +1,5 @@
-import type {
-	Notification,
-	NotificationType,
-	Prisma,
-} from "#/generated/prisma/client";
+import type { Notification, Prisma } from "#/generated/prisma/client";
+import { NotificationType } from "#/generated/prisma/client";
 import {
 	type Actor,
 	assertSignedInActor,
@@ -120,6 +117,23 @@ export async function notifyOwners(
 		...input,
 		recipientUserId: owner.id,
 		recipientEmail: ownerEmail,
+	});
+}
+
+/** 首次通过 GitHub 登录创建站点账号时，发送站内欢迎通知与邮件 */
+export async function notifyUserRegistered(user: {
+	id: string;
+	name: string;
+	githubLogin: string;
+}): Promise<Notification | null> {
+	return createNotification({
+		recipientUserId: user.id,
+		type: NotificationType.USER_REGISTERED,
+		title: `欢迎加入 DAM，${user.name}`,
+		body: `你好，${user.name}！你的 DAM 账号已通过 GitHub 登录创建。\n你可以写文章、维护作品集、申请 MCP 令牌，也可以在个人 API Key 页面创建 Key 调用 /api/v1。`,
+		link: "/",
+		metadata: { githubLogin: user.githubLogin },
+		dedupeKey: `user-registered:${user.id}`,
 	});
 }
 

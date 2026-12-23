@@ -275,6 +275,9 @@ enum NotificationType {
   PERMISSION_REQUESTED @map("permission_requested")
   PERMISSION_APPROVED  @map("permission_approved")
   PERMISSION_REJECTED  @map("permission_rejected")
+  USER_REGISTERED      @map("user_registered")
+  USER_ROLE_CHANGED    @map("user_role_changed")
+  PERMISSION_UPDATED   @map("permission_updated")
 }
 
 model Notification {
