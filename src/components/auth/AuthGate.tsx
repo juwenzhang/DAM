@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Github, LockKeyhole, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "#/components/ui/button";
-import { useViewer } from "#/features/auth/use-viewer";
 import { useM } from "#/lib/locale";
+import { useViewer } from "#/modules/auth/web/use-viewer";
 
 export function GateCard({
 	icon,

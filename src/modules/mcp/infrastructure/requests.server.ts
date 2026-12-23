@@ -1,8 +1,4 @@
 import {
-	createNotification,
-	notifyOwners,
-} from "#/features/notifications/notifications.server";
-import {
 	type McpAccessRequest,
 	McpRequestStatus,
 	NotificationType,
@@ -19,6 +15,10 @@ import {
 	normalizePermissionList,
 } from "#/modules/mcp/contracts/permissions";
 import type { McpAccessRequestView } from "#/modules/mcp/contracts/types";
+import {
+	createNotification,
+	notifyOwners,
+} from "#/modules/notifications/application/notification.service.server";
 import { getPrisma } from "#/server/db/prisma.server";
 import { ensureMcpUserForUser } from "./tokens.server";
 

@@ -1,0 +1,61 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import type { ApiKeyOverview } from "#/modules/auth/contracts/api-key";
+
+const createApiKeySchema = z.object({
+	name: z.string().trim().min(1, "请填写 API Key 名称").max(64),
+	scopes: z.array(z.string()).min(1, "请至少选择一项权限"),
+	expiresInDays: z.number().int().min(1).max(366),
+});
+
+const revokeApiKeySchema = z.object({
+	id: z.string().trim().min(1).max(64),
+});
+
+export const getApiKeysFn = createServerFn({ method: "GET" }).handler(
+	async (): Promise<ApiKeyOverview> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { getApiKeyOverviewForActor } = await import(
+			"#/modules/auth/application/api-key.service.server"
+		);
+		return getApiKeyOverviewForActor(await getRequestActor());
+	},
+);
+
+export const createApiKeyFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = createApiKeySchema.safeParse(data);
+		if (!parsed.success) {
+			throw new Error(parsed.error.issues[0]?.message || "无效的 API Key 参数");
+		}
+		return parsed.data;
+	})
+	.handler(async (ctx) => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { createApiKeyForActor } = await import(
+			"#/modules/auth/application/api-key.service.server"
+		);
+		return createApiKeyForActor(await getRequestActor(), ctx.data);
+	});
+
+export const revokeApiKeyFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = revokeApiKeySchema.safeParse(data);
+		if (!parsed.success) throw new Error("无效的 API Key ID");
+		return parsed.data;
+	})
+	.handler(async (ctx) => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { revokeApiKeyForActor } = await import(
+			"#/modules/auth/application/api-key.service.server"
+		);
+		return {
+			revoked: await revokeApiKeyForActor(await getRequestActor(), ctx.data.id),
+		};
+	});

@@ -1,9 +1,9 @@
-import { getPrimaryOwnerUser } from "#/features/users/users.server";
 import type {
 	Notification,
 	NotificationType,
 	Prisma,
 } from "#/generated/prisma/client";
+import { getPrimaryOwnerUser } from "#/modules/users/infrastructure/users.server";
 import {
 	cacheGetJson,
 	cacheSetJson,

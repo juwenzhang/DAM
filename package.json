@@ -28,7 +28,8 @@
     "blog:publish": "tsx scripts/publish-blog.ts",
     "assets:upload-imagekit": "tsx scripts/upload-public-to-imagekit.ts",
     "db:backfill": "tsx scripts/backfill-iteration.ts",
-    "db:seed-site": "tsx scripts/seed-site-content.ts"
+    "db:seed-site": "tsx scripts/seed-site-content.ts",
+    "outbox:process": "tsx scripts/process-outbox.ts"
   },
   "dependencies": {
     "@imagekit/nodejs": "^7.15.0",

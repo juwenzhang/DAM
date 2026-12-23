@@ -13,7 +13,6 @@ import {
 	imagekitUrl,
 	normalizeImageKitPath,
 } from "#/features/media/imagekit-paths";
-import { getUsersByLogins } from "#/features/users/users.server";
 import { PostStatus, PostVisibility } from "#/generated/prisma/client";
 import type { Actor } from "#/modules/auth/contracts/actor";
 import {
@@ -46,6 +45,7 @@ import {
 	type McpPermission,
 } from "#/modules/mcp/contracts/permissions";
 import type { McpAuthContext } from "#/modules/mcp/contracts/types";
+import { getUsersByLogins } from "#/modules/users/infrastructure/users.server";
 import { getPrisma } from "#/server/db/prisma.server";
 import { executeWithIdempotency } from "#/server/mcp/idempotency.server";
 import { assertHostAllowed } from "#/server/security/remote-network";

@@ -192,6 +192,15 @@ export interface Actor {
 - 博客公开 API DTO：`src/modules/blog/contracts/api.ts`（列表与详情均不暴露 `filePath`，详情正文沿用登录态预览规则）
 - MCP 通用 runtime：`src/server/mcp/http-handler.server.ts` 提供 `createStatelessMcpHandlers`（限流 → 鉴权 → 创建 server → 请求级上下文 → 无状态 Streamable HTTP）、`jsonRpcError`、`mcpMethodNotAllowed`、`mcpPreflight`、`getBearerToken`；blog 与 GitHub handler 复用该 runtime，远程套件继续使用 `remote-route.server.ts` 并共用响应 helper
 
+阶段 8 落地位置：
+
+- 认证 / 用户模块归位：`src/modules/auth/`（`contracts/viewer.ts`、`contracts/api-key.ts`、`application/auth.service.server.ts`、`application/actor.service.server.ts`、`application/api-key.service.server.ts`、`application/api-key-actor.server.ts`、`infrastructure/session.server.ts`、`infrastructure/github-oauth.server.ts`、`infrastructure/api-keys.server.ts`、`web/functions.ts`、`web/api-key.functions.ts`、`web/use-viewer.ts`、`web/auth-pages.tsx`、`web/api-keys-panel.tsx`）；`src/modules/users/`（`infrastructure/users.server.ts`、`application/user.service.server.ts`、`contracts/user.ts`、`web/functions.ts`、`web/admin-users-panel.tsx`）
+- API Key：PostgreSQL `api_keys` 表只存 SHA-256 哈希与前缀；站长 / 用户在 `/account/api-keys` 创建限时 Key（明文只返回一次），`/api/v1` 通过 `Authorization: Bearer dam_key_...` 或 `X-API-Key` 解析为 `Actor(kind="api-key")`，普通用户可授予的 scope 不超过自身 MCP 授权；新增 `/api/v1/me` 与 `POST /api/v1/posts`、`DELETE /api/v1/posts/$slug`（按 `posts:write` / `posts:publish` / `posts:delete` scope 校验）
+- 用户管理：`/settings/manage?tab=users` 列出站点用户、文章 / 协作数量、MCP 档案摘要，支持站长修改用户站点角色（同步 `mcp_users.role`，保护最后一个站长且不能修改自己）；数据库 `users.role = OWNER` 会在 `getRequestActor` / `getViewerFn` 中生效，登录同步用户时不覆盖已提升的站长角色
+- 通知 outbox：`outbox_events` 表 + `src/server/outbox/outbox.server.ts`（事务内入队、原子领取、指数退避重试）；通知写入与 `notification.email` 事件同事务，由 `src/modules/notifications/application/outbox.server.ts` 消费，创建后即时异步触发，`pnpm outbox:process` 与 `/api/internal/outbox`（`CRON_SECRET` 保护）负责补偿
+- 邮件 Provider 适配：`src/server/mail/types.ts`（`MailProvider` 契约）、`src/server/mail/resend.server.ts`（Resend 实现）、`src/server/mail/index.server.ts`（按环境变量解析 Provider，缺失时降级 skipped）；通知模板变量构造在 `src/modules/notifications/infrastructure/email.server.ts`
+- 通知 Web 入口：`src/modules/notifications/contracts/notification.ts`、`application/notification.service.server.ts`、`web/functions.ts`，全部改为接收 Actor
+
 ## 7. 数据职责与异步边界
 
 | 存储 / 能力 | 角色                     | 原则                                       |
@@ -219,7 +228,7 @@ MQ 的两种接入必须分开：
 | 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 已完成       |
 | 6    | 引入 contracts、Actor、application service                                            | 已完成       |
 | 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 已完成       |
-| 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始       |
+| 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配 + API Key                                 | 已完成       |
 
 ### 阶段 SOP
 

@@ -7,7 +7,7 @@ process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
 const { getPrisma } = await import("../src/server/db/prisma.server");
 const { getPrimaryOwnerUser } = await import(
-	"../src/features/users/users.server"
+	"../src/modules/users/infrastructure/users.server"
 );
 const { ensureMcpUserForUser } = await import(
 	"../src/modules/mcp/infrastructure/tokens.server"

@@ -1,8 +1,4 @@
 import {
-	createNotification,
-	notifyOwners,
-} from "#/features/notifications/notifications.server";
-import {
 	NotificationType,
 	PostStatus,
 	PostVisibility,
@@ -23,6 +19,10 @@ import type {
 	ReviewPostResult,
 	SubmitForReviewResult,
 } from "#/modules/blog/contracts/review";
+import {
+	createNotification,
+	notifyOwners,
+} from "#/modules/notifications/application/notification.service.server";
 import { bumpBlogCacheVersion } from "#/server/cache/redis.server";
 import { getMongoCollection } from "#/server/db/mongo.server";
 import { getPrisma } from "#/server/db/prisma.server";

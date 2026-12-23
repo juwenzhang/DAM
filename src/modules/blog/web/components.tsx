@@ -26,9 +26,9 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { useViewer } from "#/features/auth/use-viewer";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import { useViewer } from "#/modules/auth/web/use-viewer";
 import type {
 	Post,
 	PostCollaboratorView,

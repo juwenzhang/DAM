@@ -1,12 +1,13 @@
-import { getViewer } from "#/features/auth/auth.server";
-import type { Viewer } from "#/features/auth/types";
-import { ensureSiteUser } from "#/features/users/users.server";
+import { SiteRole } from "#/generated/prisma/client";
+import { getViewer } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
 	ActorForbiddenError,
 	ANONYMOUS_ACTOR,
 } from "#/modules/auth/contracts/actor";
+import type { Viewer } from "#/modules/auth/contracts/viewer";
 import { getViewerMcpCapabilities } from "#/modules/mcp/application/capabilities.server";
+import { ensureSiteUser } from "#/modules/users/infrastructure/users.server";
 
 /** 把登录态 Viewer 映射为统一 Actor（站点用户 ID + MCP 权限） */
 export function actorFromViewer(
@@ -14,6 +15,7 @@ export function actorFromViewer(
 	options: {
 		userId?: string | null;
 		permissions?: readonly string[];
+		isOwner?: boolean;
 		requestId?: string;
 	} = {},
 ): Actor {
@@ -25,7 +27,7 @@ export function actorFromViewer(
 		login: viewer.login ?? viewer.name ?? undefined,
 		email: viewer.email ?? undefined,
 		name: viewer.name ?? undefined,
-		isOwner: viewer.isOwner,
+		isOwner: options.isOwner ?? viewer.isOwner,
 		permissions: options.permissions ?? [],
 		requestId: options.requestId,
 	};
@@ -42,6 +44,7 @@ export async function getRequestActor(): Promise<Actor> {
 	return actorFromViewer(viewer, {
 		userId: siteUser?.id,
 		permissions: capabilities?.permissions ?? [],
+		isOwner: viewer.isOwner || siteUser?.role === SiteRole.OWNER,
 	});
 }
 

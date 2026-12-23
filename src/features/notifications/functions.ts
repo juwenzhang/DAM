@@ -3,10 +3,14 @@ import { z } from "zod";
 
 export const getNotificationsFn = createServerFn({ method: "GET" }).handler(
 	async () => {
-		const { getViewer } = await import("#/features/auth/auth.server");
+		const { getViewer } = await import(
+			"#/modules/auth/application/auth.service.server"
+		);
 		const viewer = await getViewer();
 		if (!viewer.signedIn) return { signedIn: false as const, items: [] };
-		const { findSiteUserId } = await import("#/features/users/users.server");
+		const { findSiteUserId } = await import(
+			"#/modules/users/infrastructure/users.server"
+		);
 		const userId = await findSiteUserId(viewer);
 		if (!userId) return { signedIn: true as const, items: [], unread: 0 };
 		const { getUnreadNotificationCount, listNotifications } = await import(
@@ -23,10 +27,14 @@ export const getNotificationsFn = createServerFn({ method: "GET" }).handler(
 export const getUnreadNotificationCountFn = createServerFn({
 	method: "GET",
 }).handler(async () => {
-	const { getViewer } = await import("#/features/auth/auth.server");
+	const { getViewer } = await import(
+		"#/modules/auth/application/auth.service.server"
+	);
 	const viewer = await getViewer();
 	if (!viewer.signedIn) return { count: 0 };
-	const { findSiteUserId } = await import("#/features/users/users.server");
+	const { findSiteUserId } = await import(
+		"#/modules/users/infrastructure/users.server"
+	);
 	const userId = await findSiteUserId(viewer);
 	if (!userId) return { count: 0 };
 	const { getUnreadNotificationCount } = await import("./notifications.server");
@@ -42,10 +50,14 @@ export const markNotificationReadFn = createServerFn({ method: "POST" })
 		return parsed.data;
 	})
 	.handler(async (ctx) => {
-		const { getViewer } = await import("#/features/auth/auth.server");
+		const { getViewer } = await import(
+			"#/modules/auth/application/auth.service.server"
+		);
 		const viewer = await getViewer();
 		if (!viewer.signedIn) throw new Error("请先登录");
-		const { findSiteUserId } = await import("#/features/users/users.server");
+		const { findSiteUserId } = await import(
+			"#/modules/users/infrastructure/users.server"
+		);
 		const userId = await findSiteUserId(viewer);
 		if (!userId) return { updated: false };
 		const { markNotificationRead } = await import("./notifications.server");
@@ -55,10 +67,14 @@ export const markNotificationReadFn = createServerFn({ method: "POST" })
 export const markAllNotificationsReadFn = createServerFn({
 	method: "POST",
 }).handler(async () => {
-	const { getViewer } = await import("#/features/auth/auth.server");
+	const { getViewer } = await import(
+		"#/modules/auth/application/auth.service.server"
+	);
 	const viewer = await getViewer();
 	if (!viewer.signedIn) throw new Error("请先登录");
-	const { findSiteUserId } = await import("#/features/users/users.server");
+	const { findSiteUserId } = await import(
+		"#/modules/users/infrastructure/users.server"
+	);
 	const userId = await findSiteUserId(viewer);
 	if (!userId) return { updated: 0 };
 	const { markAllNotificationsRead } = await import("./notifications.server");

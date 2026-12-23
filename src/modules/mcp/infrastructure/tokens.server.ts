@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { isOwnerIdentity } from "#/features/auth/auth.server";
 import { McpRole, type User } from "#/generated/prisma/client";
+import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
 	assertSignedInActor,

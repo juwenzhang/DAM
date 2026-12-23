@@ -22,6 +22,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
 import { Route as AccountMcpRouteRouteImport } from './routes/account/mcp/route'
 import { Route as AccountPostsRouteImport } from './routes/account/posts'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
@@ -44,6 +45,8 @@ import { Route as ApimcpRegisterConfigRouteImport } from './routes/api/(mcp)/reg
 import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiInternalOutboxRouteImport } from './routes/api/internal/outbox'
+import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1PostsRouteImport } from './routes/api/v1/posts'
 import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
 import { Route as ApiV1SiteRouteImport } from './routes/api/v1/site'
@@ -131,6 +134,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const WorkRoute = WorkRouteImport.update({
   id: '/work',
   path: '/work',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountApiKeysRoute = AccountApiKeysRouteImport.update({
+  id: '/account/api-keys',
+  path: '/account/api-keys',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountMcpRouteRoute = AccountMcpRouteRouteImport.update({
@@ -241,6 +249,16 @@ const ApiAuthGithubRoute = ApiAuthGithubRouteImport.update({
 const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
   id: '/api/auth/logout',
   path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInternalOutboxRoute = ApiInternalOutboxRouteImport.update({
+  id: '/api/internal/outbox',
+  path: '/api/internal/outbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1MeRoute = ApiV1MeRouteImport.update({
+  id: '/api/v1/me',
+  path: '/api/v1/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1PostsRoute = ApiV1PostsRouteImport.update({
@@ -381,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
+  '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/new': typeof BlogNewRoute
@@ -402,6 +421,8 @@ export interface FileRoutesByFullPath {
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRoute
   '/api/v1/site': typeof ApiV1SiteRoute
@@ -438,6 +459,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
+  '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/new': typeof BlogNewRoute
@@ -458,6 +480,8 @@ export interface FileRoutesByTo {
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRoute
   '/api/v1/site': typeof ApiV1SiteRoute
@@ -497,6 +521,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
+  '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/new': typeof BlogNewRoute
@@ -518,6 +543,8 @@ export interface FileRoutesById {
   '/api/(mcp)/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRoute
   '/api/v1/site': typeof ApiV1SiteRoute
@@ -559,6 +586,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
     | '/blog/new'
@@ -580,6 +608,8 @@ export interface FileRouteTypes {
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/internal/outbox'
+    | '/api/v1/me'
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/site'
@@ -616,6 +646,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap.xml'
     | '/work'
+    | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
     | '/blog/new'
@@ -636,6 +667,8 @@ export interface FileRouteTypes {
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/internal/outbox'
+    | '/api/v1/me'
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/site'
@@ -674,6 +707,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
     | '/blog/new'
@@ -695,6 +729,8 @@ export interface FileRouteTypes {
     | '/api/(mcp)/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
+    | '/api/internal/outbox'
+    | '/api/v1/me'
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/site'
@@ -735,6 +771,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRoute
   AccountMcpRouteRoute: typeof AccountMcpRouteRouteWithChildren
+  AccountApiKeysRoute: typeof AccountApiKeysRoute
   AccountPostsRoute: typeof AccountPostsRoute
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsManageRoute: typeof SettingsManageRoute
@@ -747,6 +784,8 @@ export interface RootRouteChildren {
   ApimcpVectorRoute: typeof ApimcpVectorRoute
   ApiAuthGithubRoute: typeof ApiAuthGithubRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiInternalOutboxRoute: typeof ApiInternalOutboxRoute
+  ApiV1MeRoute: typeof ApiV1MeRoute
   ApiV1PostsRoute: typeof ApiV1PostsRouteWithChildren
   ApiV1ProjectsRoute: typeof ApiV1ProjectsRoute
   ApiV1SiteRoute: typeof ApiV1SiteRoute
@@ -843,6 +882,13 @@ declare module '@tanstack/react-router' {
       path: '/work'
       fullPath: '/work'
       preLoaderRoute: typeof WorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/api-keys': {
+      id: '/account/api-keys'
+      path: '/account/api-keys'
+      fullPath: '/account/api-keys'
+      preLoaderRoute: typeof AccountApiKeysRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/mcp': {
@@ -997,6 +1043,20 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/logout'
       fullPath: '/api/auth/logout'
       preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/internal/outbox': {
+      id: '/api/internal/outbox'
+      path: '/api/internal/outbox'
+      fullPath: '/api/internal/outbox'
+      preLoaderRoute: typeof ApiInternalOutboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/me': {
+      id: '/api/v1/me'
+      path: '/api/v1/me'
+      fullPath: '/api/v1/me'
+      preLoaderRoute: typeof ApiV1MeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/posts': {
@@ -1301,6 +1361,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRoute,
   AccountMcpRouteRoute: AccountMcpRouteRouteWithChildren,
+  AccountApiKeysRoute: AccountApiKeysRoute,
   AccountPostsRoute: AccountPostsRoute,
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsManageRoute: SettingsManageRoute,
@@ -1313,6 +1374,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApimcpVectorRoute: ApimcpVectorRoute,
   ApiAuthGithubRoute: ApiAuthGithubRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiInternalOutboxRoute: ApiInternalOutboxRoute,
+  ApiV1MeRoute: ApiV1MeRoute,
   ApiV1PostsRoute: ApiV1PostsRouteWithChildren,
   ApiV1ProjectsRoute: ApiV1ProjectsRoute,
   ApiV1SiteRoute: ApiV1SiteRoute,

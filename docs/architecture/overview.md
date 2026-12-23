@@ -21,11 +21,17 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
-  - 服务端路由：`api/v1/{posts,posts.$slug,projects,site}.ts`（REST API v1，统一 `{ data }` / `{ error }` 与 `X-API-Version: v1`）、`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
-- `src/modules/auth/`：统一认证主体
-  - `contracts/actor.ts`：`Actor`（`viewer` / `mcp-token` / `api-key` / `anonymous`）与权限断言
-  - `application/`：`actor.service.server.ts`（Cookie 登录态 → Actor、`requireOwnerActor`）、`cli-actor.server.ts`（本地维护脚本站长 Actor）
+  - 页面：`/`、`/account/api-keys`（个人 API Key 管理）、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
+  - 服务端路由：`api/v1/{me,posts,posts.$slug,projects,site}.ts`（REST API v1，统一 `{ data }` / `{ error }` 与 `X-API-Version: v1`，支持 Cookie 与 API Key）、`api/internal/outbox.ts`（Outbox 补偿端点，`CRON_SECRET` 保护）、`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
+- `src/modules/auth/`：统一认证主体与 API Key
+  - `contracts/`：`actor.ts`（`Actor` 类型与权限断言）、`viewer.ts`、`api-key.ts`（API Key DTO / scope 元数据）
+  - `application/`：`auth.service.server.ts`（GitHub 身份与 Cookie 登录态）、`actor.service.server.ts`（Cookie 登录态 → Actor、`requireOwnerActor`）、`api-key.service.server.ts`（API Key 管理用例）、`api-key-actor.server.ts`（`/api/v1` Bearer API Key → Actor、scope 校验）、`cli-actor.server.ts`（本地维护脚本站长 Actor）
+  - `infrastructure/`：`session.server.ts`、`github-oauth.server.ts`、`api-keys.server.ts`（哈希存储、创建 / 撤销 / 校验）
+  - `web/`：`functions.ts`、`api-key.functions.ts`、`api-keys-panel.tsx`、`use-viewer.ts`、`auth-pages.tsx`
+- `src/modules/users/`：站点用户与角色管理
+  - `contracts/user.ts`、`infrastructure/users.server.ts`（登录落地、站长查询、按 login 查询）、`application/user.service.server.ts`（站长用户列表 / 角色修改）、`web/functions.ts`、`web/admin-users-panel.tsx`
+- `src/modules/notifications/`：站内通知与邮件 Outbox
+  - `contracts/notification.ts`、`application/notification.service.server.ts`、`application/outbox.server.ts`（`notification.email` 消费者 / 即时投递）、`infrastructure/email.server.ts`（模板变量构造）、`web/functions.ts`
 - `src/modules/blog/`：博客业务域
   - `contracts/`：`post.ts`（编辑器输入 / 发布 / 删除 DTO）、`review.ts`（审核 DTO）、`share.ts`（分享令牌 DTO）
   - `domain/`：`post.ts`（`PostMeta` / `Post` / `TocItem` 类型、`BLOG_CACHE_SCHEMA`、双语标题摘要与协作者回退）、`preview.ts`（未登录访客正文预览切分）
@@ -33,7 +39,7 @@
   - `application/`：`publish.service.server.ts`（发布 / 草稿 / 导入 / 删除 / 编辑器数据）、`review.service.server.ts`（提交审核 / 审核）、`share.service.server.ts`（限时分享链接）、`post-query.service.server.ts`（按 Actor 的读取 / 搜索 / 热词查询）、`markdown.service.server.ts`（Markdown 渲染）
   - `web/`：`functions/`（`read.functions.ts`、`admin.functions.ts`、`account.functions.ts`、`review.functions.ts`、`share.functions.ts` 等 Server Functions）、`components.tsx`（列表 / 卡片 / 详情 / 筛选）、`editor.tsx`、`my-posts.tsx`、`toc.tsx`
   - Blog MCP 位于 `src/modules/mcp/servers/blog/`（`server.ts` 工具执行与动态注册、`handler.server.ts` 请求处理、`writing-guide.ts` 写作提示词、`panel.tsx` 套件面板）；`src/modules/mcp/web/` 提供 `/account/mcp` 令牌与权限管理面板、站内 MCP Server Functions，以及文章卡片 / 详情页的 MCP 引导弹窗（`mcp-hint.tsx`）
-- PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）、`users`（统一用户信息 / 头像）、`post_collaborators`（文章协作者）、`notifications`（站内通知 / 邮件状态）、`mcp_access_requests`（权限申请与审批）、`blog_search_terms`（搜索热词统计）、`site_profile`（个人资料与关于页内容 `about_content`，单行）、`projects`（作品集清单与排序 / 显隐）
+- PostgreSQL 表补充：`api_keys`（API Key 哈希 / 前缀 / scopes / 过期 / 撤销）、`outbox_events`（事件类型 / payload / 重试状态）、`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）、`users`（统一用户信息 / 头像）、`post_collaborators`（文章协作者）、`notifications`（站内通知 / 邮件状态）、`mcp_access_requests`（权限申请与审批）、`blog_search_terms`（搜索热词统计）、`site_profile`（个人资料与关于页内容 `about_content`，单行）、`projects`（作品集清单与排序 / 显隐）
 - `src/modules/projects/`：作品集业务域
   - `contracts/`：`project.ts`（后台视图 DTO）、`cover.ts`（封面上传 / 预览结果）
   - `domain/`：`project.ts`（`ProjectSeed` / `ProjectStar` / `ProjectStatus` 类型）、`seed/`：`projects.seed.ts`（默认项目清单）
@@ -47,6 +53,8 @@
   - `infrastructure/`：`tokens.server.ts` 令牌申请 / 校验 / 权限解析、`requests.server.ts` 权限申请与审批
   - `web/`：`functions.ts` 站内 Server Functions、`panel.tsx` 令牌管理面板、`access-request-panel.tsx` 权限审批面板、`mcp-hint.tsx` 文章页引导与提示词弹窗、`components/` MCP Market / 套件壳层 / 通用远程 Panel 与 Playground
   - `servers/`：`blog/`、`github/`、`database/`、`mq/`、`vector/`、`register-config/` 各自的 `handler.server.ts`（HTTP 入口）、`tools.ts`、`remote.ts`（服务端连接驱动 + SSRF 防护）与 `panel.tsx`
+- `src/server/mail/`：邮件 Provider 适配——`types.ts`（`MailProvider` 契约）、`resend.server.ts`（Resend 实现）、`index.server.ts`（按环境变量解析 Provider / `sendMail`）
+- `src/server/outbox/`：Outbox 运行时——`outbox.server.ts`（事务内入队、原子领取、失败退避重试）
 - `src/server/mcp/`：MCP 平台运行时——`http-handler.server.ts`（无状态端点通用处理：限流、鉴权、JSON-RPC 错误、405 / OPTIONS、Bearer 解析）、`remote-route.server.ts`（远程套件统一响应与 Playground JSON 信封）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
 - `src/server/http/`：HTTP 入口公共能力——`api-response.server.ts`（`/api/v1` 统一 JSON 信封、错误响应与分页参数校验）
 - `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选

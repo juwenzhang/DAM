@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SignInPage } from "#/features/auth/auth-pages";
 import { pageHead } from "#/lib/seo";
+import { SignInPage } from "#/modules/auth/web/auth-pages";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/sign-in")({

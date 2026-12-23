@@ -3,6 +3,7 @@ import {
 	FileText,
 	Github,
 	KeyRound,
+	KeySquare,
 	LogIn,
 	LogOut,
 	Menu,
@@ -17,10 +18,10 @@ import {
 } from "#/components/layout/ContactDialog";
 import { NotificationBell } from "#/components/layout/NotificationBell";
 import { Button } from "#/components/ui/button";
-import { useViewer } from "#/features/auth/use-viewer";
 import { imagekitUrl, socialIconUrl } from "#/features/media/imagekit-paths";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import { useViewer } from "#/modules/auth/web/use-viewer";
 import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function getNavItems(m: Messages) {
@@ -183,6 +184,17 @@ function AuthControls() {
 			>
 				<Link to="/account/mcp/tokens" preload="intent">
 					<KeyRound size={15} aria-hidden="true" />
+				</Link>
+			</Button>
+			<Button
+				asChild
+				variant="ghost"
+				size="icon"
+				aria-label="API 密钥"
+				title="API 密钥"
+			>
+				<Link to="/account/api-keys" preload="intent">
+					<KeySquare size={15} aria-hidden="true" />
 				</Link>
 			</Button>
 			<form action="/api/auth/logout" method="post">

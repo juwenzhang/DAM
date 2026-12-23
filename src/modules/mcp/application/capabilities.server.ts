@@ -1,5 +1,5 @@
-import type { Viewer } from "#/features/auth/types";
 import { type Actor, isSignedInActor } from "#/modules/auth/contracts/actor";
+import type { Viewer } from "#/modules/auth/contracts/viewer";
 import type { McpRoleName } from "#/modules/mcp/contracts/permissions";
 import { resolveUserPermissions } from "#/modules/mcp/contracts/permissions";
 import type { McpViewerCapabilities } from "#/modules/mcp/contracts/types";

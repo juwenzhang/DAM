@@ -8,15 +8,15 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { useViewer } from "#/features/auth/use-viewer";
+import { useM } from "#/lib/locale";
+import { cn } from "#/lib/utils";
+import { useViewer } from "#/modules/auth/web/use-viewer";
+import type { NotificationView } from "#/modules/notifications/contracts/notification";
 import {
 	getNotificationsFn,
 	markAllNotificationsReadFn,
 	markNotificationReadFn,
-} from "#/features/notifications/functions";
-import type { NotificationView } from "#/features/notifications/notifications.server";
-import { useM } from "#/lib/locale";
-import { cn } from "#/lib/utils";
+} from "#/modules/notifications/web/functions";
 
 export function NotificationBell() {
 	const m = useM();

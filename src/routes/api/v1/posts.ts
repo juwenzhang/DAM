@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getRequestActor } from "#/modules/auth/application/actor.service.server";
+import {
+	apiErrorFromUnknown,
+	apiKeyScopeError,
+	resolveApiRequestActor,
+} from "#/modules/auth/application/api-key-actor.server";
+import {
+	assertActorPermission,
+	isSignedInActor,
+} from "#/modules/auth/contracts/actor";
 import { searchBlogPostsForActor } from "#/modules/blog/application/post-query.service.server";
-import type { PublicPostMeta } from "#/modules/blog/contracts/api";
+import {
+	assertCanSavePost,
+	publishPost,
+} from "#/modules/blog/application/publish.service.server";
+import {
+	type PublicPostMeta,
+	postApiInputSchema,
+} from "#/modules/blog/contracts/api";
 import {
 	apiError,
 	apiJson,
@@ -12,6 +27,12 @@ export const Route = createFileRoute("/api/v1/posts")({
 	server: {
 		handlers: {
 			GET: async ({ request }) => {
+				const resolution = await resolveApiRequestActor(request);
+				if (!resolution.ok) return resolution.response;
+				const actor = resolution.actor;
+				const scopeError = apiKeyScopeError(actor, "posts:read");
+				if (scopeError) return scopeError;
+
 				const url = new URL(request.url);
 				const limit = parseIntQuery(url.searchParams, "limit", {
 					defaultValue: 20,
@@ -35,7 +56,6 @@ export const Route = createFileRoute("/api/v1/posts")({
 				const collaborator =
 					url.searchParams.get("collaborator")?.trim().slice(0, 80) ?? "";
 
-				const actor = await getRequestActor();
 				const result = await searchBlogPostsForActor(
 					{
 						q,
@@ -67,12 +87,63 @@ export const Route = createFileRoute("/api/v1/posts")({
 						query: result.query,
 						hotTerms: result.hotTerms,
 					},
-					{
-						cacheControl:
-							"public, max-age=60, s-maxage=300, stale-while-revalidate=60",
-						headers: { Vary: "Cookie" },
-					},
+					actor.kind === "anonymous"
+						? {
+								cacheControl:
+									"public, max-age=60, s-maxage=300, stale-while-revalidate=60",
+							}
+						: {
+								cacheControl: "private, no-store",
+								headers: { Vary: "Cookie, Authorization" },
+							},
 				);
+			},
+
+			POST: async ({ request }) => {
+				const resolution = await resolveApiRequestActor(request);
+				if (!resolution.ok) return resolution.response;
+				const actor = resolution.actor;
+				if (!isSignedInActor(actor)) {
+					return apiError(401, "unauthorized", "Authentication required");
+				}
+				const writeScopeError = apiKeyScopeError(actor, "posts:write");
+				if (writeScopeError) return writeScopeError;
+
+				let body: unknown;
+				try {
+					body = await request.json();
+				} catch {
+					return apiError(
+						400,
+						"invalid_json",
+						"Request body must be valid JSON",
+					);
+				}
+				const parsed = postApiInputSchema.safeParse(body);
+				if (!parsed.success) {
+					return apiError(
+						400,
+						"invalid_body",
+						parsed.error.issues[0]?.message ?? "Invalid request body",
+						parsed.error.issues,
+					);
+				}
+				if (parsed.data.status === "published") {
+					const publishScopeError = apiKeyScopeError(actor, "posts:publish");
+					if (publishScopeError) return publishScopeError;
+				}
+
+				try {
+					assertActorPermission(actor, "posts:write");
+					if (parsed.data.status === "published") {
+						assertActorPermission(actor, "posts:publish");
+					}
+					await assertCanSavePost(actor, parsed.data.slug);
+					const result = await publishPost(parsed.data, { actor });
+					return apiJson(result);
+				} catch (error) {
+					return apiErrorFromUnknown(error);
+				}
 			},
 		},
 	},

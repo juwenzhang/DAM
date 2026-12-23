@@ -52,7 +52,9 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 		const { getCookie, getRequest, setCookie } = await import(
 			"@tanstack/react-start/server"
 		);
-		const { isSecureRequest } = await import("#/features/auth/session.server");
+		const { isSecureRequest } = await import(
+			"#/modules/auth/infrastructure/session.server"
+		);
 		const request = getRequest();
 		const userAgent = request.headers.get("user-agent") ?? "";
 		const purpose = [

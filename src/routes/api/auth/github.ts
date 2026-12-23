@@ -4,7 +4,7 @@ import {
 	exchangeGithubCode,
 	fetchGithubSessionUser,
 	getGithubOAuthConfig,
-} from "#/features/auth/github-oauth.server";
+} from "#/modules/auth/infrastructure/github-oauth.server";
 import {
 	buildCookie,
 	clearCookie,
@@ -18,7 +18,7 @@ import {
 	SESSION_MAX_AGE_SECONDS,
 	sanitizeRedirectPath,
 	verifyOAuthState,
-} from "#/features/auth/session.server";
+} from "#/modules/auth/infrastructure/session.server";
 
 function redirectResponse(location: string, cookies: string[] = []): Response {
 	const headers = new Headers({
@@ -112,7 +112,7 @@ async function handleGithubCallback(
 		const githubUser = await fetchGithubSessionUser(accessToken);
 		try {
 			const { upsertSiteUserFromSession } = await import(
-				"#/features/users/users.server"
+				"#/modules/users/infrastructure/users.server"
 			);
 			await upsertSiteUserFromSession(githubUser);
 		} catch (error) {
