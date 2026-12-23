@@ -349,7 +349,7 @@ pnpm dev
 - [文章分享次数瞬间归零？分享令牌计数 Bug 修复、MCP 写作提示词与分享链接工具实践](https://dam.luhanxin.com/blog/blog-share-token-usage-dedupe-mcp-star-sop)
 - [本地开发也能用 https://dam.luhanxin.com：Docker Caddy + hosts + Vite 的 STAR 复盘与 SOP](https://dam.luhanxin.com/blog/local-https-domain-dev-docker-caddy-star)
 
-> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，Agent 写文章前可先调用获取 frontmatter、STAR 结构、多方案对比、真实代码与发布流程要求。
+> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，不绑定具体项目（可传 `project` 背景），Agent 写文章前可先调用获取 frontmatter、STAR 结构、Context 四问、全流程总结与最终叙述逻辑、多方案对比、真实代码与发布流程要求。
 
 ---
 

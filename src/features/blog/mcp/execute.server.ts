@@ -565,6 +565,13 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					.max(120)
 					.optional()
 					.describe("建议的文章 slug（可选）"),
+				project: z
+					.string()
+					.max(200)
+					.optional()
+					.describe(
+						"文章所属项目/技术栈背景（可选；不传则按主题判断，不默认绑定 DAM）",
+					),
 			}),
 			async (args) =>
 				runTool(
@@ -575,6 +582,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 							topic: args.topic,
 							date: args.date,
 							slug: args.slug,
+							project: args.project,
 						}),
 				),
 		);
