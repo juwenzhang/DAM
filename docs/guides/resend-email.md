@@ -89,5 +89,5 @@ RESEND_NOTIFICATION_TEMPLATE_ID=dam-notification
 - Resend SDK 返回 `{ data, error }`，错误写入 `notifications.email_error`；
 - 发送成功写入 `notifications.email_sent_at`；
 - `skipped` 会写入 `email_error = skipped: <reason>`，便于排查配置缺失；
-- 通知创建时在同一 PostgreSQL 事务写入 `notifications` 与 `outbox_events`（`notification.email`），创建后尽力即时投递；失败或进程退出由 `pnpm outbox:process` / `/api/internal/outbox` Cron 补偿；
+- 通知创建时在同一 PostgreSQL 事务写入 `notifications` 与 `outbox_events`（`notification.email`），创建后尽力即时投递；失败或进程退出由 `pnpm outbox:process` / `/api/internal/outbox` 补偿（GitHub Actions 每 5 分钟调用一次）；
 - 邮件发送是 best-effort，不阻塞站内通知与主业务。
