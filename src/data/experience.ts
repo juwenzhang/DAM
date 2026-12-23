@@ -6,8 +6,9 @@
  * category 用于经历页分组：work 在左栏，campus / project / github 在右栏。
  */
 
-import { PROJECT_SEEDS, type ProjectSeed } from "#/data/projects";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
+import type { ProjectSeed } from "#/modules/projects/domain/project";
+import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
 
 export const EXPERIENCE_TYPES = [
 	"full-time",

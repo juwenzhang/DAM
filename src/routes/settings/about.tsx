@@ -4,10 +4,10 @@ import { OwnerOnlyNotice } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
 import { Button } from "#/components/ui/button";
-import { AdminAboutPanel } from "#/features/site/admin-about-panel";
-import { getSiteAboutEditorFn } from "#/features/site/functions";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
+import { AdminAboutPanel } from "#/modules/site/web/admin-about-panel";
+import { getSiteAboutEditorFn } from "#/modules/site/web/functions";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/settings/about")({

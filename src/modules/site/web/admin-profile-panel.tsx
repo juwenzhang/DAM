@@ -3,8 +3,8 @@ import { Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import type { SiteProfileData, TechLogo } from "#/data/profile";
 import { useM } from "#/lib/locale";
+import type { SiteProfileData, TechLogo } from "#/modules/site/domain/profile";
 import { resetSiteProfileFn, updateSiteProfileFn } from "./functions";
 
 const inputClass =

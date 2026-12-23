@@ -3,13 +3,13 @@ import { Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
+import { useM } from "#/lib/locale";
+import type { ProjectSeed } from "#/modules/projects/domain/project";
 import type {
 	AboutLocalizedText,
 	AboutSkillIcon,
 	SiteAboutContent,
-} from "#/data/about";
-import type { ProjectSeed } from "#/data/projects";
-import { useM } from "#/lib/locale";
+} from "#/modules/site/domain/about";
 import { resetSiteAboutFn, updateSiteAboutFn } from "./functions";
 
 const inputClass =

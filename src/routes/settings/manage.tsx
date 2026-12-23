@@ -32,13 +32,6 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import type { SiteProfileData } from "#/data/profile";
-import { AdminProfilePanel } from "#/features/site/admin-profile-panel";
-import { AdminProjectsPanel } from "#/features/site/admin-projects-panel";
-import {
-	getSiteBootstrapFn,
-	listProjectsAdminFn,
-} from "#/features/site/functions";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
@@ -54,6 +47,11 @@ import {
 	renewShareTokenFn,
 	revokeShareTokenFn,
 } from "#/modules/blog/web/functions/share.functions";
+import { AdminProjectsPanel } from "#/modules/projects/web/admin-projects-panel";
+import { listProjectsAdminFn } from "#/modules/projects/web/functions";
+import type { SiteProfileData } from "#/modules/site/domain/profile";
+import { AdminProfilePanel } from "#/modules/site/web/admin-profile-panel";
+import { getSiteBootstrapFn } from "#/modules/site/web/functions";
 import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";

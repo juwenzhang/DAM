@@ -29,8 +29,10 @@
   - `web/`：`functions/`（`read.functions.ts`、`admin.functions.ts`、`account.functions.ts`、`review.functions.ts`、`share.functions.ts` 等 Server Functions）、`components.tsx`（列表 / 卡片 / 详情 / 筛选）、`editor.tsx`、`my-posts.tsx`、`toc.tsx`
   - Blog MCP 位于 `src/modules/mcp/servers/blog/`（`server.ts` 工具执行与动态注册、`handler.server.ts` 请求处理、`writing-guide.ts` 写作提示词、`panel.tsx` 套件面板）；`src/modules/mcp/web/` 提供 `/account/mcp` 令牌与权限管理面板、站内 MCP Server Functions，以及文章卡片 / 详情页的 MCP 引导弹窗（`mcp-hint.tsx`）
 - PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）、`users`（统一用户信息 / 头像）、`post_collaborators`（文章协作者）、`notifications`（站内通知 / 邮件状态）、`mcp_access_requests`（权限申请与审批）、`blog_search_terms`（搜索热词统计）、`site_profile`（个人资料与关于页内容 `about_content`，单行）、`projects`（作品集清单与排序 / 显隐）
-- `src/features/projects/`：作品集数据与展示
-  - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`
+- `src/modules/projects/`：作品集业务域
+  - `domain/`：`project.ts`（`ProjectSeed` / `ProjectStar` / `ProjectStatus` 类型）、`seed/`：`projects.seed.ts`（默认项目清单）
+  - `application/`：`project.service.server.ts`（Redis → PostgreSQL → seed fallback 的查询与 CRUD / 排序 / 缓存失效）、`project-cover.service.server.ts`（封面上传、AI 提示词与预览生成）
+  - `web/`：`functions.ts`（站长作品集与封面 Server Functions）、`admin-projects-panel.tsx`、`components/`（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`、`material-icons-page.tsx`）
 - `src/modules/github/`：GitHub 数据层与请求级认证
   - `web/functions.ts`：作品集 GitHub Server Functions、缓存与降级；`infrastructure/request-auth.server.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文
 - `src/modules/mcp/`：MCP 平台与套件
@@ -41,8 +43,12 @@
 - `src/server/mcp/`：MCP 平台运行时——`remote-route.server.ts`（远程端点统一响应）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
 - `src/features/github/`：GitHub 个人统计与贡献图（TanStack Query + Server Functions）
 - `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
-- `src/features/site/`：站点内容服务与后台面板（`content.server.ts` 负责 `SiteProfile`（含关于页 `aboutContent`）/ `Project` 的 Redis → PostgreSQL → seed fallback、CRUD 与缓存失效；`functions.ts` 站长 Server Functions；`profile-context.tsx` / `root-data.ts` 根布局注入与 head 读取；`admin-profile-panel.tsx` / `admin-about-panel.tsx` / `admin-projects-panel.tsx`；`project-cover.server.ts` 负责作品集封面本地上传、AI 提示词与预览生成）
-- `src/data/`：`profile.ts`、`projects.ts`（DB 化后保留为 seed / 类型 / fallback）、`experience.ts`、`material-icons.ts`、`material-icon-map.ts`（文章与静态图片资源已迁移到 ImageKit / PostgreSQL / MongoDB）
+- `src/modules/site/`：站点业务域
+  - `domain/`：`profile.ts`（`SiteProfileData` / `TechLogo`）、`about.ts`（关于页双语内容类型）
+  - `seed/`：`profile.seed.ts`、`about.seed.ts`（默认 seed / DB 异常 fallback）
+  - `application/`：`site-content.service.server.ts`（`SiteProfile`（含 `aboutContent`）的 Redis → PostgreSQL → seed fallback、更新 / 恢复默认、seed 初始化）
+  - `web/`：`functions.ts`（站长个人资料 / 关于页 Server Functions）、`profile-context.tsx`、`root-data.ts`（根布局注入与 head 读取）、`admin-profile-panel.tsx`、`admin-about-panel.tsx`
+- `src/data/`：仅保留静态展示数据 `experience.ts`、`material-icons.ts`、`material-icon-map.ts`（文章与静态图片资源已迁移到 ImageKit / PostgreSQL / MongoDB）
 - `src/components/layout/`：Header / Footer / PageHeader / StatStrip / RouteStates（骨架屏 + 错误 + 404）
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）
 - `src/router.tsx`：路由实例与全局 loading / error / 404 / 预加载默认配置

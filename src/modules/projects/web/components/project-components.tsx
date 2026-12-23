@@ -3,12 +3,15 @@ import { ArrowRight, ExternalLink, GitFork, Star } from "lucide-react";
 import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
-import type { ProjectStar, ProjectStatus } from "#/data/projects";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import type {
 	ProjectReadme,
 	ProjectRepo,
 } from "#/modules/github/web/functions";
+import type {
+	ProjectStar,
+	ProjectStatus,
+} from "#/modules/projects/domain/project";
 
 export function formatMonth(iso: string): string {
 	if (!iso) return "—";

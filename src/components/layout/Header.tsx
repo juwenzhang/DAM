@@ -19,9 +19,9 @@ import { NotificationBell } from "#/components/layout/NotificationBell";
 import { Button } from "#/components/ui/button";
 import { useViewer } from "#/features/auth/use-viewer";
 import { imagekitUrl, socialIconUrl } from "#/features/media/imagekit-paths";
-import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function getNavItems(m: Messages) {
 	return [

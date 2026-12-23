@@ -3,7 +3,6 @@ import {
 	BlogDetailSkeleton,
 	BlogNotFound,
 } from "#/components/layout/RouteStates";
-import { profileFromMatches } from "#/features/site/root-data";
 import { jsonLdBlogPosting, jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import {
 	localizedPostDescription,
@@ -11,6 +10,7 @@ import {
 } from "#/modules/blog/domain/post";
 import { PostDetail } from "#/modules/blog/web/components";
 import { getPostBySlug } from "#/modules/blog/web/functions/read.functions";
+import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

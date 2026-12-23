@@ -60,7 +60,7 @@ Markdown 文章：
 
 ## 4.1 站点内容（个人资料 / 关于页 / 作品集）数据规则
 
-- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）与 `projects` 是 `src/data/profile.ts`、`src/data/about.ts`、`src/data/projects.ts` 文案的事实源；静态文件仅保留为 seed / 类型 / DB 异常 fallback
+- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）与 `projects` 是站点文案的事实源；类型与默认文案分别位于 `src/modules/site/domain/`、`src/modules/site/seed/` 与 `src/modules/projects/domain/`、`src/modules/projects/seed/`，仅作为 seed / 类型 / DB 异常 fallback
 - 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站长（Server Functions `requireOwner()`），保存后失效缓存并刷新根布局
 - 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）与 `/settings/manage?tab=projects`（作品集 CRUD、排序、精选 / 显隐；封面支持独立上传与作品集专用提示词 AI 生成，统一裁切为 1200×630 WebP 存入 ImageKit 并登记 `media_assets`；替换封面时清理旧托管文件；封面展示于 `/projects/github` 列表 / 详情、`/about` 精选项目与 `/experience` 项目经历卡片，缺省沿用原样式）
 - 首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染

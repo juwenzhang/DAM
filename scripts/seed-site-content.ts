@@ -4,7 +4,7 @@ import path from "node:path";
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
 const { seedSiteContentFromDefaults } = await import(
-	"../src/features/site/content.server"
+	"../src/modules/site/application/site-content.service.server"
 );
 const { getPrisma } = await import("../src/server/db/prisma.server");
 

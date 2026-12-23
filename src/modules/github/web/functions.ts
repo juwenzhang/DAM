@@ -1,9 +1,13 @@
 import { Octokit } from "@octokit/rest";
 import { createServerFn } from "@tanstack/react-start";
-import type { ProjectSeed, ProjectStar, ProjectStatus } from "#/data/projects";
-import { getPublicProjects } from "#/features/site/content.server";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 import { getGithubRequestAuth } from "#/modules/github/infrastructure/request-auth.server";
+import { getPublicProjects } from "#/modules/projects/application/project.service.server";
+import type {
+	ProjectSeed,
+	ProjectStar,
+	ProjectStatus,
+} from "#/modules/projects/domain/project";
 import { m } from "#/paraglide/messages";
 
 /**

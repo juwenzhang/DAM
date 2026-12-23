@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReadmeSkeleton } from "#/components/layout/RouteStates";
-import { ReadmeArticle } from "#/features/projects/components/project-components";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import {
 	getProjectReadme,
 	type ProjectReadme,
 } from "#/modules/github/web/functions";
+import { ReadmeArticle } from "#/modules/projects/web/components/project-components";
 import { m } from "#/paraglide/messages";
 
 interface ReadmeZhData {

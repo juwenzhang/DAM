@@ -21,11 +21,6 @@ import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import type {
-	AboutLocalizedText,
-	AboutSkillIcon,
-	SiteAboutContent,
-} from "#/data/about";
 import {
 	EXPERIENCE_ENTRIES,
 	type ExperienceEntry,
@@ -33,14 +28,7 @@ import {
 	formatDateRange,
 	localizeExperienceEntry,
 } from "#/data/experience";
-import type { SiteProfileData } from "#/data/profile";
-import type { ProjectSeed, ProjectStatus } from "#/data/projects";
 import { ShareResumeButton } from "#/features/about/share-resume";
-import { useSiteAbout, useSiteContent } from "#/features/site/profile-context";
-import {
-	aboutFromMatches,
-	profileFromMatches,
-} from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import {
 	jsonLdBreadcrumb,
@@ -54,6 +42,24 @@ import {
 	localizedPostTitle,
 } from "#/modules/blog/domain/post";
 import { getPosts } from "#/modules/blog/web/functions/read.functions";
+import type {
+	ProjectSeed,
+	ProjectStatus,
+} from "#/modules/projects/domain/project";
+import type {
+	AboutLocalizedText,
+	AboutSkillIcon,
+	SiteAboutContent,
+} from "#/modules/site/domain/about";
+import type { SiteProfileData } from "#/modules/site/domain/profile";
+import {
+	useSiteAbout,
+	useSiteContent,
+} from "#/modules/site/web/profile-context";
+import {
+	aboutFromMatches,
+	profileFromMatches,
+} from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

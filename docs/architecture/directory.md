@@ -202,7 +202,7 @@ MQ 的两种接入必须分开：
 | 2    | 基础设施归位：Redis / Mongo / Prisma / remote-network → `src/server`                  | 已完成       |
 | 3    | 拆 MCP：`projects/*-mcp` → `modules/mcp/servers/*`，GitHub 数据层 → `modules/github`  | 已完成       |
 | 4    | 拆 blog：UI、application、infrastructure、functions 分层                              | 已完成       |
-| 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 待开始       |
+| 5    | 拆 site / projects，迁移并删除 `data/profile.ts`、`data/projects.ts`、`data/about.ts` | 已完成       |
 | 6    | 引入 contracts、Actor、application service                                            | 待开始       |
 | 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 待开始       |
 | 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配                                           | 待开始       |

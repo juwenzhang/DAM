@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { FileIcon } from "#/components/file-icon";
 import { CodeSkeleton } from "#/components/layout/RouteStates";
-import { formatDateTime } from "#/features/projects/components/project-components";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
 import {
@@ -10,6 +9,7 @@ import {
 	type RepoFileView,
 	type RepoTreeItem,
 } from "#/modules/github/web/functions";
+import { formatDateTime } from "#/modules/projects/web/components/project-components";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/projects/github/$owner/$repo/code")({

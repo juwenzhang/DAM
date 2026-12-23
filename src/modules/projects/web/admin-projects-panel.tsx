@@ -22,9 +22,9 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import type { ProjectStatus } from "#/data/projects";
 import { useM } from "#/lib/locale";
-import type { ProjectAdminView } from "./content.server";
+import type { ProjectStatus } from "#/modules/projects/domain/project";
+import type { ProjectAdminView } from "../application/project.service.server";
 import {
 	createProjectFn,
 	deleteProjectFn,

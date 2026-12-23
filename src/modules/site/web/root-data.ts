@@ -1,6 +1,9 @@
-import { ABOUT_CONTENT_SEED, type SiteAboutContent } from "#/data/about";
-import { PROFILE, type SiteProfileData } from "#/data/profile";
-import { PROJECT_SEEDS, type ProjectSeed } from "#/data/projects";
+import type { ProjectSeed } from "#/modules/projects/domain/project";
+import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
+import type { SiteAboutContent } from "#/modules/site/domain/about";
+import type { SiteProfileData } from "#/modules/site/domain/profile";
+import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
+import { PROFILE } from "#/modules/site/seed/profile.seed";
 import type { SiteBootstrapData } from "./functions";
 
 /** 从路由 head({ matches }) 中取 root loader 注入的个人信息 / 作品集 */

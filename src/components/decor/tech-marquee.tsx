@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSiteProfile } from "#/features/site/profile-context";
+import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function TechLogo({ name, slug }: { name: string; slug: string }) {
 	const [failed, setFailed] = useState(false);

@@ -15,12 +15,12 @@ import {
 	GithubStatsStrip,
 } from "#/features/github/components";
 import { imagekitUrl } from "#/features/media/imagekit-paths";
-import { useSiteContent } from "#/features/site/profile-context";
-import { profileFromMatches } from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { jsonLdPerson, jsonLdWebsite, pageHead } from "#/lib/seo";
 import { PostCard } from "#/modules/blog/web/components";
 import { getPosts } from "#/modules/blog/web/functions/read.functions";
+import { useSiteContent } from "#/modules/site/web/profile-context";
+import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 
 function getModules(m: Messages) {

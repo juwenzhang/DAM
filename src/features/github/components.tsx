@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { MaterialIcon } from "#/components/material-icon";
-import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import { useSiteProfile } from "#/modules/site/web/profile-context";
 import {
 	type GithubActivity,
 	getGithubActivity,

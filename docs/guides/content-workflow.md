@@ -85,10 +85,10 @@ curl -s http://localhost:3000/blog/<slug> | grep -E '<title>|canonical|og:|ld\+j
 
 ## 页面级内容更新
 
-- 个人信息 / 联系方式 / 技术栈：登录站长账号后进入 `/settings/manage?tab=profile` 在线编辑（PostgreSQL `site_profile` 为事实源；同步影响 Header、Footer、首页、关于页、经历页、简历分享文本、Person JSON-LD、FAQ、`llms.txt` 与 SEO 元数据）。「恢复默认」会把当前 `src/data/profile.ts` 的 seed 写回数据库。
-- 关于页内容：在 `/settings/about`（或 `/settings/manage` 顶部「编辑关于页」）在线编辑双语副标题 / 角色、简介段落、联系说明、仓库展示值、研发兴趣、技术能力分组（标题与条目、图标）、精选项目顺序与自定义 FAQ；PostgreSQL `site_profile.about_content` 为事实源，同步影响 `/about` 文案、FAQ、FAQPage JSON-LD 与简历分享。未填写自定义 FAQ 时沿用根据个人资料自动生成的默认 FAQ；「恢复默认」会写回 `src/data/about.ts` 的 seed。
+- 个人信息 / 联系方式 / 技术栈：登录站长账号后进入 `/settings/manage?tab=profile` 在线编辑（PostgreSQL `site_profile` 为事实源；同步影响 Header、Footer、首页、关于页、经历页、简历分享文本、Person JSON-LD、FAQ、`llms.txt` 与 SEO 元数据）。「恢复默认」会把当前 `src/modules/site/seed/profile.seed.ts` 的 seed 写回数据库。
+- 关于页内容：在 `/settings/about`（或 `/settings/manage` 顶部「编辑关于页」）在线编辑双语副标题 / 角色、简介段落、联系说明、仓库展示值、研发兴趣、技术能力分组（标题与条目、图标）、精选项目顺序与自定义 FAQ；PostgreSQL `site_profile.about_content` 为事实源，同步影响 `/about` 文案、FAQ、FAQPage JSON-LD 与简历分享。未填写自定义 FAQ 时沿用根据个人资料自动生成的默认 FAQ；「恢复默认」会写回 `src/modules/site/seed/about.seed.ts` 的 seed。
 - 作品集清单：在 `/settings/manage?tab=projects` 在线增删改、上下排序、切换精选 / 可见状态（PostgreSQL `projects` 为事实源；同步影响 `/projects/github`、`/experience` 项目经历、`/about` 精选项目、`sitemap.xml`、`llms.txt` 与 GitHub MCP 仓库列表）。封面支持直接上传本地图片（WebP / PNG / JPEG，自动裁切 1200×630 WebP 上传至 ImageKit `/dam-projects/covers/<owner>-<repo>` 并登记 `media_assets`），也支持编辑作品集专用的 AI 提示词、生成封面预览后确认上传；仍可手动填写封面 URL；替换或清空封面时会清理旧的托管文件与 `media_assets` 记录。封面展示于 `/projects/github` 列表与详情、`/about` 精选项目和 `/experience` 项目经历卡片（公司经历使用 `backgroundImage`），无图时保持原卡片样式。GitHub 动态元数据由 Server Functions 拉取。
-- 数据初始化：首次部署或新环境执行 `pnpm db:push && pnpm db:seed-site`，会幂等地把 `src/data/profile.ts`、`src/data/about.ts`、`src/data/projects.ts` 写入数据库（不覆盖已有编辑数据）。`src/data/*` 仅作为 seed / 类型 / DB 异常时的 fallback。
+- 数据初始化：首次部署或新环境执行 `pnpm db:push && pnpm db:seed-site`，会幂等地把 `src/modules/site/seed/profile.seed.ts`、`src/modules/site/seed/about.seed.ts`、`src/modules/projects/seed/projects.seed.ts` 写入数据库（不覆盖已有编辑数据）。这些 seed 与 `domain/` 类型仅作为初始化 / DB 异常时的 fallback。
 - 缓存：`site:profile:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s），站长每次保存 CRUD 后自动失效并刷新根布局数据。
 - 工作 / 实习经历：修改 `src/data/experience.ts`（影响 `/experience` 合并页；项目 / GitHub 类经历由数据库中的 Project 动态生成；旧 `/work`、`/internship` 重定向到 `/experience`）。
 - 关于页 FAQ：修改 `src/routes/about.tsx` 中的 `getAboutFaq`，可见答案与 `FAQPage` JSON-LD 自动保持一致。
