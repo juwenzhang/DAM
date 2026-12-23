@@ -48,6 +48,24 @@ const TYPE_META: Record<string, EmailTypeMeta> = {
 		badge: "NOTICE",
 		accent: "#c58b4a",
 	},
+	USER_REGISTERED: {
+		eyebrow: "欢迎加入 DAM",
+		cta: "打开 DAM",
+		badge: "WELCOME",
+		accent: "#b76e79",
+	},
+	USER_ROLE_CHANGED: {
+		eyebrow: "站点角色变更",
+		cta: "查看我的账号",
+		badge: "ROLE",
+		accent: "#7a6fb0",
+	},
+	PERMISSION_UPDATED: {
+		eyebrow: "权限已更新",
+		cta: "查看我的权限",
+		badge: "UPDATED",
+		accent: "#7a6fb0",
+	},
 };
 
 const FALLBACK_META: EmailTypeMeta = {

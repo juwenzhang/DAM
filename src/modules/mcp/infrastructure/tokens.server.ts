@@ -1,5 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
-import { McpRole, type User } from "#/generated/prisma/client";
+import {
+	McpRole,
+	NotificationType,
+	type User,
+} from "#/generated/prisma/client";
 import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
@@ -18,6 +22,7 @@ import type {
 	McpTokenView,
 	McpUserAdminView,
 } from "#/modules/mcp/contracts/types";
+import { createNotification } from "#/modules/notifications/application/notification.service.server";
 import { getPrisma } from "#/server/db/prisma.server";
 
 export type { McpAuthContext } from "#/modules/mcp/contracts/types";
@@ -398,7 +403,10 @@ export interface UpdateMcpUserInput {
 	active?: boolean;
 }
 
-export async function updateMcpUser(input: UpdateMcpUserInput) {
+export async function updateMcpUser(
+	input: UpdateMcpUserInput,
+	options: { actorUserId?: string | null } = {},
+) {
 	const prisma = getPrisma();
 	const target = await prisma.mcpUser.findUnique({ where: { id: input.id } });
 	if (!target) throw new Error("MCP 用户不存在");
@@ -413,6 +421,10 @@ export async function updateMcpUser(input: UpdateMcpUserInput) {
 			throw new Error(`未知权限：${unknown.join(", ")}`);
 		}
 	}
+	const beforePermissions = resolveUserPermissions({
+		role: roleName(target.role),
+		permissions: target.permissions,
+	});
 	const updated = await prisma.mcpUser.update({
 		where: { id: input.id },
 		data: {
@@ -422,14 +434,60 @@ export async function updateMcpUser(input: UpdateMcpUserInput) {
 			...(input.active !== undefined ? { active: input.active } : {}),
 		},
 	});
+	const afterPermissions = resolveUserPermissions({
+		role: roleName(updated.role),
+		permissions: updated.permissions,
+	});
+	const added = afterPermissions.filter(
+		(permission) => !beforePermissions.includes(permission),
+	);
+	const removed = beforePermissions.filter(
+		(permission) => !afterPermissions.includes(permission),
+	);
+	const activeChanged = target.active !== updated.active;
+	if (added.length > 0 || removed.length > 0 || activeChanged) {
+		const recipient = await prisma.user.findUnique({
+			where: { githubId: updated.githubId },
+			select: { id: true },
+		});
+		if (recipient) {
+			const lines: string[] = [];
+			if (activeChanged) {
+				lines.push(`MCP 访问状态：${updated.active ? "已启用" : "已停用"}`);
+			}
+			if (added.length > 0) lines.push(`新增权限：${added.join(", ")}`);
+			if (removed.length > 0) lines.push(`移除权限：${removed.join(", ")}`);
+			const onlyActiveChanged =
+				activeChanged && added.length === 0 && removed.length === 0;
+			await createNotification({
+				recipientUserId: recipient.id,
+				type: NotificationType.PERMISSION_UPDATED,
+				title: onlyActiveChanged
+					? `MCP 访问已${updated.active ? "启用" : "停用"}`
+					: "你的 MCP 权限已更新",
+				body: lines.join("\n"),
+				link: "/account/mcp/permissions",
+				actorUserId: options.actorUserId ?? null,
+				metadata: {
+					mcpUserId: updated.id,
+					added,
+					removed,
+					active: updated.active,
+				},
+				dedupeKey: `mcp-permission-updated:${updated.id}:${updated.updatedAt.getTime()}`,
+			}).catch((error) => {
+				console.warn(
+					"[mcp] 创建权限变更通知失败：",
+					error instanceof Error ? error.message : error,
+				);
+			});
+		}
+	}
 	return {
 		id: updated.id,
 		githubLogin: updated.githubLogin,
 		role: roleName(updated.role),
-		permissions: resolveUserPermissions({
-			role: roleName(updated.role),
-			permissions: updated.permissions,
-		}),
+		permissions: afterPermissions,
 		active: updated.active,
 	};
 }

@@ -126,7 +126,8 @@ PostgreSQL（事实源）── Redis（派生缓存 / 限流桶）── MongoD
 - 邮件通知：Resend 官方 Node SDK + Resend 托管模板，代码只传模板变量；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
 - 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
 - 定时补偿：受 Vercel Hobby 计划限制，`vercel.json` 配置为每日 UTC 03:00 执行一次 Cron；如需分钟级补偿，可升级 Pro 或使用外部定时器调用 Outbox 端点
-- 触发事件：文章提交审核、审核通过 / 驳回、权限申请、权限审批结果
+- 邮件模板复用：全部事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML
+- 触发事件：首次 GitHub 登录注册、文章提交审核 / 审核通过 / 驳回、MCP 权限申请 / 审批结果、站长修改用户站点角色、站长直接调整 MCP 权限或启停访问
 
 ### 3. Blog MCP（`/api/blog`）
 

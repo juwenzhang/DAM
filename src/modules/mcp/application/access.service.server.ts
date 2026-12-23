@@ -78,7 +78,7 @@ export async function updateMcpUserForActor(
 	input: UpdateMcpUserInput,
 ): Promise<Awaited<ReturnType<typeof updateMcpUser>>> {
 	assertOwnerActor(actor, "仅站点所有者可管理 MCP 用户权限");
-	return updateMcpUser(input);
+	return updateMcpUser(input, { actorUserId: actor.userId ?? null });
 }
 
 export async function createAccessRequestForActor(

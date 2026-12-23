@@ -1,4 +1,4 @@
-import { McpRole, SiteRole } from "#/generated/prisma/client";
+import { McpRole, NotificationType, SiteRole } from "#/generated/prisma/client";
 import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
@@ -6,6 +6,7 @@ import {
 	assertOwnerActor,
 } from "#/modules/auth/contracts/actor";
 import { resolveUserPermissions } from "#/modules/mcp/contracts/permissions";
+import { createNotification } from "#/modules/notifications/application/notification.service.server";
 import type {
 	SiteUserAdminView,
 	SiteUserRole,
@@ -155,5 +156,26 @@ export async function updateSiteUserRoleForActor(
 			include: userInclude,
 		});
 	});
+	const previousRole = roleFromPrisma(target.role);
+	const nextRoleName = roleFromPrisma(nextRole);
+	if (previousRole !== nextRoleName) {
+		const roleLabel = (role: SiteUserRole) =>
+			role === "owner" ? "站长（owner）" : "普通用户（user）";
+		await createNotification({
+			recipientUserId: target.id,
+			type: NotificationType.USER_ROLE_CHANGED,
+			title: `站点角色已变更：${roleLabel(nextRoleName)}`,
+			body: `你的站点角色已由 ${roleLabel(previousRole)} 调整为 ${roleLabel(nextRoleName)}，MCP 账号角色已同步更新。`,
+			link: "/",
+			actorUserId: actor.userId ?? null,
+			metadata: { previousRole, role: nextRoleName },
+			dedupeKey: `user-role-changed:${target.id}:${nextRoleName}:${updated.updatedAt.getTime()}`,
+		}).catch((error) => {
+			console.warn(
+				"[users] 创建角色变更通知失败：",
+				error instanceof Error ? error.message : error,
+			);
+		});
+	}
 	return mapUser(updated);
 }
