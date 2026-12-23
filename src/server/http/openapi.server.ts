@@ -1,0 +1,763 @@
+import { API_KEY_SCOPES } from "#/modules/auth/contracts/api-key";
+
+type JsonSchema = Record<string, unknown>;
+
+function jsonResponse(description: string, schema: JsonSchema) {
+	return {
+		description,
+		content: {
+			"application/json": { schema },
+		},
+	};
+}
+
+function dataResponse(description: string, schema: JsonSchema) {
+	return jsonResponse(description, {
+		type: "object",
+		required: ["data"],
+		properties: { data: schema },
+	});
+}
+
+const apiErrorResponse = (description: string) =>
+	jsonResponse(description, { $ref: "#/components/schemas/ApiError" });
+
+const commonErrorResponses = {
+	"400": apiErrorResponse("Invalid request or validation error"),
+	"401": apiErrorResponse("Authentication required or invalid API key"),
+	"403": apiErrorResponse("Forbidden or API key lacks required scope"),
+	"404": apiErrorResponse("Resource not found"),
+	"429": apiErrorResponse("Rate limit exceeded (see Retry-After)"),
+	"500": apiErrorResponse("Internal server error"),
+};
+
+const publicReadSecurity = [{ bearerAuth: [] }, { apiKeyHeader: [] }, {}];
+const authSecurity = [{ bearerAuth: [] }, { apiKeyHeader: [] }];
+
+const openApiDocument = {
+	openapi: "3.1.0",
+	info: {
+		title: "DAM API",
+		version: "1.0.0",
+		description:
+			"DAM 个人数字枢纽 REST API v1。支持浏览器 Cookie 登录态与 API Key（Authorization: Bearer dam_key_... 或 X-API-Key）。所有响应使用 { data } / { error } 信封，并带 X-API-Version: v1 响应头。接口按 API Key / 会话 / IP + User-Agent 分层限流，超限返回 429 与 Retry-After。",
+	},
+	servers: [{ url: "/", description: "Current site" }],
+	tags: [
+		{ name: "Auth", description: "Current identity" },
+		{ name: "Posts", description: "Blog posts, drafts and publishing" },
+		{ name: "Reviews", description: "Review workflow" },
+		{ name: "Media", description: "Media upload" },
+		{ name: "Projects", description: "Portfolio projects" },
+		{ name: "Site", description: "Site profile and about content" },
+		{ name: "Notifications", description: "In-app notifications" },
+		{ name: "Users", description: "Site user management" },
+	],
+	components: {
+		securitySchemes: {
+			bearerAuth: {
+				type: "http",
+				scheme: "bearer",
+				bearerFormat: "dam_key_<random>",
+				description: "API Key created at /account/api-keys",
+			},
+			apiKeyHeader: {
+				type: "apiKey",
+				in: "header",
+				name: "X-API-Key",
+				description: "Alternative API Key header",
+			},
+		},
+		schemas: {
+			ApiError: {
+				type: "object",
+				required: ["error"],
+				properties: {
+					error: {
+						type: "object",
+						required: ["code", "message"],
+						properties: {
+							code: { type: "string" },
+							message: { type: "string" },
+							details: {},
+						},
+					},
+				},
+			},
+			ApiKeyScope: {
+				type: "string",
+				enum: [...API_KEY_SCOPES],
+			},
+			PostStatus: {
+				type: "string",
+				enum: ["draft", "pending_review", "published"],
+			},
+			PostVisibility: {
+				type: "string",
+				enum: ["public", "private"],
+			},
+			TocItem: {
+				type: "object",
+				required: ["id", "text", "level"],
+				properties: {
+					id: { type: "string" },
+					text: { type: "string" },
+					level: { type: "integer", enum: [2, 3] },
+				},
+			},
+			PostCollaborator: {
+				type: "object",
+				properties: {
+					login: { type: "string" },
+					name: { type: "string" },
+					avatarUrl: { type: ["string", "null"] },
+					role: { type: "string", enum: ["author", "collaborator"] },
+				},
+			},
+			PostMeta: {
+				type: "object",
+				required: ["slug", "title", "description", "date", "tags"],
+				properties: {
+					slug: { type: "string" },
+					title: { type: "string" },
+					titleEn: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					date: { type: "string", format: "date" },
+					tags: { type: "array", items: { type: "string" } },
+					coverImage: { type: "string" },
+					viewCount: { type: "integer" },
+					visibility: { $ref: "#/components/schemas/PostVisibility" },
+					updatedAt: { type: "string" },
+					collaborators: {
+						type: "array",
+						items: { $ref: "#/components/schemas/PostCollaborator" },
+					},
+				},
+			},
+			PostDetail: {
+				allOf: [
+					{ $ref: "#/components/schemas/PostMeta" },
+					{
+						type: "object",
+						properties: {
+							html: { type: "string" },
+							toc: {
+								type: "array",
+								items: { $ref: "#/components/schemas/TocItem" },
+							},
+							restricted: { type: "boolean" },
+						},
+					},
+				],
+			},
+			PostEditorInput: {
+				type: "object",
+				properties: {
+					slug: { type: "string" },
+					title: { type: "string" },
+					titleEn: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					date: { type: "string", format: "date" },
+					tags: { type: "array", items: { type: "string" } },
+					coverImage: { type: "string" },
+					coverPrompt: { type: "string" },
+					status: { $ref: "#/components/schemas/PostStatus" },
+					visibility: { $ref: "#/components/schemas/PostVisibility" },
+					content: { type: "string" },
+					authorUserId: { type: ["string", "null"] },
+					submittedByUserId: { type: ["string", "null"] },
+					submittedAt: { type: ["string", "null"] },
+					reviewNote: { type: ["string", "null"] },
+				},
+			},
+			PostInput: {
+				type: "object",
+				required: ["slug", "title", "description", "date", "content"],
+				properties: {
+					slug: { type: "string", pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+					title: { type: "string" },
+					titleEn: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					date: { type: "string", format: "date" },
+					tags: { type: "array", items: { type: "string" } },
+					coverImage: { type: "string" },
+					coverPrompt: { type: "string" },
+					status: { $ref: "#/components/schemas/PostStatus" },
+					visibility: { $ref: "#/components/schemas/PostVisibility" },
+					content: { type: "string" },
+				},
+			},
+			PostPatch: {
+				type: "object",
+				properties: {
+					title: { type: "string" },
+					titleEn: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					date: { type: "string", format: "date" },
+					tags: { type: "array", items: { type: "string" } },
+					coverImage: { type: "string" },
+					coverPrompt: { type: "string" },
+					status: { $ref: "#/components/schemas/PostStatus" },
+					visibility: { $ref: "#/components/schemas/PostVisibility" },
+					content: { type: "string" },
+				},
+			},
+			PublishResult: {
+				type: "object",
+				properties: {
+					slug: { type: "string" },
+					status: { $ref: "#/components/schemas/PostStatus" },
+					visibility: { $ref: "#/components/schemas/PostVisibility" },
+					version: { type: "string" },
+					markdownPath: { type: ["string", "null"] },
+					coverImagePath: { type: ["string", "null"] },
+					coverImageUrl: { type: "string" },
+					coverSource: { type: "string" },
+					url: { type: "string" },
+				},
+			},
+			ReviewInput: {
+				type: "object",
+				required: ["slug", "action"],
+				properties: {
+					slug: { type: "string" },
+					action: {
+						type: "string",
+						enum: ["submit", "approve", "reject"],
+						description:
+							"submit 需要 posts:write；approve / reject 需要 posts:review",
+					},
+					note: { type: "string", maxLength: 1000 },
+				},
+			},
+			ProjectInput: {
+				type: "object",
+				required: ["owner", "repo"],
+				properties: {
+					owner: { type: "string" },
+					repo: { type: "string" },
+					title: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					coverImage: { type: "string" },
+					status: {
+						type: "string",
+						enum: ["building", "maintaining", "archived"],
+					},
+					techStack: { type: "array", items: { type: "string" } },
+					techStackEn: { type: "array", items: { type: "string" } },
+					star: { type: "object" },
+					featured: { type: "boolean" },
+					visible: { type: "boolean" },
+				},
+			},
+			ProjectAdminView: {
+				type: "object",
+				properties: {
+					id: { type: "string" },
+					owner: { type: "string" },
+					repo: { type: "string" },
+					title: { type: "string" },
+					description: { type: "string" },
+					descriptionEn: { type: "string" },
+					coverImage: { type: "string" },
+					status: { type: "string" },
+					techStack: { type: "array", items: { type: "string" } },
+					techStackEn: { type: "array", items: { type: "string" } },
+					star: { type: "object" },
+					featured: { type: "boolean" },
+					visible: { type: "boolean" },
+					sortOrder: { type: "integer" },
+					createdAt: { type: "string" },
+					updatedAt: { type: "string" },
+				},
+			},
+			NotificationView: {
+				type: "object",
+				properties: {
+					id: { type: "string" },
+					type: { type: "string" },
+					title: { type: "string" },
+					body: { type: "string" },
+					link: { type: ["string", "null"] },
+					readAt: { type: ["string", "null"] },
+					createdAt: { type: "string" },
+				},
+			},
+			SiteUserAdminView: {
+				type: "object",
+				properties: {
+					id: { type: "string" },
+					githubId: { type: "string" },
+					githubLogin: { type: "string" },
+					name: { type: "string" },
+					email: { type: ["string", "null"] },
+					avatarUrl: { type: ["string", "null"] },
+					role: { type: "string", enum: ["owner", "user"] },
+					createdAt: { type: "string" },
+					updatedAt: { type: "string" },
+					authoredPostCount: { type: "integer" },
+					collaboratorPostCount: { type: "integer" },
+					mcpProfile: { type: ["object", "null"] },
+				},
+			},
+		},
+	},
+	paths: {
+		"/api/v1/me": {
+			get: {
+				tags: ["Auth"],
+				summary: "Get current authenticated actor",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("Current actor", { type: "object" }),
+					"401": apiErrorResponse("Authentication required"),
+				},
+			},
+		},
+		"/api/v1/posts": {
+			get: {
+				tags: ["Posts"],
+				summary: "List or search posts",
+				description:
+					"默认搜索公开文章。传入 mine=true 时列出当前用户自己的文章（含草稿 / 私有）；API Key 需要 posts:read_own。",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "q",
+						in: "query",
+						schema: { type: "string" },
+						description: "Keyword search",
+					},
+					{
+						name: "tag",
+						in: "query",
+						schema: { type: "string" },
+					},
+					{
+						name: "collaborator",
+						in: "query",
+						schema: { type: "string" },
+					},
+					{
+						name: "limit",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 100 },
+					},
+					{
+						name: "offset",
+						in: "query",
+						schema: { type: "integer", minimum: 0, maximum: 10000 },
+					},
+					{
+						name: "mine",
+						in: "query",
+						schema: { type: "boolean" },
+						description:
+							"List posts authored by or shared with the current user",
+					},
+				],
+				responses: {
+					"200": dataResponse("Post list", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["Posts"],
+				summary: "Create or overwrite a post",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { $ref: "#/components/schemas/PostInput" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Publish result", {
+						$ref: "#/components/schemas/PublishResult",
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/posts/{slug}": {
+			get: {
+				tags: ["Posts"],
+				summary: "Get post detail or editable source",
+				description:
+					"默认返回公开 / 私有文章详情（匿名请求仅返回预览）。传入 source=true 返回可编辑 Markdown 原文，仅作者 / 站长 / posts:read_draft 可读；API Key 还需要 posts:read_own 或 posts:read_draft。",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "slug",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "source",
+						in: "query",
+						schema: { type: "boolean" },
+						description:
+							"Return editable Markdown source for drafts/private posts",
+					},
+				],
+				responses: {
+					"200": dataResponse("Post detail or editable source", {
+						oneOf: [
+							{ $ref: "#/components/schemas/PostDetail" },
+							{ $ref: "#/components/schemas/PostEditorInput" },
+						],
+					}),
+					...commonErrorResponses,
+				},
+			},
+			patch: {
+				tags: ["Posts"],
+				summary: "Partially update a post",
+				description:
+					"未传字段保留原值。目标状态为 published 时 API Key 需要 posts:publish。",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "slug",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { $ref: "#/components/schemas/PostPatch" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Publish result", {
+						$ref: "#/components/schemas/PublishResult",
+					}),
+					...commonErrorResponses,
+				},
+			},
+			delete: {
+				tags: ["Posts"],
+				summary: "Delete a post",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "slug",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Deletion result", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/reviews": {
+			get: {
+				tags: ["Reviews"],
+				summary: "List pending reviews",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("Pending review list", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["Reviews"],
+				summary: "Submit or review a post",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { $ref: "#/components/schemas/ReviewInput" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Review result", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/media": {
+			post: {
+				tags: ["Media"],
+				summary: "Upload media to ImageKit",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"multipart/form-data": {
+							schema: {
+								type: "object",
+								required: ["file", "folder"],
+								properties: {
+									file: { type: "string", format: "binary" },
+									folder: { type: "string", description: "dam-* folder path" },
+									fileName: { type: "string" },
+									tags: { type: "string", description: "Comma separated tags" },
+									ownerType: {
+										type: "string",
+										enum: ["post", "site", "project", "experience"],
+									},
+									ownerId: { type: "string" },
+									kind: { type: "string" },
+									description: { type: "string" },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"201": dataResponse("Upload result", { type: "object" }),
+					"413": apiErrorResponse("File too large"),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/projects": {
+			get: {
+				tags: ["Projects"],
+				summary: "List public projects",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Public project list", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["Projects"],
+				summary: "Create a project (owner only)",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { $ref: "#/components/schemas/ProjectInput" },
+						},
+					},
+				},
+				responses: {
+					"201": dataResponse("Created project", {
+						$ref: "#/components/schemas/ProjectAdminView",
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/projects/{id}": {
+			put: {
+				tags: ["Projects"],
+				summary: "Update a project (owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { $ref: "#/components/schemas/ProjectInput" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated project", {
+						$ref: "#/components/schemas/ProjectAdminView",
+					}),
+					...commonErrorResponses,
+				},
+			},
+			delete: {
+				tags: ["Projects"],
+				summary: "Delete a project (owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Deleted", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/site": {
+			get: {
+				tags: ["Site"],
+				summary: "Get site profile and about content",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Site content", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			patch: {
+				tags: ["Site"],
+				summary: "Update site profile / about content (owner only)",
+				description:
+					"body 可包含 profile 或 about 任一 / 两者。需要 site:write scope。",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								properties: {
+									profile: { type: "object" },
+									about: { type: "object" },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated site content", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/notifications": {
+			get: {
+				tags: ["Notifications"],
+				summary: "List current user's notifications",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "limit",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 50 },
+					},
+				],
+				responses: {
+					"200": dataResponse("Notification list and unread count", {
+						type: "object",
+						properties: {
+							items: {
+								type: "array",
+								items: {
+									$ref: "#/components/schemas/NotificationView",
+								},
+							},
+							unread: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/notifications/{id}": {
+			patch: {
+				tags: ["Notifications"],
+				summary: "Mark a notification as read",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Marked read", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/notifications/read-all": {
+			post: {
+				tags: ["Notifications"],
+				summary: "Mark all notifications as read",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("Updated count", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/users": {
+			get: {
+				tags: ["Users"],
+				summary: "List site users (owner only)",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("User list", {
+						type: "object",
+						properties: {
+							items: {
+								type: "array",
+								items: { $ref: "#/components/schemas/SiteUserAdminView" },
+							},
+							total: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/users/{id}": {
+			patch: {
+				tags: ["Users"],
+				summary: "Update site user role (owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["role"],
+								properties: {
+									role: { type: "string", enum: ["owner", "user"] },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated user", {
+						$ref: "#/components/schemas/SiteUserAdminView",
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+	},
+} as const;
+
+export function getOpenApiDocument() {
+	return openApiDocument;
+}

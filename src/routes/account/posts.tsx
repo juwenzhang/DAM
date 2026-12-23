@@ -2,10 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AuthGate } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
-import { listMyPostsFn } from "#/features/blog/account.functions";
-import { type MyPostItem, MyPostsPanel } from "#/features/blog/my-posts";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
+import { listMyPostsFn } from "#/modules/blog/web/functions/account.functions";
+import { type MyPostItem, MyPostsPanel } from "#/modules/blog/web/my-posts";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/account/posts")({

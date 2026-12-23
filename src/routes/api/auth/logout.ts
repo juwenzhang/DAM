@@ -4,7 +4,7 @@ import {
 	isSecureRequest,
 	SESSION_COOKIE_NAME,
 	sanitizeRedirectPath,
-} from "#/features/auth/session.server";
+} from "#/modules/auth/infrastructure/session.server";
 
 function handleLogout(request: Request): Response {
 	const url = new URL(request.url);

@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { PageHeader } from "#/components/layout/PageHeader";
-import { ProjectsTabs } from "#/features/projects/components/ProjectsTabs";
 import { useM } from "#/lib/locale";
+import { ProjectsTabs } from "#/modules/projects/web/components/ProjectsTabs";
 
 export const Route = createFileRoute("/projects")({
 	component: ProjectsLayout,

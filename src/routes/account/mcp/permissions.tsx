@@ -1,17 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
-import { AccessRequestPanel } from "#/features/blog/mcp/access-request-panel";
+import { pageHead } from "#/lib/seo";
+import type {
+	McpAccessRequestView,
+	McpUserAdminView,
+} from "#/modules/mcp/contracts/types";
+import { AccessRequestPanel } from "#/modules/mcp/web/access-request-panel";
 import {
 	getMcpAccessOverviewFn,
 	listMcpAccessRequestsFn,
 	listMcpUsersFn,
 	listMyMcpRequestsFn,
-} from "#/features/blog/mcp/functions";
-import type {
-	McpAccessRequestView,
-	McpUserAdminView,
-} from "#/features/blog/mcp/types";
-import { pageHead } from "#/lib/seo";
+} from "#/modules/mcp/web/functions";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/account/mcp/permissions")({

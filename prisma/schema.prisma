@@ -229,10 +229,29 @@ model User {
   authoredPosts    Post[]             @relation("PostAuthor")
   submittedPosts   Post[]             @relation("PostSubmitter")
   reviewedPosts    Post[]             @relation("PostReviewer")
+  apiKeys          ApiKey[]
   mcpUserId        String?            @db.Uuid
 
   @@index([githubLogin])
   @@map("users")
+}
+
+/// 站点 API Key：仅保存 SHA-256 哈希与可识别前缀，明文只在创建时返回一次。
+model ApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  keyPrefix   String    @map("key_prefix")
+  keyHash     String    @unique @map("key_hash")
+  scopes      Json      @default("[]")
+  expiresAt   DateTime? @map("expires_at")
+  lastUsedAt  DateTime? @map("last_used_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("api_keys")
 }
 
 model PostCollaborator {
@@ -372,4 +391,35 @@ model McpIdempotencyKey {
   @@unique([tokenId, toolName, idempotencyKey])
   @@index([expiresAt])
   @@map("mcp_idempotency_keys")
+}
+
+// ───────────────────────── 站内事件 Outbox ─────────────────────────
+
+enum OutboxStatus {
+  PENDING    @map("pending")
+  PROCESSING @map("processing")
+  PUBLISHED  @map("published")
+  FAILED     @map("failed")
+}
+
+/// 事务内写入的业务事件，由 worker / cron 异步投递，失败按退避重试。
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  type          String
+  aggregateType String?      @map("aggregate_type")
+  aggregateId   String?      @map("aggregate_id")
+  payload       Json         @default("{}")
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  maxAttempts   Int          @default(5) @map("max_attempts")
+  availableAt   DateTime     @default(now()) @map("available_at")
+  lockedAt      DateTime?    @map("locked_at")
+  processedAt   DateTime?    @map("processed_at")
+  lastError     String?      @map("last_error")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, availableAt])
+  @@index([type, status])
+  @@map("outbox_events")
 }

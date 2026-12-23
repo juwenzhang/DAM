@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { PawPrint } from "lucide-react";
-import { useSiteProfile } from "#/features/site/profile-context";
 import { type Messages, useM } from "#/lib/locale";
+import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function getFooterLinks(m: Messages) {
 	return [

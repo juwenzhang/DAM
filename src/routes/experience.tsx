@@ -9,17 +9,17 @@ import {
 } from "react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { buildExperienceEntries } from "#/data/experience";
-import type { ProjectSeed } from "#/data/projects";
+import { useM } from "#/lib/locale";
+import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { buildExperienceEntries } from "#/modules/experience/seed/experience.seed";
 import {
 	ExperienceFilter,
 	type ExperienceFilterKey,
 	ExperienceTimeline,
-} from "#/features/experience/components";
-import { useSiteContent } from "#/features/site/profile-context";
-import { profileFromMatches } from "#/features/site/root-data";
-import { useM } from "#/lib/locale";
-import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+} from "#/modules/experience/web/components";
+import type { ProjectSeed } from "#/modules/projects/domain/project";
+import { useSiteContent } from "#/modules/site/web/profile-context";
+import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 
 /** 分组切换动画的稳定时间（最大交错延迟 + 行高过渡），期间不重复触发切换 */

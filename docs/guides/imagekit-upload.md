@@ -55,7 +55,7 @@ Cloudinary 本身不差，视频处理和上传 Widget 甚至更成熟；但本�
 浏览器把文件提交到 **Server Function**，再由服务端用 `IMAGEKIT_PRIVATE_KEY` 上传。私钥不出服务器，可同时做鉴权、类型 / 大小校验、写索引。
 
 ```ts
-// 示例：src/features/media/server.ts（伪代码，接入时按项目结构落地）
+// 示例：src/modules/media/infrastructure/imagekit.server.ts（伪代码，接入时按项目结构落地）
 import { createServerFn } from "@tanstack/react-start";
 
 export const uploadProjectImage = createServerFn({ method: "POST" }).handler(async ({ data }) => {
@@ -141,7 +141,7 @@ const result = await imagekit.upload({
 ## 7. 项目内落地路线（学习后实践顺序）
 
 1. 在 ImageKit 控制台拿到三项密钥并填入 `.env.local`（当前三项为空）。
-2. `pnpm add imagekit`（安装 Node SDK），新增 `src/features/media/imagekit.server.ts` 统一封装：
+2. `pnpm add imagekit`（安装 Node SDK），新增 `src/modules/media/infrastructure/imagekit.server.ts` 统一封装：
    - 单例客户端、环境变量读取与缺失判断
    - `uploadFile` / `deleteFile` / `buildUrl(path, transforms)` / `getUploadAuthParams`
 3. 新增 Server Function（上传 / 删除 / 列表），加鉴权与校验。

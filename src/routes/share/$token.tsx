@@ -3,14 +3,14 @@ import { ArrowLeft, Share2 } from "lucide-react";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import { PostDetail } from "#/features/blog/components";
+import { useM } from "#/lib/locale";
+import { pageHead } from "#/lib/seo";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
-} from "#/features/blog/index";
-import { getSharedPostFn } from "#/features/blog/share.functions";
-import { useM } from "#/lib/locale";
-import { pageHead } from "#/lib/seo";
+} from "#/modules/blog/domain/post";
+import { PostDetail } from "#/modules/blog/web/components";
+import { getSharedPostFn } from "#/modules/blog/web/functions/share.functions";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

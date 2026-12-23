@@ -21,31 +21,6 @@ import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import type {
-	AboutLocalizedText,
-	AboutSkillIcon,
-	SiteAboutContent,
-} from "#/data/about";
-import {
-	EXPERIENCE_ENTRIES,
-	type ExperienceEntry,
-	type ExperienceType,
-	formatDateRange,
-	localizeExperienceEntry,
-} from "#/data/experience";
-import type { SiteProfileData } from "#/data/profile";
-import type { ProjectSeed, ProjectStatus } from "#/data/projects";
-import { ShareResumeButton } from "#/features/about/share-resume";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/features/blog/index";
-import { getPosts } from "#/features/blog/server";
-import { useSiteAbout, useSiteContent } from "#/features/site/profile-context";
-import {
-	aboutFromMatches,
-	profileFromMatches,
-} from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import {
 	jsonLdBreadcrumb,
@@ -54,6 +29,37 @@ import {
 	jsonLdProfilePage,
 	pageHead,
 } from "#/lib/seo";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "#/modules/blog/domain/post";
+import { getPosts } from "#/modules/blog/web/functions/read.functions";
+import {
+	type ExperienceEntry,
+	type ExperienceType,
+	formatDateRange,
+	localizeExperienceEntry,
+} from "#/modules/experience/domain/experience";
+import { EXPERIENCE_ENTRIES } from "#/modules/experience/seed/experience.seed";
+import type {
+	ProjectSeed,
+	ProjectStatus,
+} from "#/modules/projects/domain/project";
+import type {
+	AboutLocalizedText,
+	AboutSkillIcon,
+	SiteAboutContent,
+} from "#/modules/site/domain/about";
+import type { SiteProfileData } from "#/modules/site/domain/profile";
+import {
+	useSiteAbout,
+	useSiteContent,
+} from "#/modules/site/web/profile-context";
+import {
+	aboutFromMatches,
+	profileFromMatches,
+} from "#/modules/site/web/root-data";
+import { ShareResumeButton } from "#/modules/site/web/share-resume";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

@@ -12,21 +12,21 @@ import {
 } from "#/components/layout/RouteStates";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
+import { useLocale, useM } from "#/lib/locale";
+import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
+import {
+	getProjectReadmeMeta,
+	getProjectRepos,
+	type ProjectRepo,
+} from "#/modules/github/web/functions";
 import {
 	formatMonth,
 	localizedProjectDescription,
 	resolveTags,
 	StarBlock,
 	TAG_BADGE_CLASS,
-} from "#/features/projects/components/project-components";
-import {
-	getProjectReadmeMeta,
-	getProjectRepos,
-	type ProjectRepo,
-} from "#/features/projects/github-mcp/server";
-import { profileFromMatches } from "#/features/site/root-data";
-import { useLocale, useM } from "#/lib/locale";
-import { jsonLdSoftwareSourceCode, pageHead } from "#/lib/seo";
+} from "#/modules/projects/web/components/project-components";
+import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

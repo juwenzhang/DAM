@@ -17,6 +17,7 @@ import {
 	Share2,
 	Trash2,
 	UserRound,
+	UsersRound,
 	X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -32,33 +33,34 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import type { SiteProfileData } from "#/data/profile";
+import { useM } from "#/lib/locale";
+import { pageHead } from "#/lib/seo";
+import { cn } from "#/lib/utils";
+import type { ShareTokenAdminView } from "#/modules/blog/application/share.service.server";
 import {
 	deletePostFn,
 	listAdminPostsFn,
-} from "#/features/blog/admin.functions";
-import { reviewPostFn } from "#/features/blog/review.functions";
+} from "#/modules/blog/web/functions/admin.functions";
+import { reviewPostFn } from "#/modules/blog/web/functions/review.functions";
 import {
 	deleteShareTokenFn,
 	listShareTokensFn,
 	renewShareTokenFn,
 	revokeShareTokenFn,
-} from "#/features/blog/share.functions";
-import type { ShareTokenAdminView } from "#/features/blog/share.server";
-import { AdminProfilePanel } from "#/features/site/admin-profile-panel";
-import { AdminProjectsPanel } from "#/features/site/admin-projects-panel";
-import {
-	getSiteBootstrapFn,
-	listProjectsAdminFn,
-} from "#/features/site/functions";
-import { useM } from "#/lib/locale";
-import { pageHead } from "#/lib/seo";
-import { cn } from "#/lib/utils";
+} from "#/modules/blog/web/functions/share.functions";
+import { AdminProjectsPanel } from "#/modules/projects/web/admin-projects-panel";
+import { listProjectsAdminFn } from "#/modules/projects/web/functions";
+import type { SiteProfileData } from "#/modules/site/domain/profile";
+import { AdminProfilePanel } from "#/modules/site/web/admin-profile-panel";
+import { getSiteBootstrapFn } from "#/modules/site/web/functions";
+import type { SiteUserAdminView } from "#/modules/users/contracts/user";
+import { AdminUsersPanel } from "#/modules/users/web/admin-users-panel";
+import { listSiteUsersFn } from "#/modules/users/web/functions";
 import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
-type ManageTab = "posts" | "shares" | "profile" | "projects";
+type ManageTab = "posts" | "shares" | "profile" | "projects" | "users";
 
 export const Route = createFileRoute("/settings/manage")({
 	validateSearch: (
@@ -78,7 +80,8 @@ export const Route = createFileRoute("/settings/manage")({
 			search.tab === "posts" ||
 			search.tab === "shares" ||
 			search.tab === "profile" ||
-			search.tab === "projects"
+			search.tab === "projects" ||
+			search.tab === "users"
 		) {
 			result.tab = search.tab;
 		}
@@ -100,12 +103,14 @@ export const Route = createFileRoute("/settings/manage")({
 				shareTokens: [] as ShareTokenAdminView[],
 				profile: null as SiteProfileData | null,
 				adminProjects: [],
+				users: [] as SiteUserAdminView[],
 			};
 		}
-		const [sharesData, siteData, projectsData] = await Promise.all([
+		const [sharesData, siteData, projectsData, usersData] = await Promise.all([
 			listShareTokensFn(),
 			getSiteBootstrapFn(),
 			listProjectsAdminFn(),
+			listSiteUsersFn(),
 		]);
 		return {
 			allowed: true as const,
@@ -115,6 +120,7 @@ export const Route = createFileRoute("/settings/manage")({
 				: [],
 			profile: siteData.profile,
 			adminProjects: projectsData.allowed ? projectsData.projects : [],
+			users: usersData.allowed ? usersData.users : [],
 		};
 	},
 	pendingComponent: PageSkeleton,
@@ -185,7 +191,9 @@ function ManagePostsPage() {
 				? "profile"
 				: search.tab === "projects"
 					? "projects"
-					: "posts";
+					: search.tab === "users"
+						? "users"
+						: "posts";
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		search.status ?? "all",
@@ -308,6 +316,7 @@ function ManagePostsPage() {
 	const shareTokens = loaderData.shareTokens as ShareTokenAdminView[];
 	const profile = loaderData.profile as SiteProfileData | null;
 	const adminProjects = loaderData.adminProjects;
+	const adminUsers = loaderData.users;
 	const pendingCount = posts.filter(
 		(post) => post.status === "pending_review",
 	).length;
@@ -424,6 +433,7 @@ function ManagePostsPage() {
 							FolderGit2,
 							adminProjects.length,
 						],
+						["users", "用户管理", UsersRound, adminUsers.length],
 					] as const
 				).map(([key, label, Icon, count]) => {
 					const active = tab === key;
@@ -642,6 +652,10 @@ function ManagePostsPage() {
 			) : tab === "projects" ? (
 				<div className="mt-10">
 					<AdminProjectsPanel initial={adminProjects} />
+				</div>
+			) : tab === "users" ? (
+				<div className="mt-10">
+					<AdminUsersPanel initial={adminUsers} />
 				</div>
 			) : (
 				<div className="mt-10 space-y-5">

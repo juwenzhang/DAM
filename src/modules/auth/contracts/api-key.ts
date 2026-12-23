@@ -1,0 +1,136 @@
+export const API_KEY_SCOPES = [
+	"posts:read",
+	"posts:read_own",
+	"posts:write",
+	"posts:publish",
+	"posts:delete",
+	"posts:read_draft",
+	"posts:review",
+	"media:write",
+	"projects:read",
+	"projects:write",
+	"site:read",
+	"site:write",
+	"notifications:read",
+	"notifications:write",
+	"users:read",
+	"users:write",
+] as const;
+
+export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
+
+export interface ApiKeyScopeMeta {
+	label: string;
+	description: string;
+}
+
+export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
+	"posts:read": {
+		label: "读取文章正文",
+		description: "通过 API Key 读取完整正文（匿名请求仍只返回预览）",
+	},
+	"posts:write": {
+		label: "创建 / 编辑文章",
+		description: "创建或更新自己的文章（草稿、私有文章等）",
+	},
+	"posts:publish": {
+		label: "发布文章",
+		description: "直接发布文章；无此权限时只能保存草稿或提交审核",
+	},
+	"posts:delete": {
+		label: "删除文章",
+		description: "删除文章及其托管资源",
+	},
+	"posts:read_own": {
+		label: "读取自己的草稿 / 私有文章",
+		description: "查看自己作为作者或协作者的文章（含草稿、待审核、私有）",
+	},
+	"posts:read_draft": {
+		label: "读取草稿 / 待审核",
+		description: "查看未发布文章与审核队列",
+	},
+	"posts:review": {
+		label: "审核文章",
+		description: "查看待审核列表并通过或驳回作者提交的文章",
+	},
+	"media:write": {
+		label: "上传媒体",
+		description: "向 ImageKit 的 dam-* 目录上传图片或文件",
+	},
+	"projects:read": {
+		label: "读取作品集",
+		description: "读取公开作品集数据",
+	},
+	"projects:write": {
+		label: "管理作品集",
+		description: "创建、更新、删除作品集项目（仅站长）",
+	},
+	"site:read": {
+		label: "读取站点信息",
+		description: "读取个人资料与关于页内容",
+	},
+	"site:write": {
+		label: "更新站点信息",
+		description: "更新个人资料与关于页内容（仅站长）",
+	},
+	"notifications:read": {
+		label: "读取站内通知",
+		description: "读取当前账号的通知列表与未读数",
+	},
+	"notifications:write": {
+		label: "标记通知已读",
+		description: "将当前账号的通知标记为已读",
+	},
+	"users:read": {
+		label: "读取站点用户",
+		description: "查看站点用户列表与 MCP 档案摘要（仅站长）",
+	},
+	"users:write": {
+		label: "管理站点用户",
+		description: "修改站点用户角色（仅站长）",
+	},
+};
+
+export interface ApiKeyView {
+	id: string;
+	name: string;
+	keyPrefix: string;
+	scopes: ApiKeyScope[];
+	expiresAt: string | null;
+	lastUsedAt: string | null;
+	revokedAt: string | null;
+	createdAt: string;
+	status: "active" | "expired" | "revoked";
+}
+
+export interface CreateApiKeyInput {
+	name: string;
+	scopes: string[];
+	expiresInDays: number;
+}
+
+export interface CreateApiKeyResult {
+	apiKey: ApiKeyView;
+	/** 明文 Token 只在创建时返回一次 */
+	token: string;
+}
+
+export interface ApiKeyOverview {
+	signedIn: boolean;
+	keys: ApiKeyView[];
+	allowedScopes: ApiKeyScope[];
+}
+
+export function normalizeApiKeyScopes(value: unknown): ApiKeyScope[] {
+	if (!Array.isArray(value)) return [];
+	const seen = new Set<ApiKeyScope>();
+	for (const item of value) {
+		if (
+			typeof item === "string" &&
+			(API_KEY_SCOPES as readonly string[]).includes(item)
+		) {
+			seen.add(item as ApiKeyScope);
+		}
+	}
+	return Array.from(seen);
+}

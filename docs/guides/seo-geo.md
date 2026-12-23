@@ -107,7 +107,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - 小标题使用用户会问的句式；短段落 + 列表 + 表格。
 - 显示作者与发布时间：博客详情页已展示作者（链接到 `/about`）与 `<time>`。
 - `/about` 维护可见 FAQ 区块，并与 `FAQPage` JSON-LD 保持文字一致。
-- 重要事实（学校、方向、技术栈、联系方式）只从 `src/data/profile.ts` 读取，避免多处不一致；多语言展示字段同时提供 `focusEn` / `schoolEn` 等对应版本。
+- 重要事实（学校、方向、技术栈、联系方式）只从 `src/modules/site/seed/profile.seed.ts` 读取，避免多处不一致；多语言展示字段同时提供 `focusEn` / `schoolEn` 等对应版本。
 - `pageHead()` 会按当前 locale 本地化 canonical / `og:url` / `og:locale`，国际化规范见 `docs/guides/i18n.md`。
 - 图片、图表关键信息保留文字说明 / `alt`。
 
