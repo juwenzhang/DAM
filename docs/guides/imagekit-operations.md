@@ -46,7 +46,7 @@
 
 > 所有资源（无论手动上传还是脚本上传）都放进上述 `dam-*` 目录，不在根目录散落文件，便于按项目整体备份、清理与权限观察。
 >
-> **注意：这些目录不需要写入环境变量。** `.env.local` / Vercel 里 ImageKit 只配 3 个连接变量（`IMAGEKIT_PUBLIC_KEY`、`IMAGEKIT_PRIVATE_KEY`、`IMAGEKIT_URL_ENDPOINT`）；目录名是代码常量与数据库路径字段（如 `dam-posts/<slug>/<version>.md`），由 `src/features/media/imagekit-paths.ts` 统一管理。手动创建目录只是为了让媒体库结构清晰，上传 API 也会按 `folder` 参数自动创建。
+> **注意：这些目录不需要写入环境变量。** `.env.local` / Vercel 里 ImageKit 只配 3 个连接变量（`IMAGEKIT_PUBLIC_KEY`、`IMAGEKIT_PRIVATE_KEY`、`IMAGEKIT_URL_ENDPOINT`）；目录名是代码常量与数据库路径字段（如 `dam-posts/<slug>/<version>.md`），由 `src/modules/media/domain/imagekit-paths.ts` 统一管理。手动创建目录只是为了让媒体库结构清晰，上传 API 也会按 `folder` 参数自动创建。
 
 ## 3. 目录结构设计
 
@@ -107,7 +107,7 @@
 
 ### 5.1 复用现有生成能力
 
-现有 `scripts/generate-blog-covers.mjs` 已使用 imglink.ai 生成 + sharp 压缩。将其中的核心逻辑抽成共享模块 `src/features/media/cover.ts`（仅服务端 / Node 使用）：
+现有 `scripts/generate-blog-covers.mjs` 已使用 imglink.ai 生成 + sharp 压缩。将其中的核心逻辑抽成共享模块 `src/modules/media/infrastructure/cover.server.ts`（仅服务端 / Node 使用）：
 
 ```ts
 // 设计接口示意

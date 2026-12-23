@@ -15,9 +15,9 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { EXPERIENCE_ENTRIES } from "#/data/experience";
-import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { type Messages, useLocale, useM } from "#/lib/locale";
+import { EXPERIENCE_ENTRIES } from "#/modules/experience/seed/experience.seed";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 
 interface ResumeCardData {

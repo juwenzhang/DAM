@@ -167,7 +167,7 @@ export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
 		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const { resolveCoverPrompt } = await import(
-			"#/features/media/cover.server"
+			"#/modules/media/infrastructure/cover.server"
 		);
 		const resolved = await resolveCoverPrompt(ctx.data, { forceAI: true });
 		return {
@@ -201,7 +201,7 @@ export const generateCoverPreviewFn = createServerFn({ method: "POST" })
 		if (cached) coverPreviewCache.delete(cacheKey);
 
 		const { generateCoverBuffer } = await import(
-			"#/features/media/cover.server"
+			"#/modules/media/infrastructure/cover.server"
 		);
 		const generated = await generateCoverBuffer({
 			slug: input.slug,
@@ -252,7 +252,9 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 		if (!post) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
-		const { imagekitUrl } = await import("#/features/media/imagekit-paths");
+		const { imagekitUrl } = await import(
+			"#/modules/media/domain/imagekit-paths"
+		);
 		return {
 			allowed: true,
 			post,

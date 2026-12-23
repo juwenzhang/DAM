@@ -1,5 +1,3 @@
-import { fetchImageKitText } from "#/features/media/imagekit.server";
-import { imagekitUrl } from "#/features/media/imagekit-paths";
 import {
 	PostCollaboratorRole,
 	PostStatus,
@@ -14,6 +12,8 @@ import {
 	type TocItem,
 } from "#/modules/blog/domain/post";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
+import { fetchImageKitText } from "#/modules/media/infrastructure/imagekit.server";
 import {
 	cacheGetJson,
 	cacheSetJson,

@@ -1,5 +1,5 @@
 import ImageKit, { toFile } from "@imagekit/nodejs";
-import { normalizeImageKitPath } from "./imagekit-paths";
+import { normalizeImageKitPath } from "#/modules/media/domain/imagekit-paths";
 
 let client: ImageKit | null = null;
 

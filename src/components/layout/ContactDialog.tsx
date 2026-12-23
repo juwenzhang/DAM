@@ -6,8 +6,8 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import { socialIconUrl } from "#/features/media/imagekit-paths";
 import { useM } from "#/lib/locale";
+import { socialIconUrl } from "#/modules/media/domain/imagekit-paths";
 
 export type ContactKind = "qq" | "wechat";
 

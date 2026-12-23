@@ -2,17 +2,6 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { generateCoverBuffer } from "#/features/media/cover.server";
-import {
-	isImageKitConfigured,
-	uploadToImageKit,
-} from "#/features/media/imagekit.server";
-import {
-	blogCoverFolder,
-	IMAGEKIT_DIRS,
-	imagekitUrl,
-	normalizeImageKitPath,
-} from "#/features/media/imagekit-paths";
 import { PostStatus, PostVisibility } from "#/generated/prisma/client";
 import type { Actor } from "#/modules/auth/contracts/actor";
 import {
@@ -45,6 +34,17 @@ import {
 	type McpPermission,
 } from "#/modules/mcp/contracts/permissions";
 import type { McpAuthContext } from "#/modules/mcp/contracts/types";
+import {
+	blogCoverFolder,
+	IMAGEKIT_DIRS,
+	imagekitUrl,
+	normalizeImageKitPath,
+} from "#/modules/media/domain/imagekit-paths";
+import { generateCoverBuffer } from "#/modules/media/infrastructure/cover.server";
+import {
+	isImageKitConfigured,
+	uploadToImageKit,
+} from "#/modules/media/infrastructure/imagekit.server";
 import { getUsersByLogins } from "#/modules/users/infrastructure/users.server";
 import { getPrisma } from "#/server/db/prisma.server";
 import { executeWithIdempotency } from "#/server/mcp/idempotency.server";

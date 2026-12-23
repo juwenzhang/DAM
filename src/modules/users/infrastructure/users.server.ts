@@ -1,4 +1,3 @@
-import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { SiteRole, type User } from "#/generated/prisma/client";
 import {
 	getOwnerEmails,
@@ -6,6 +5,7 @@ import {
 	isOwnerIdentity,
 } from "#/modules/auth/application/auth.service.server";
 import type { Viewer } from "#/modules/auth/contracts/viewer";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { getPrisma } from "#/server/db/prisma.server";
 
 const SITE_AVATAR_URL = imagekitUrl("dam-site/avatar.webp");

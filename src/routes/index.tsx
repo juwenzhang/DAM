@@ -10,15 +10,15 @@ import {
 import { HomeSkeleton } from "#/components/layout/RouteStates";
 import { MaterialIcon } from "#/components/material-icon";
 import { Button } from "#/components/ui/button";
-import {
-	ContributionsHeatmap,
-	GithubStatsStrip,
-} from "#/features/github/components";
-import { imagekitUrl } from "#/features/media/imagekit-paths";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { jsonLdPerson, jsonLdWebsite, pageHead } from "#/lib/seo";
 import { PostCard } from "#/modules/blog/web/components";
 import { getPosts } from "#/modules/blog/web/functions/read.functions";
+import {
+	ContributionsHeatmap,
+	GithubStatsStrip,
+} from "#/modules/github/web/components";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";

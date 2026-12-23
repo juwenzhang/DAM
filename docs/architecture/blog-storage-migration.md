@@ -228,7 +228,7 @@ scripts/
 
 - `sitemap[.]xml.ts`、`llms[.]txt.ts`：改为 `await getPosts()`（或共享的 `getPosts`），注意错误处理与降级。
 - `blog/$slug.tsx`：`head` 中 `modifiedTime` 可改用 `updatedAt`（当前用 `date`）。
-- `scripts/generate-blog-covers.mjs`：重构为调用 `src/features/media/cover.ts` 的薄 CLI；发布时由服务端自动生成封面并上传（用户无需手动找图），`coverImage` 存储值从站内路径改为 ImageKit 路径 / URL（映射时兼容两种）。
+- `scripts/generate-blog-covers.mjs`：重构为调用 `src/modules/media/infrastructure/cover.server.ts` 的薄 CLI；发布时由服务端自动生成封面并上传（用户无需手动找图），`coverImage` 存储值从站内路径改为 ImageKit 路径 / URL（映射时兼容两种）。
 
 ## 7. 迁移实施路线（建议顺序）
 

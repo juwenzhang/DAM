@@ -1,4 +1,4 @@
-import { imagekitUrl } from "#/features/media/imagekit-paths";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 
 /** 缓存结构版本：缓存字段 / URL 语义变化时 +1，自动隔离旧缓存 */
 export const BLOG_CACHE_SCHEMA = 4;

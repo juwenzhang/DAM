@@ -229,6 +229,19 @@ MQ 的两种接入必须分开：
 | 6    | 引入 contracts、Actor、application service                                            | 已完成       |
 | 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 已完成       |
 | 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配 + API Key                                 | 已完成       |
+| 9    | 迁移剩余 `features`：media / experience / GitHub 首页组件 / about 分享到 `modules`    | 已完成       |
+
+### 阶段 9 落地位置
+
+- `src/modules/media/`：`domain/imagekit-paths.ts`、`infrastructure/imagekit.server.ts`、`infrastructure/cover.server.ts`
+- `src/modules/experience/`：`domain/experience.ts`、`seed/experience.seed.ts`、`web/components.tsx`
+- `src/modules/github/web/`：`profile.functions.ts`（首页 GitHub 资料 / 贡献 / 动态）、`components.tsx`
+- `src/modules/site/web/share-resume.tsx`：关于页简历分享组件
+- `src/data/experience.ts` 已移除，经历数据归位到 `modules/experience/seed/experience.seed.ts`
+
+### 后续演进方向
+
+- 将 `api_keys` 与 `mcp_access_tokens` 统一为用户级 Access Token / PAT 体系，保留 `audience`（`mcp` / `api` / `both`）与统一 scope 命名；`CRON_SECRET` 继续作为项目级内部任务密钥独立存在。
 
 ### 阶段 SOP
 

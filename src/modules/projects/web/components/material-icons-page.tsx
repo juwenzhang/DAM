@@ -4,11 +4,11 @@ import {
 	MATERIAL_ICONS,
 	type MaterialIconCategory,
 } from "#/data/material-icons";
+import { type Messages, useM } from "#/lib/locale";
 import {
 	materialIconsBaseUrl,
 	materialIconUrl,
-} from "#/features/media/imagekit-paths";
-import { type Messages, useM } from "#/lib/locale";
+} from "#/modules/media/domain/imagekit-paths";
 
 type CategoryFilter = "all" | MaterialIconCategory;
 

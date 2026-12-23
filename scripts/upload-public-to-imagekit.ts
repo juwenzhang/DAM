@@ -4,7 +4,7 @@ import path from "node:path";
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
 const { uploadToImageKit } = await import(
-	"../src/features/media/imagekit.server"
+	"../src/modules/media/infrastructure/imagekit.server"
 );
 
 interface UploadJob {

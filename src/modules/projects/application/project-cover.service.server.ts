@@ -1,21 +1,21 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
+import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
+import {
+	imagekitUrl,
+	projectCoverFolder,
+} from "#/modules/media/domain/imagekit-paths";
 import {
 	type GeneratedCover,
 	generateProjectCoverBuffer,
 	type ProjectCoverPromptInput,
 	resolveProjectCoverPrompt,
-} from "#/features/media/cover.server";
+} from "#/modules/media/infrastructure/cover.server";
 import {
 	isImageKitConfigured,
 	uploadToImageKit,
-} from "#/features/media/imagekit.server";
-import {
-	imagekitUrl,
-	projectCoverFolder,
-} from "#/features/media/imagekit-paths";
-import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
+} from "#/modules/media/infrastructure/imagekit.server";
 import type {
 	ProjectCoverPreviewResult,
 	ProjectCoverUploadResult,

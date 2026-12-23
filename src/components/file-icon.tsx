@@ -1,6 +1,6 @@
 import { MATERIAL_ICON_MAP } from "#/data/material-icon-map";
-import { materialIconUrl } from "#/features/media/imagekit-paths";
 import { cn } from "#/lib/utils";
+import { materialIconUrl } from "#/modules/media/domain/imagekit-paths";
 
 /** 根据文件名 / 文件夹名解析 Material Icon Theme 图标名 */
 function resolveIconName(name: string, isDir: boolean): string {

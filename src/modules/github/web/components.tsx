@@ -9,7 +9,7 @@ import {
 	getGithubActivity,
 	getGithubContributions,
 	getGithubProfile,
-} from "./server";
+} from "./profile.functions";
 
 const STALE_TIME = 1000 * 60 * 30;
 

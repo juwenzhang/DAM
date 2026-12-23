@@ -1,5 +1,5 @@
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import { imagekitUrl } from "#/features/media/imagekit-paths";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import type { SiteProfileData } from "#/modules/site/domain/profile";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 import { m } from "#/paraglide/messages";

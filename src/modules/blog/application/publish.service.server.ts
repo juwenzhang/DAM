@@ -1,21 +1,6 @@
 import { createHash } from "node:crypto";
 import matter from "gray-matter";
 import { z } from "zod";
-import { generateCoverBuffer } from "#/features/media/cover.server";
-import {
-	deleteImageKitFiles,
-	listImageKitFolderFileIds,
-	uploadToImageKit,
-} from "#/features/media/imagekit.server";
-import {
-	blogCoverFolder,
-	blogCoverPath,
-	imagekitUrl,
-	isImageKitPath,
-	normalizeImageKitPath,
-	postMarkdownFolder,
-	postMarkdownPath,
-} from "#/features/media/imagekit-paths";
 import {
 	PostCollaboratorRole,
 	PostStatus,
@@ -38,6 +23,21 @@ import type {
 } from "#/modules/blog/contracts/post";
 import { BLOG_CACHE_SCHEMA, type TocItem } from "#/modules/blog/domain/post";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
+import {
+	blogCoverFolder,
+	blogCoverPath,
+	imagekitUrl,
+	isImageKitPath,
+	normalizeImageKitPath,
+	postMarkdownFolder,
+	postMarkdownPath,
+} from "#/modules/media/domain/imagekit-paths";
+import { generateCoverBuffer } from "#/modules/media/infrastructure/cover.server";
+import {
+	deleteImageKitFiles,
+	listImageKitFolderFileIds,
+	uploadToImageKit,
+} from "#/modules/media/infrastructure/imagekit.server";
 import {
 	bumpBlogCacheVersion,
 	cacheSetJson,
@@ -1023,7 +1023,7 @@ export async function getEditablePost(
 	}
 	if (!sourceMarkdown && post.markdownPath) {
 		const { fetchImageKitText } = await import(
-			"#/features/media/imagekit.server"
+			"#/modules/media/infrastructure/imagekit.server"
 		);
 		sourceMarkdown = (await fetchImageKitText(post.markdownPath)) || "";
 	}

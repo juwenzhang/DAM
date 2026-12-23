@@ -322,7 +322,7 @@ async function cleanupReplacedProjectCover(
 			return;
 		}
 		const { deleteImageKitFiles } = await import(
-			"#/features/media/imagekit.server"
+			"#/modules/media/infrastructure/imagekit.server"
 		);
 		if (asset.fileId) await deleteImageKitFiles([asset.fileId]);
 		await prisma.mediaAsset.deleteMany({ where: { path: oldPath } });

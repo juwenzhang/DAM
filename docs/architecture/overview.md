@@ -2,7 +2,7 @@
 
 技术底座：TanStack Start + TanStack Router（file-router）+ TanStack Query + Tailwind CSS + Shadcn。
 服务端：TanStack Start Server Functions（BFF）+ 服务端路由（REST API v1 / MCP / robots / sitemap / llms）。
-外部服务：ImageKit（图片 + Markdown 原始文件，规划接入）、GitHub API、通过 Vercel Integrations 接入的基础设施（MongoDB Atlas、Supabase / Postgres、Upstash Redis，见 `docs/guides/vercel-integrations.md`）以及自建 GitHub OAuth 登录、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
+外部服务：ImageKit（图片 + Markdown 原始文件）、GitHub API、通过 Vercel Integrations 接入的基础设施（MongoDB Atlas、Supabase / Postgres、Upstash Redis，见 `docs/guides/vercel-integrations.md`）以及自建 GitHub OAuth 登录、数据库（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse）、消息队列（Kafka / RabbitMQ / Pulsar / MQTT）、向量与图数据库（Qdrant / Milvus / Weaviate / ChromaDB / Neo4j）、注册 / 配置中心（etcd / ZooKeeper / Nacos / Consul）——后三类均为用户自带连接的远程只读 MCP 工具。
 
 ## 数据流
 
@@ -10,7 +10,7 @@
 浏览器
   ├─ 页面导航 → route loader / TanStack Query
   │                └─ Server Functions（createServerFn）→ GitHub API / 本地数据 / Markdown 解析
-  ├─ REST API → /api/v1/posts、/api/v1/posts/$slug、/api/v1/projects、/api/v1/site（公开只读，统一 Actor 与 application service，Cookie 登录态可读私有文章详情，未登录沿用预览限制）
+  ├─ REST API → /api/v1/{posts,posts.$slug,projects,site,me}（统一 Actor 与 application service；公开读取支持 Cookie / API Key，写操作需 API Key 对应 scope，未登录保留预览限制）
   ├─ MCP 调用 → /api/github（按请求头 Authorization 使用客户端自带 GitHub Token，不消耗站点 Token）、/api/database、/api/mq、/api/vector、/api/register-config（服务端路由，均支持标准 MCP Streamable HTTP；远程套件在每次工具调用的 arguments.connection 中动态传入连接信息，兼容 Playground JSON 信封）、/api/blog（站内令牌鉴权、工具级权限与写操作幂等）
   └─ 爬虫 / AI 抓取 → SSR HTML + /robots.txt / /sitemap.xml / /llms.txt
 ```
@@ -46,7 +46,10 @@
   - `application/`：`project.service.server.ts`（Redis → PostgreSQL → seed fallback 的查询与 CRUD / 排序 / 缓存失效）、`project-cover.service.server.ts`（封面上传、AI 提示词与预览生成）
   - `web/`：`functions.ts`（站长作品集与封面 Server Functions）、`admin-projects-panel.tsx`、`components/`（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`、`material-icons-page.tsx`）
 - `src/modules/github/`：GitHub 数据层与请求级认证
-  - `web/functions.ts`：作品集 GitHub Server Functions、缓存与降级；`infrastructure/request-auth.server.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文
+  - `web/functions.ts`：作品集 GitHub Server Functions、缓存与降级；`web/profile.functions.ts`：首页 GitHub 资料 / 贡献 / 动态 Server Functions；`web/components.tsx`：首页统计条与贡献热力图；`infrastructure/request-auth.server.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文
+- `src/modules/media/`：ImageKit 媒体与封面能力
+  - `domain/imagekit-paths.ts`：ImageKit 目录约定、路径规范化与 CDN URL 生成（前后端共享）
+  - `infrastructure/imagekit.server.ts`：上传 / 读取 / 列举 / 删除文件；`infrastructure/cover.server.ts`：博客与作品集封面提示词、AI 生成与回退渲染
 - `src/modules/mcp/`：MCP 平台与套件
   - `contracts/`：`permissions.ts` 权限矩阵与工具元数据、`types.ts` 管理视图与 `McpAuthContext` 类型、`remote.ts` 远程连接 / 工具响应类型
   - `application/`：`capabilities.server.ts`（当前登录用户 MCP 能力只读查询）、`actor.server.ts`（MCP 鉴权结果 → 统一 Actor）
@@ -57,14 +60,17 @@
 - `src/server/outbox/`：Outbox 运行时——`outbox.server.ts`（事务内入队、原子领取、失败退避重试）
 - `src/server/mcp/`：MCP 平台运行时——`http-handler.server.ts`（无状态端点通用处理：限流、鉴权、JSON-RPC 错误、405 / OPTIONS、Bearer 解析）、`remote-route.server.ts`（远程套件统一响应与 Playground JSON 信封）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
 - `src/server/http/`：HTTP 入口公共能力——`api-response.server.ts`（`/api/v1` 统一 JSON 信封、错误响应与分页参数校验）
-- `src/features/experience/`：经历数据模型（工作 / 校园 / 项目 / GitHub）、双栏时间线、分类筛选
+- `src/modules/experience/`：工作 / 校园 / 项目 / GitHub 经历
+  - `domain/experience.ts`：经历类型、分类与日期 / 本地化纯函数
+  - `seed/experience.seed.ts`：静态经历数据、项目时间节点与 `buildExperienceEntries`
+  - `web/components.tsx`：双栏时间线、分类筛选与经历卡片
 - `src/modules/site/`：站点业务域
   - `contracts/`：`site.ts`（个人资料、关于页与站点启动数据 DTO）
   - `domain/`：`profile.ts`（`SiteProfileData` / `TechLogo`）、`about.ts`（关于页双语内容类型）
   - `seed/`：`profile.seed.ts`、`about.seed.ts`（默认 seed / DB 异常 fallback）
   - `application/`：`site-content.service.server.ts`（`SiteProfile`（含 `aboutContent`）的 Redis → PostgreSQL → seed fallback、更新 / 恢复默认、seed 初始化）
-  - `web/`：`functions.ts`（站长个人资料 / 关于页 Server Functions）、`profile-context.tsx`、`root-data.ts`（根布局注入与 head 读取）、`admin-profile-panel.tsx`、`admin-about-panel.tsx`
-- `src/data/`：仅保留静态展示数据 `experience.ts`、`material-icons.ts`、`material-icon-map.ts`（文章与静态图片资源已迁移到 ImageKit / PostgreSQL / MongoDB）
+  - `web/`：`functions.ts`（站长个人资料 / 关于页 Server Functions）、`profile-context.tsx`、`root-data.ts`（根布局注入与 head 读取）、`admin-profile-panel.tsx`、`admin-about-panel.tsx`、`share-resume.tsx`（简历卡片分享 / 导出）
+- `src/data/`：仅保留静态展示数据 `material-icons.ts`、`material-icon-map.ts`（文章、经历与静态图片资源已迁移到 ImageKit / PostgreSQL / MongoDB / 模块 seed）
 - `src/components/layout/`：Header / Footer / PageHeader / StatStrip / RouteStates（骨架屏 + 错误 + 404）
 - `src/lib/seo.ts`：统一 SEO / GEO 生成（meta、canonical、Open Graph、Twitter Card、JSON-LD）
 - `src/router.tsx`：路由实例与全局 loading / error / 404 / 预加载默认配置

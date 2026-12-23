@@ -9,14 +9,14 @@ import {
 } from "react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { buildExperienceEntries } from "#/data/experience";
+import { useM } from "#/lib/locale";
+import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { buildExperienceEntries } from "#/modules/experience/seed/experience.seed";
 import {
 	ExperienceFilter,
 	type ExperienceFilterKey,
 	ExperienceTimeline,
-} from "#/features/experience/components";
-import { useM } from "#/lib/locale";
-import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+} from "#/modules/experience/web/components";
 import type { ProjectSeed } from "#/modules/projects/domain/project";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 import { profileFromMatches } from "#/modules/site/web/root-data";

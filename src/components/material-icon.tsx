@@ -1,5 +1,5 @@
-import { materialIconUrl } from "#/features/media/imagekit-paths";
 import { cn } from "#/lib/utils";
+import { materialIconUrl } from "#/modules/media/domain/imagekit-paths";
 
 /** 直接引用 ImageKit dam-projects/material-icons 下的 Material Icon Theme 图标 */
 export function MaterialIcon({

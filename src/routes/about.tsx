@@ -21,14 +21,6 @@ import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
-import {
-	EXPERIENCE_ENTRIES,
-	type ExperienceEntry,
-	type ExperienceType,
-	formatDateRange,
-	localizeExperienceEntry,
-} from "#/data/experience";
-import { ShareResumeButton } from "#/features/about/share-resume";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import {
 	jsonLdBreadcrumb,
@@ -42,6 +34,13 @@ import {
 	localizedPostTitle,
 } from "#/modules/blog/domain/post";
 import { getPosts } from "#/modules/blog/web/functions/read.functions";
+import {
+	type ExperienceEntry,
+	type ExperienceType,
+	formatDateRange,
+	localizeExperienceEntry,
+} from "#/modules/experience/domain/experience";
+import { EXPERIENCE_ENTRIES } from "#/modules/experience/seed/experience.seed";
 import type {
 	ProjectSeed,
 	ProjectStatus,
@@ -60,6 +59,7 @@ import {
 	aboutFromMatches,
 	profileFromMatches,
 } from "#/modules/site/web/root-data";
+import { ShareResumeButton } from "#/modules/site/web/share-resume";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 
