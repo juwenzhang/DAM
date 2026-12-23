@@ -118,7 +118,7 @@ PostgreSQL（事实源）── Redis（派生缓存）── MongoDB（读模�
 - MCP 角色：`OWNER`（站长全部权限）/ `STANDARD`（普通访客只读已发布文章）
 - 站内权限申请：访客在 `/account/mcp/permissions` 提交申请与理由，站长审批后权限立即生效
 - 站内通知：Header 铃铛 + 未读数（60s 轮询 + Redis 未读缓存）
-- 邮件通知：Resend HTTP API，支持 DAM 品牌化 HTML 模板 + 纯文本降级；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
+- 邮件通知：Resend 官方 Node SDK + Resend 托管模板，代码只传模板变量；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
 - 触发事件：文章提交审核、审核通过 / 驳回、权限申请、权限审批结果
 
 ### 3. Blog MCP（`/api/blog`）
@@ -288,7 +288,7 @@ pnpm dev
 | Redis | `REDIS_URL` |
 | GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET` |
 | 站点 | `VITE_SITE_URL`（公开站点地址，不是密钥） |
-| 通知邮件 | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`OWNER_NOTIFICATION_EMAIL` |
+| 通知邮件 | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL` |
 
 > 密钥只放服务端环境变量，前端不可见；除 `VITE_SITE_URL` / 公开 Supabase 变量外，禁止使用 `VITE_` 前缀。
 
@@ -382,7 +382,7 @@ pnpm dev
 2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（Production / Preview 按需）；
 3. 数据库 schema 变更时在本地执行 `pnpm db:push`，数据回填执行 `pnpm db:backfill`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
-5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）与 `OWNER_NOTIFICATION_EMAIL`。
+5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID` 与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台创建并发布，详见 `docs/guides/resend-email.md`。
 
 > 当前项目未引入 MQ / 常驻 Worker；邮件发送为 best-effort，失败会记录在通知表。关于邮件通知、发布副作用、热词与 GitHub 同步的异步化与 MQ 演进方案，可参考博客文章《DAM 哪些功能应该上 MQ》。
 

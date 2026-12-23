@@ -96,6 +96,7 @@ export async function createNotification(
 				body: input.body,
 				link: input.link,
 				type: String(input.type),
+				idempotencyKey: `notification/${notification.id}`,
 			});
 			if (result.status === "sent") {
 				await prisma.notification
@@ -109,6 +110,13 @@ export async function createNotification(
 					.update({
 						where: { id: notification.id },
 						data: { emailError: result.error.slice(0, 500) },
+					})
+					.catch(() => {});
+			} else {
+				await prisma.notification
+					.update({
+						where: { id: notification.id },
+						data: { emailError: `skipped: ${result.reason}`.slice(0, 500) },
 					})
 					.catch(() => {});
 			}
