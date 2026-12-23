@@ -1,0 +1,18 @@
+; 项目级 npm registry 预设（nrm 格式）。
+; 如需切换：将对应 registry 同步到 ~/.nrmrc 后执行 `nrm use <name>`，或执行 `nrm add <name> <url>`。
+
+[npm]
+registry=https://registry.npmjs.org/
+home=https://www.npmjs.org
+
+[npmmirror]
+registry=https://registry.npmmirror.com/
+home=https://npmmirror.com
+
+[tencent]
+registry=https://mirrors.tencent.com/npm/
+home=https://mirrors.tencent.com/npm/
+
+[huawei]
+registry=https://repo.huaweicloud.com/repository/npm/
+home=https://www.huaweicloud.com/special/npm-jingxiang.html

@@ -35,23 +35,23 @@
 
 ## 🧱 技术栈
 
-| 领域 | 选型 |
-| --- | --- |
-| 框架 | TanStack Start + TanStack Router（file-router）+ TanStack Query |
-| 服务端 | TanStack Start Server Functions + 服务端路由 |
-| UI | React 19 + Tailwind CSS v4 + Shadcn/Radix + Lucide Icons |
-| 编译器 | React Compiler |
-| 代码质量 | Biome（lint / format）+ TypeScript |
-| 数据库（事实源） | PostgreSQL（Prisma 7） |
-| 读模型 | MongoDB Atlas（`post_documents` 渲染后的 HTML / TOC / 原文） |
-| 缓存 | Redis（Upstash / ioredis）：版本化博客缓存、热词缓存、通知未读缓存 |
-| 媒体存储 | ImageKit（图片 / 封面 / Markdown 原始文件 / CDN 变换） |
-| 搜索 | PostgreSQL `searchText` + 相关度加权排序 + 搜索热词（PG + Redis） |
-| 通知 | 站内通知表 + Header 铃铛轮询 + Resend 邮件（可降级） |
-| 鉴权 | GitHub OAuth（自建签名会话 Cookie）+ 站内 MCP 限时令牌 |
-| MCP | `@modelcontextprotocol/sdk`（Streamable HTTP / JSON-RPC） |
-| 国际化 | Paraglide JS（`zh-CN` 默认 + `en`） |
-| 部署 | Vercel |
+| 领域             | 选型                                                               |
+| ---------------- | ------------------------------------------------------------------ |
+| 框架             | TanStack Start + TanStack Router（file-router）+ TanStack Query    |
+| 服务端           | TanStack Start Server Functions + 服务端路由                       |
+| UI               | React 19 + Tailwind CSS v4 + Shadcn/Radix + Lucide Icons           |
+| 编译器           | React Compiler                                                     |
+| 代码质量         | Biome（lint / format）+ TypeScript                                 |
+| 数据库（事实源） | PostgreSQL（Prisma 7）                                             |
+| 读模型           | MongoDB Atlas（`post_documents` 渲染后的 HTML / TOC / 原文）       |
+| 缓存             | Redis（Upstash / ioredis）：版本化博客缓存、热词缓存、通知未读缓存 |
+| 媒体存储         | ImageKit（图片 / 封面 / Markdown 原始文件 / CDN 变换）             |
+| 搜索             | PostgreSQL `searchText` + 相关度加权排序 + 搜索热词（PG + Redis）  |
+| 通知             | 站内通知表 + Header 铃铛轮询 + Resend 邮件（可降级）               |
+| 鉴权             | GitHub OAuth（自建签名会话 Cookie）+ 站内 MCP 限时令牌             |
+| MCP              | `@modelcontextprotocol/sdk`（Streamable HTTP / JSON-RPC）          |
+| 国际化           | Paraglide JS（`zh-CN` 默认 + `en`）                                |
+| 部署             | Vercel                                                             |
 
 ---
 
@@ -76,12 +76,12 @@ PostgreSQL（事实源）── Redis（派生缓存）── MongoDB（读模�
 
 ### 数据职责边界
 
-| 存储 | 负责内容 | 关键设计 |
-| --- | --- | --- |
-| **PostgreSQL** | 文章元数据、翻译、标签、版本、用户、协作者、通知、权限申请、MCP 令牌、幂等记录、搜索热词 | 唯一事实源；Prisma 事务；唯一约束兜底幂等 |
-| **Redis** | 博客列表 / 详情缓存、`blog:version`、搜索热词缓存、通知未读数 | `blog:version` + `BLOG_CACHE_SCHEMA` 版本化失效；失败自动回源 PG |
-| **MongoDB** | `post_documents`：渲染后的 HTML、TOC、`sourceMarkdown`、meta | 读模型，不可用时回源 ImageKit / PG |
-| **ImageKit** | 图片、封面、公开文章的 `.md` 原始文件、CDN 变换 | 私有文章不上传公开 CDN；`dam-*` 目录约定 |
+| 存储           | 负责内容                                                                                 | 关键设计                                                         |
+| -------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **PostgreSQL** | 文章元数据、翻译、标签、版本、用户、协作者、通知、权限申请、MCP 令牌、幂等记录、搜索热词 | 唯一事实源；Prisma 事务；唯一约束兜底幂等                        |
+| **Redis**      | 博客列表 / 详情缓存、`blog:version`、搜索热词缓存、通知未读数                            | `blog:version` + `BLOG_CACHE_SCHEMA` 版本化失效；失败自动回源 PG |
+| **MongoDB**    | `post_documents`：渲染后的 HTML、TOC、`sourceMarkdown`、meta                             | 读模型，不可用时回源 ImageKit / PG                               |
+| **ImageKit**   | 图片、封面、公开文章的 `.md` 原始文件、CDN 变换                                          | 私有文章不上传公开 CDN；`dam-*` 目录约定                         |
 
 ---
 
@@ -127,16 +127,16 @@ PostgreSQL（事实源）── Redis（派生缓存）── MongoDB（读模�
 
 #### 权限模型
 
-| 权限 | 说明 |
-| --- | --- |
-| `posts:read` | 读取已发布公开文章、搜索、获取写作提示词、生成分享链接 |
-| `posts:read_own` | 读取自己的草稿 / 待审核 / 私有文章（拥有 `posts:write` 时自动附带） |
-| `posts:read_draft` | 读取全部后台文章数据（站长） |
-| `posts:write` | 创建 / 编辑自己的草稿、协作者、提交审核、上传配图 |
-| `posts:publish` | 直接发布 / 审核通过（站长） |
-| `posts:review` | 审核文章（站长 / 指定审核人） |
-| `posts:delete` | 删除文章（站长；作者可删除自己的草稿 / 私有文章） |
-| `media:write` | 生成文章封面 / 上传媒体到 ImageKit |
+| 权限               | 说明                                                                |
+| ------------------ | ------------------------------------------------------------------- |
+| `posts:read`       | 读取已发布公开文章、搜索、获取写作提示词、生成分享链接              |
+| `posts:read_own`   | 读取自己的草稿 / 待审核 / 私有文章（拥有 `posts:write` 时自动附带） |
+| `posts:read_draft` | 读取全部后台文章数据（站长）                                        |
+| `posts:write`      | 创建 / 编辑自己的草稿、协作者、提交审核、上传配图                   |
+| `posts:publish`    | 直接发布 / 审核通过（站长）                                         |
+| `posts:review`     | 审核文章（站长 / 指定审核人）                                       |
+| `posts:delete`     | 删除文章（站长；作者可删除自己的草稿 / 私有文章）                   |
+| `media:write`      | 生成文章封面 / 上传媒体到 ImageKit                                  |
 
 #### 工具列表（16 个）
 
@@ -270,6 +270,13 @@ pnpm dev
 
 访问 `http://localhost:3000`。
 
+### 工作流与提交规范
+
+- 首次克隆后执行 `pnpm prepare` 安装 Husky 钩子：`pre-commit` 运行 `lint-staged`，`commit-msg` 运行 `commitlint`。
+- 提交信息遵循 Conventional Commits，例如 `feat: ...`、`fix: ...`、`docs: ...`、`refactor: ...`、`chore: ...`。
+- 代码 / JSON / CSS 使用 Biome；Markdown / MDX 使用 Prettier；中英文混排文档使用 cspell 检查拼写。
+- 配置文件：`biome.json`、`.prettierrc.json`、`cspell.json`、`commitlint.config.mjs`、`lint-staged.config.mjs`、`.editorconfig`、`.npmrc`、`.nrmrc`。
+
 ### 本地 HTTPS 域名开发（可选）
 
 仓库提供 `caddy/Caddyfile` 与 `pnpm dev:domain`，可通过 Docker Caddy + hosts 在本地使用 `https://dam.luhanxin.com` 调试 OAuth 与 Secure Cookie，详见 `caddy/Caddyfile` 注释。
@@ -278,17 +285,17 @@ pnpm dev
 
 完整模板见 `.env.example`，主要分组：
 
-| 分组 | 变量 |
-| --- | --- |
-| ImageKit | `IMAGEKIT_PUBLIC_KEY`、`IMAGEKIT_PRIVATE_KEY`、`IMAGEKIT_URL_ENDPOINT`、`VITE_IMAGEKIT_URL_ENDPOINT` |
-| 封面生成 | `IMGLINK_API_KEY`、`OPENROUTER_API_KEY`、`OPENROUTER_COVER_PROMPT_MODEL`、`COVER_CACHE_TTL_SECONDS`（可选，Redis 封面缓存 TTL 秒，默认 7 天） |
-| GitHub | `GITHUB_TOKEN`、`GITHUB_ORG_TOKEN` |
-| PostgreSQL | `POSTGRES_PRISMA_URL` / `POSTGRES_URL` / `POSTGRES_URL_NON_POOLING` 等 |
-| MongoDB | `MONGODB_URI` |
-| Redis | `REDIS_URL` |
-| GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET` |
-| 站点 | `VITE_SITE_URL`（公开站点地址，不是密钥） |
-| 通知邮件 | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL` |
+| 分组         | 变量                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| ImageKit     | `IMAGEKIT_PUBLIC_KEY`、`IMAGEKIT_PRIVATE_KEY`、`IMAGEKIT_URL_ENDPOINT`、`VITE_IMAGEKIT_URL_ENDPOINT`                                          |
+| 封面生成     | `IMGLINK_API_KEY`、`OPENROUTER_API_KEY`、`OPENROUTER_COVER_PROMPT_MODEL`、`COVER_CACHE_TTL_SECONDS`（可选，Redis 封面缓存 TTL 秒，默认 7 天） |
+| GitHub       | `GITHUB_TOKEN`、`GITHUB_ORG_TOKEN`                                                                                                            |
+| PostgreSQL   | `POSTGRES_PRISMA_URL` / `POSTGRES_URL` / `POSTGRES_URL_NON_POOLING` 等                                                                        |
+| MongoDB      | `MONGODB_URI`                                                                                                                                 |
+| Redis        | `REDIS_URL`                                                                                                                                   |
+| GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET`                                                                 |
+| 站点         | `VITE_SITE_URL`（公开站点地址，不是密钥）                                                                                                     |
+| 通知邮件     | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL`                                    |
 
 > 密钥只放服务端环境变量，前端不可见；除 `VITE_SITE_URL` / 公开 Supabase 变量外，禁止使用 `VITE_` 前缀。
 
@@ -296,45 +303,47 @@ pnpm dev
 
 ## 🛠️ 常用命令
 
-| 命令 | 说明 |
-| --- | --- |
-| `pnpm dev` | 启动本地开发服务器（端口 3000） |
-| `pnpm dev:domain` | 监听 0.0.0.0，配合 Caddy 本地域名 HTTPS 开发 |
-| `pnpm build` | `prisma generate && vite build`，同时生成路由树 |
-| `pnpm preview` | 预览生产构建 |
-| `pnpm exec tsc --noEmit` | TypeScript 类型检查 |
-| `pnpm check` / `pnpm lint` / `pnpm format` | Biome 检查 / lint / 格式化 |
-| `pnpm db:push` | 同步 Prisma schema 到 PostgreSQL |
-| `pnpm db:generate` | 生成 Prisma Client |
-| `pnpm db:backfill` | 历史数据幂等回填（用户关联、作者/协作者、searchText、Mongo visibility） |
-| `pnpm blog:publish <file.md> [--draft]` | 通过服务端发布流程导入 Markdown |
-| `pnpm assets:upload-imagekit [-- --material-icons]` | 上传 `public/` 素材到 ImageKit |
-| `pnpm generate-covers` / `generate-bg` / `generate-og` | 本地生成博客封面 / 背景 / OG 图 |
-| `pnpm sync-icons` | 同步 Material Icons |
+| 命令                                                   | 说明                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `pnpm dev`                                             | 启动本地开发服务器（端口 3000）                                         |
+| `pnpm dev:domain`                                      | 监听 0.0.0.0，配合 Caddy 本地域名 HTTPS 开发                            |
+| `pnpm build`                                           | `prisma generate && vite build`，同时生成路由树                         |
+| `pnpm preview`                                         | 预览生产构建                                                            |
+| `pnpm exec tsc --noEmit`                               | TypeScript 类型检查                                                     |
+| `pnpm check` / `pnpm lint` / `pnpm format`             | Biome 检查 / lint / 格式化                                              |
+| `pnpm format:md` / `pnpm lint:md`                      | Prettier 格式化 / 检查 Markdown 与 MDX                                  |
+| `pnpm spell`                                           | cspell 检查文档与代码拼写                                               |
+| `pnpm db:push`                                         | 同步 Prisma schema 到 PostgreSQL                                        |
+| `pnpm db:generate`                                     | 生成 Prisma Client                                                      |
+| `pnpm db:backfill`                                     | 历史数据幂等回填（用户关联、作者/协作者、searchText、Mongo visibility） |
+| `pnpm blog:publish <file.md> [--draft]`                | 通过服务端发布流程导入 Markdown                                         |
+| `pnpm assets:upload-imagekit [-- --material-icons]`    | 上传 `public/` 素材到 ImageKit                                          |
+| `pnpm generate-covers` / `generate-bg` / `generate-og` | 本地生成博客封面 / 背景 / OG 图                                         |
+| `pnpm sync-icons`                                      | 同步 Material Icons                                                     |
 
 ---
 
 ## 🗺️ 路由速览
 
-| 路径 | 说明 |
-| --- | --- |
-| `/` | 首页 |
-| `/blog` | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词 |
-| `/blog/$slug` | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见） |
-| `/blog/new`、`/blog/edit/$slug` | 写作 / 编辑（站长与有权限作者） |
-| `/settings/manage` | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核筛选、通过 / 驳回） |
-| `/settings/about` | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认） |
-| `/blog/review` | 兼容跳转 → `/settings/manage?status=pending_review` |
-| `/account/posts` | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除） |
-| `/account/mcp/tokens` | MCP 令牌申请与管理 |
-| `/account/mcp/permissions` | 权限申请、审批与用户权限管理 |
-| `/share/$token` | 文章限时分享页（按访客去重计次） |
-| `/projects/github`、`/projects/material-icons`、`/projects/mcp` | 作品集与 MCP Market（含 `/projects/mcp/blog` Blog MCP 套件） |
-| `/experience`、`/about` | 经历时间线与关于页 |
-| `/api/blog` | Blog MCP 远程端点 |
-| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` | 其它 MCP 端点 |
-| `/api/auth/github`、`/api/auth/logout` | GitHub OAuth 登录 / 登出 |
-| `/sitemap.xml`、`/robots.txt`、`/llms.txt` | SEO / GEO 输出 |
+| 路径                                                                             | 说明                                                                                |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `/`                                                                              | 首页                                                                                |
+| `/blog`                                                                          | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词                                      |
+| `/blog/$slug`                                                                    | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见）                         |
+| `/blog/new`、`/blog/edit/$slug`                                                  | 写作 / 编辑（站长与有权限作者）                                                     |
+| `/settings/manage`                                                               | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核筛选、通过 / 驳回） |
+| `/settings/about`                                                                | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认） |
+| `/blog/review`                                                                   | 兼容跳转 → `/settings/manage?status=pending_review`                                 |
+| `/account/posts`                                                                 | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                               |
+| `/account/mcp/tokens`                                                            | MCP 令牌申请与管理                                                                  |
+| `/account/mcp/permissions`                                                       | 权限申请、审批与用户权限管理                                                        |
+| `/share/$token`                                                                  | 文章限时分享页（按访客去重计次）                                                    |
+| `/projects/github`、`/projects/material-icons`、`/projects/mcp`                  | 作品集与 MCP Market（含 `/projects/mcp/blog` Blog MCP 套件）                        |
+| `/experience`、`/about`                                                          | 经历时间线与关于页                                                                  |
+| `/api/blog`                                                                      | Blog MCP 远程端点                                                                   |
+| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` | 其它 MCP 端点                                                                       |
+| `/api/auth/github`、`/api/auth/logout`                                           | GitHub OAuth 登录 / 登出                                                            |
+| `/sitemap.xml`、`/robots.txt`、`/llms.txt`                                       | SEO / GEO 输出                                                                      |
 
 ---
 

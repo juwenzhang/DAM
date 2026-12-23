@@ -24,12 +24,12 @@ RESEND_NOTIFICATION_TEMPLATE_ID=dam-notification
 
 在 Resend 控制台打开域名，按 **Records** 页面逐条添加 DNS 记录，然后点击 **Verify DNS Records**。状态含义：
 
-| 状态 | 含义 |
-|---|---|
-| `Not Started` | 域名已添加，但还没有开始验证 |
-| `Pending` | 已验证提交，Resend 正在检查 DNS |
-| `Verified` | 可以发送 |
-| `Failed` | 超过 72 小时仍无法检测到记录，修正 DNS 后重启验证 |
+| 状态          | 含义                                              |
+| ------------- | ------------------------------------------------- |
+| `Not Started` | 域名已添加，但还没有开始验证                      |
+| `Pending`     | 已验证提交，Resend 正在检查 DNS                   |
+| `Verified`    | 可以发送                                          |
+| `Failed`      | 超过 72 小时仍无法检测到记录，修正 DNS 后重启验证 |
 
 不同域名生成的记录值不同，必须以控制台显示为准；Cloudflare 下 CNAME 记录需使用 DNS only（灰云）。
 
@@ -39,19 +39,19 @@ RESEND_NOTIFICATION_TEMPLATE_ID=dam-notification
 
 模板变量（Resend 模板中使用 `{{{VARIABLE_NAME}}}`）：
 
-| 变量 | 说明 |
-|---|---|
-| `PREHEADER` | 邮件预览文本 |
-| `EYEBROW` | 事件类型，如「权限申请」 |
-| `BADGE` | 英文徽章，如 `ACCESS` |
-| `TITLE` | 通知标题 |
-| `BODY` | 通知正文（保留换行） |
-| `CTA` | 按钮文案 |
-| `LINK_URL` | 按钮与兜底链接 |
-| `SITE_URL` | 站点根地址 |
-| `SITE_DOMAIN` | 站点域名 |
-| `ACCENT` | 主题色 |
-| `DATE` | 当前日期 |
+| 变量          | 说明                     |
+| ------------- | ------------------------ |
+| `PREHEADER`   | 邮件预览文本             |
+| `EYEBROW`     | 事件类型，如「权限申请」 |
+| `BADGE`       | 英文徽章，如 `ACCESS`    |
+| `TITLE`       | 通知标题                 |
+| `BODY`        | 通知正文（保留换行）     |
+| `CTA`         | 按钮文案                 |
+| `LINK_URL`    | 按钮与兜底链接           |
+| `SITE_URL`    | 站点根地址               |
+| `SITE_DOMAIN` | 站点域名                 |
+| `ACCENT`      | 主题色                   |
+| `DATE`        | 当前日期                 |
 
 注意：Resend 模板变量不会自动 HTML 转义，代码侧已对用户可见字段做转义。
 

@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+.output
+.vercel
+.tanstack
+.nitro
+coverage
+pnpm-lock.yaml
+src/generated
+src/paraglide
+project.inlang

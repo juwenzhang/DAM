@@ -6,16 +6,17 @@
 
 ## 1. 现状盘点
 
-| 数据 | 当前位置 | 备注 |
-|---|---|---|
-| 文章原始内容 | `src/data/posts/*.md` | frontmatter 含 `slug`、`title`、`description`、`date`、`tags`、`coverImage`（无 `titleEn` / `descriptionEn`） |
-| 文章索引 | `src/data/posts-index.json` | 含 `titleEn`、`descriptionEn`、`filePath`，**当前是元数据超集** |
-| 封面图 | `public/blog-covers/<slug>.webp` | 1200×630 WebP，`coverImage` 存站内路径 |
-| 读取实现 | `src/features/blog/content.ts` | `import.meta.glob` 构建期内联 |
-| 页面接口 | `src/features/blog/server.ts` | `getPosts`、`getPostBySlug` |
-| 其他直接读取 | `sitemap[.]xml.ts`、`llms[.]txt.ts` | 直接调用 `readPostsIndex()`（同步） |
+| 数据         | 当前位置                            | 备注                                                                                                          |
+| ------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 文章原始内容 | `src/data/posts/*.md`               | frontmatter 含 `slug`、`title`、`description`、`date`、`tags`、`coverImage`（无 `titleEn` / `descriptionEn`） |
+| 文章索引     | `src/data/posts-index.json`         | 含 `titleEn`、`descriptionEn`、`filePath`，**当前是元数据超集**                                               |
+| 封面图       | `public/blog-covers/<slug>.webp`    | 1200×630 WebP，`coverImage` 存站内路径                                                                        |
+| 读取实现     | `src/features/blog/content.ts`      | `import.meta.glob` 构建期内联                                                                                 |
+| 页面接口     | `src/features/blog/server.ts`       | `getPosts`、`getPostBySlug`                                                                                   |
+| 其他直接读取 | `sitemap[.]xml.ts`、`llms[.]txt.ts` | 直接调用 `readPostsIndex()`（同步）                                                                           |
 
 关键现状问题：
+
 - 发布文章必须改仓库 + 重新部署，无法在线更新。
 - 元数据在 index 与 frontmatter 两处重复（尤其 `titleEn` / `descriptionEn` 只在 index）。
 - 图片与 `.md` 均随仓库打包，随文件增多变重。
@@ -24,17 +25,18 @@
 
 原则：**每一类数据只有一个写入源，其余存储均为派生 / 缓存，可随时重建。**
 
-| 存储 | 角色 | 存什么 | 不存什么 |
-|---|---|---|---|
-| **ImageKit** | Blob / 媒体 DAM | `.md` 原始文件、封面图、正文图片、Logo / 头像 / 装饰等静态媒体 | 结构化索引、草稿清单、业务状态 |
-| **PostgreSQL（Supabase）** | 结构化元数据**事实源** | 文章元数据、状态、翻译、标签、版本指针、媒体登记 | Markdown 正文、大块 HTML |
-| **MongoDB Atlas** | 派生读模型 + 搜索 | 解析后的文档快照（meta + html + toc + sourceHash）、Atlas Search 索引；可选浏览统计 | 唯一事实元数据（需能从 PG + ImageKit 重建） |
-| **Redis（Upstash）** | 热缓存 / 协调 | 列表索引缓存、详情渲染缓存、版本计数器、发布锁、限流计数 | 唯一持久数据 |
-| 仓库内 `src/data` | 离线降级 / 回退 | 现有 6 篇文章与索引，保留为 fallback 数据源 | 上线后不作为线上主数据源 |
+| 存储                       | 角色                   | 存什么                                                                              | 不存什么                                    |
+| -------------------------- | ---------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| **ImageKit**               | Blob / 媒体 DAM        | `.md` 原始文件、封面图、正文图片、Logo / 头像 / 装饰等静态媒体                      | 结构化索引、草稿清单、业务状态              |
+| **PostgreSQL（Supabase）** | 结构化元数据**事实源** | 文章元数据、状态、翻译、标签、版本指针、媒体登记                                    | Markdown 正文、大块 HTML                    |
+| **MongoDB Atlas**          | 派生读模型 + 搜索      | 解析后的文档快照（meta + html + toc + sourceHash）、Atlas Search 索引；可选浏览统计 | 唯一事实元数据（需能从 PG + ImageKit 重建） |
+| **Redis（Upstash）**       | 热缓存 / 协调          | 列表索引缓存、详情渲染缓存、版本计数器、发布锁、限流计数                            | 唯一持久数据                                |
+| 仓库内 `src/data`          | 离线降级 / 回退        | 现有 6 篇文章与索引，保留为 fallback 数据源                                         | 上线后不作为线上主数据源                    |
 
 ### 推荐读写链路
 
 **列表页 / 首页 / sitemap / llms.txt**
+
 ```text
 getPosts()
   → Redis: blog:index:v{ver}
@@ -44,6 +46,7 @@ getPosts()
 ```
 
 **详情页**
+
 ```text
 getPostBySlug(slug)
   → Redis: blog:post:{slug}:v{ver}
@@ -55,6 +58,7 @@ getPostBySlug(slug)
 ```
 
 **发布 / 更新（唯一写链路，CLI 或未来管理端 Server Function）**
+
 ```text
 校验 frontmatter → 计算 contentHash / version
   → 封面：frontmatter 未指定 coverImage 时自动生成（imglink.ai → sharp 1200×630 WebP，失败走本地 fallback）
@@ -135,6 +139,7 @@ create table media_assets (
 ```
 
 说明：
+
 - 当前前端的 `PostMeta` 保持兼容：由 `posts` + `post_translations` + `post_tags` 映射生成 `titleEn` / `descriptionEn` / `tags`。
 - `posts.title` / `description` 存默认语言（zh-CN），`post_translations` 可同时存 `zh-CN` 与 `en`；迁移时把 index 里的 `titleEn` / `descriptionEn` 回填。
 - RLS：开启后仅允许服务端 Service Role / 直连访问；如未来浏览器端查询，只开放 `status = 'published'` 的 select。
@@ -168,6 +173,7 @@ create table media_assets (
 ```
 
 用途：
+
 1. 详情页免重复解析 Markdown（命中条件：`version` 与 PostgreSQL 当前版本一致）。
 2. 后续新增 `/blog` 站内搜索、AI / MCP 检索时创建 Atlas Search 索引（字段：`meta.title`、`meta.description`、`sourceMarkdown`、`meta.tags`）。
 3. 备用快照：ImageKit 抖动时仍可降级输出已发布内容。
@@ -176,15 +182,16 @@ create table media_assets (
 
 ## 5. Redis 缓存与 Key 设计
 
-| Key | 值 | TTL | 说明 |
-|---|---|---|---|
-| `blog:version` | 整数（INCR 递增） | 永久 | 任何发布 / 回滚后递增，用于整体失效 |
-| `blog:index:v{ver}` | `PostMeta[]` JSON | 300s | 列表 / sitemap / llms 共用 |
-| `blog:post:{slug}:v{ver}` | `Post`（含 html / toc）JSON | 3600s | 详情页渲染结果 |
-| `blog:publish-lock:{slug}` | 随机 token（SET NX EX） | 60s | 同 slug 并发发布互斥 |
-| `ratelimit:admin:*` | 计数器 | 窗口时长 | 管理端上传 / 发布限流 |
+| Key                        | 值                          | TTL      | 说明                                |
+| -------------------------- | --------------------------- | -------- | ----------------------------------- |
+| `blog:version`             | 整数（INCR 递增）           | 永久     | 任何发布 / 回滚后递增，用于整体失效 |
+| `blog:index:v{ver}`        | `PostMeta[]` JSON           | 300s     | 列表 / sitemap / llms 共用          |
+| `blog:post:{slug}:v{ver}`  | `Post`（含 html / toc）JSON | 3600s    | 详情页渲染结果                      |
+| `blog:publish-lock:{slug}` | 随机 token（SET NX EX）     | 60s      | 同 slug 并发发布互斥                |
+| `ratelimit:admin:*`        | 计数器                      | 窗口时长 | 管理端上传 / 发布限流               |
 
 缓存策略：
+
 - 使用 `INCR blog:version` 整体失效，比逐 key 删除简单可靠；版本号变化后旧 key 自然过期，可按需惰性清理。
 - Redis 不可用时直接穿透到 PG / MongoDB / ImageKit，不阻塞页面。
 - 缓存 value 带 schema 版本字段（如 `cacheSchema: 1`），结构变更时 bump schema 直接失效。
@@ -211,27 +218,29 @@ scripts/
 ```
 
 环境变量/开关：
+
 - 复用现有 `POSTGRES_URL`、`MONGODB_URI`、`REDIS_URL`、`IMAGEKIT_*`。
 - 封面生成：`IMGLINK_API_KEY`（可选，仅发布脚本 / 服务端使用；未配置时走匿名额度或本地 fallback）。
 - 新增非密钥开关（可选）`BLOG_SOURCE=local|remote`（默认 `local`，迁移完成并验证后改 `remote`）；或按必需依赖是否齐全自动选择，建议显式开关，避免半配置状态读脏数据。
 - 所有远程源失败必须降级到 `local` 并记录日志，符合「外部接口失败不能整页崩溃」。
 
 需要同步改造的位置：
+
 - `sitemap[.]xml.ts`、`llms[.]txt.ts`：改为 `await getPosts()`（或共享的 `getPosts`），注意错误处理与降级。
 - `blog/$slug.tsx`：`head` 中 `modifiedTime` 可改用 `updatedAt`（当前用 `date`）。
 - `scripts/generate-blog-covers.mjs`：重构为调用 `src/features/media/cover.ts` 的薄 CLI；发布时由服务端自动生成封面并上传（用户无需手动找图），`coverImage` 存储值从站内路径改为 ImageKit 路径 / URL（映射时兼容两种）。
 
 ## 7. 迁移实施路线（建议顺序）
 
-| 阶段 | 内容 | 验收 |
-|---|---|---|
-| 0. 准备 | 按 `docs/guides/imagekit-operations.md` 配置 ImageKit（密钥、自定义元数据字段、目录约定）；确认 PG / Mongo / Redis 连通性 | 三项 ImageKit 密钥填入 `.env.local`；连通性脚本通过 |
-| 1. ImageKit 落地 | 上传现有 6 篇 `.md` 与封面图到版本化路径；验证 CDN 读取与变换参数 | 浏览器 / curl 可访问 `.md` 与封面；截图 / 封面变换正常 |
+| 阶段                   | 内容                                                                                                                          | 验收                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 0. 准备                | 按 `docs/guides/imagekit-operations.md` 配置 ImageKit（密钥、自定义元数据字段、目录约定）；确认 PG / Mongo / Redis 连通性     | 三项 ImageKit 密钥填入 `.env.local`；连通性脚本通过             |
+| 1. ImageKit 落地       | 上传现有 6 篇 `.md` 与封面图到版本化路径；验证 CDN 读取与变换参数                                                             | 浏览器 / curl 可访问 `.md` 与封面；截图 / 封面变换正常          |
 | 2. PostgreSQL + 读接口 | 建表；回填 6 篇文章元数据与翻译；实现 `repository.ts` + `sources/postgres.ts` + `sources/local.ts`；`BLOG_SOURCE=remote` 灰度 | 列表 / 详情 / sitemap / llms 与迁移前一致；关闭远程自动降级本地 |
-| 3. Redis 缓存 | 列表索引与详情缓存、`blog:version` 失效、发布锁 | 命中缓存后响应更快；发布后无需重启即更新；Redis 停用不影响页面 |
-| 4. MongoDB 读模型 | 写快照与 PNG→解析降级；新增重建脚本；可选 Atlas Search | 详情页可命中 Mongo 快照；Mongo 停用自动回源 ImageKit |
-| 5. 发布流水线 | `publish-blog.ts`（上传 + 事务 + 失效 + 验证）、回滚命令；文档更新 | 单条命令发布新文章 / 更新旧文章 / 回滚旧版本 |
-| 6. 收尾 | 更新 `content-workflow.md`、`overview.md`、roadmap；保留本地数据作为 fallback | 文档与新流程一致；`BLOG_SOURCE=local` 仍可离线开发 |
+| 3. Redis 缓存          | 列表索引与详情缓存、`blog:version` 失效、发布锁                                                                               | 命中缓存后响应更快；发布后无需重启即更新；Redis 停用不影响页面  |
+| 4. MongoDB 读模型      | 写快照与 PNG→解析降级；新增重建脚本；可选 Atlas Search                                                                        | 详情页可命中 Mongo 快照；Mongo 停用自动回源 ImageKit            |
+| 5. 发布流水线          | `publish-blog.ts`（上传 + 事务 + 失效 + 验证）、回滚命令；文档更新                                                            | 单条命令发布新文章 / 更新旧文章 / 回滚旧版本                    |
+| 6. 收尾                | 更新 `content-workflow.md`、`overview.md`、roadmap；保留本地数据作为 fallback                                                 | 文档与新流程一致；`BLOG_SOURCE=local` 仍可离线开发              |
 
 ## 8. 风险与决策点
 

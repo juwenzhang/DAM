@@ -1,10 +1,12 @@
 # 项目协作总纲（AI Agent 入口）
 
 ## 1. 项目定位
+
 个人博客 / 作品集 / 工作与实习经历数字枢纽。
 技术底座：TanStack Start（React + Vite + file-router），Headless DAM 驱动的 Personal Dev Hub。
 
 核心模块：
+
 - 博客（Markdown）
 - 作品集（Projects）
 - 工作与实习经历（Work & Internship，含时间线筛选）
@@ -12,6 +14,7 @@
 - 关于页（About）
 
 ## 2. 技术栈与硬性约束
+
 - 包管理器：强制 pnpm，禁止 package-lock.json / yarn.lock
 - 框架：TanStack Start + TanStack Router（file-router）
 - 数据层：TanStack Query + Server Functions
@@ -26,6 +29,7 @@
 - API 层决策：默认使用 Server Functions；不引入 tRPC；不默认引入 oRPC。未来若需对外公开类型安全 API，优先评估 oRPC。
 
 ## 3. 核心架构规则
+
 - 所有第三方 API 必须经过服务端 Server Functions 代理：ImageKit 私有操作、GitHub、统计服务等
 - 密钥只能放服务端环境变量，前端只调用自己的 Server Functions
 - `VITE_SITE_URL` 是公开的站点地址（用于 canonical / og:image / sitemap），不属于密钥；其余密钥禁止 `VITE_` 前缀
@@ -35,12 +39,15 @@
 - 生产环境不要用 `fs.readFile` 读 `src/data` 相对路径（Nitro 产物无源文件），静态内容用 Vite `import.meta.glob` 构建期内联
 
 ## 4. ImageKit 职责边界
+
 图片与媒体：
+
 - 作为媒体库 / DAM
 - 支持 description、tags、customMetadata（title、author、category、projectId、company）
 - 公司 Logo、项目截图、证书、头像统一走 ImageKit CDN + 变换参数
 
 Markdown 文章：
+
 - .md 作为原始文件存 ImageKit 的 posts 目录
 - 不作为完整 CMS，只作原始文件存储 + CDN
 - 元数据事实源为 PostgreSQL（Prisma `Post` / `PostTranslation` / `Tag` 等），发布时同步 MongoDB 读模型
@@ -52,12 +59,14 @@ Markdown 文章：
 - 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/settings/manage?status=pending_review`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批；历史数据可用 `pnpm db:backfill` 幂等回填
 
 ## 4.1 站点内容（个人资料 / 关于页 / 作品集）数据规则
+
 - PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）与 `projects` 是 `src/data/profile.ts`、`src/data/about.ts`、`src/data/projects.ts` 文案的事实源；静态文件仅保留为 seed / 类型 / DB 异常 fallback
 - 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站长（Server Functions `requireOwner()`），保存后失效缓存并刷新根布局
 - 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）与 `/settings/manage?tab=projects`（作品集 CRUD、排序、精选 / 显隐；封面支持独立上传与作品集专用提示词 AI 生成，统一裁切为 1200×630 WebP 存入 ImageKit 并登记 `media_assets`；替换封面时清理旧托管文件；封面展示于 `/projects/github` 列表 / 详情、`/about` 精选项目与 `/experience` 项目经历卡片，缺省沿用原样式）
 - 首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染
 
 ## 5. 工作与实习经历数据规则
+
 - 数据优先放仓库内 JSON/TS 文件
 - 字段：id、category、type、company、companyLogo、role、department、location、startDate、endDate、summary、highlights、techStack、relatedProjectIds、links
 - category 支持 work / campus / project / github（经历页：work 在左栏，campus / project / github 在右栏）
@@ -67,6 +76,7 @@ Markdown 文章：
 - 公司 Logo 走 ImageKit
 
 ## 6. 文档导航（按需读取，不要默认全读）
+
 - 产品范围：docs/product/prd.md
 - 分阶段路线图：docs/product/roadmap.md
 - 架构概览：docs/architecture/overview.md
@@ -90,6 +100,7 @@ Markdown 文章：
 规则：只在当前任务涉及对应领域时读取相关文档；不要每次加载全部 docs。
 
 ## 7. 执行规范
+
 - 开始前先读取当前仓库状态，不要覆盖已有文件
 - 新增依赖用 pnpm add，新增依赖前说明原因
 - 按 docs/product/roadmap.md 分阶段推进，一次只做一个明确模块

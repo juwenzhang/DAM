@@ -10,11 +10,13 @@
 ## 1. SEO 基础约定
 
 ### 1.1 站点地址
+
 - 全站唯一来源：环境变量 `VITE_SITE_URL`（公开配置，不是密钥），当前生产域名 `https://dam.luhanxin.com`；未配置时代码回退到该地址。
 - `src/lib/seo.ts` 负责拼接绝对 URL：`canonical`、`og:url`、`og:image`、JSON-LD 里的 `url` 一律是绝对地址。
 - 线上（Vercel）务必配置：Project → Settings → Environment Variables → `VITE_SITE_URL=https://dam.luhanxin.com`，重新部署。
 
 ### 1.2 每个可索引页面必须具备
+
 - 唯一 `title`（≤ 60 字符，关键词靠前）
 - 唯一 `description`（150–160 字符，含行动号召）
 - 绝对地址 `canonical`（每页只能有一个）
@@ -24,23 +26,27 @@
 - 一个 `<h1>`，语义化 HTML，内容图片有 `alt`
 
 ### 1.3 使用 `pageHead`
+
 不要在路由里手写 meta 数组。统一调用 `src/lib/seo.ts`：
 
 ```ts
 import { pageHead, jsonLdBreadcrumb, jsonLdBlogPosting } from "#/lib/seo";
 
 export const Route = createFileRoute("/example")({
-  loader: async () => loadSomething(),          // 注意：loader 要写在 head 之前（类型推导要求）
-  head: ({ loaderData }) => pageHead({
-    title: "示例页面 | DAM",
-    description: "页面描述，150–160 字符。",
-    path: "/example",
-    type: "website",
-    jsonLd: [jsonLdBreadcrumb([
-      { name: "首页", path: "/" },
-      { name: "示例页面", path: "/example" },
-    ])],
-  }),
+  loader: async () => loadSomething(), // 注意：loader 要写在 head 之前（类型推导要求）
+  head: ({ loaderData }) =>
+    pageHead({
+      title: "示例页面 | DAM",
+      description: "页面描述，150–160 字符。",
+      path: "/example",
+      type: "website",
+      jsonLd: [
+        jsonLdBreadcrumb([
+          { name: "首页", path: "/" },
+          { name: "示例页面", path: "/example" },
+        ]),
+      ],
+    }),
   pendingComponent: ExampleSkeleton,
   errorComponent: RouteError,
   component: ExamplePage,
@@ -48,33 +54,36 @@ export const Route = createFileRoute("/example")({
 ```
 
 约定：
+
 - `path` 传站内路径，工具内部转成绝对 canonical。
 - `noIndex: true` 用于 404 / 不存在页面；此时传 `canonical: false`，避免输出指向不存在页面的 canonical。
 - 父级布局路由如果也有 `head`，传 `canonical: false`，canonical 只由具体子路由输出（TanStack HeadContent 只按 name/property 去重 meta，`<link>` 不会跨路由去重）。
 
 ### 1.4 JSON-LD 映射
-| 页面 | JSON-LD |
-| --- | --- |
-| `/` 首页 | `WebSite` + `Person` |
-| `/blog` | `BreadcrumbList` + `ItemList` |
-| `/blog/$slug` | `BlogPosting` + `BreadcrumbList` |
-| `/projects/github` | `BreadcrumbList` + `ItemList` |
-| `/projects/material-icons` | `BreadcrumbList` + `CollectionPage` |
-| `/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList` |
-| `/experience`（工作与实习合并页） | `CollectionPage` + `BreadcrumbList` |
-| `/about` | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
-| 404 / 不存在页 | 无（`noindex`） |
+
+| 页面                                     | JSON-LD                                                 |
+| ---------------------------------------- | ------------------------------------------------------- |
+| `/` 首页                                 | `WebSite` + `Person`                                    |
+| `/blog`                                  | `BreadcrumbList` + `ItemList`                           |
+| `/blog/$slug`                            | `BlogPosting` + `BreadcrumbList`                        |
+| `/projects/github`                       | `BreadcrumbList` + `ItemList`                           |
+| `/projects/material-icons`               | `BreadcrumbList` + `CollectionPage`                     |
+| `/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList`   |
+| `/experience`（工作与实习合并页）        | `CollectionPage` + `BreadcrumbList`                     |
+| `/about`                                 | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
+| 404 / 不存在页                           | 无（`noindex`）                                         |
 
 JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭合。
 
 ### 1.5 站点级文件（动态路由）
+
 不使用 `public/` 静态文件，改为服务端路由，保证 URL 与内容数据同源：
 
-| 路由 | 文件 | 内容 |
-| --- | --- | --- |
-| `/robots.txt` | `src/routes/robots[.]txt.ts` | 放行常规爬虫与 AI 爬虫，`Disallow: /api/`，指向 sitemap |
-| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` | 静态页 + 博客文章（读 posts-index）+ 作品集种子仓库 |
-| `/llms.txt` | `src/routes/llms[.]txt.ts` | 站点说明书：简介、核心页面、文章、作品集、作者信息、抓取说明 |
+| 路由           | 文件                          | 内容                                                         |
+| -------------- | ----------------------------- | ------------------------------------------------------------ |
+| `/robots.txt`  | `src/routes/robots[.]txt.ts`  | 放行常规爬虫与 AI 爬虫，`Disallow: /api/`，指向 sitemap      |
+| `/sitemap.xml` | `src/routes/sitemap[.]xml.ts` | 静态页 + 博客文章（读 posts-index）+ 作品集种子仓库          |
+| `/llms.txt`    | `src/routes/llms[.]txt.ts`    | 站点说明书：简介、核心页面、文章、作品集、作者信息、抓取说明 |
 
 三个路由都带 `Cache-Control: public, max-age=3600, s-maxage=86400`。
 
@@ -85,6 +94,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 目标：让 ChatGPT Search / Perplexity / Google AI Overviews / Claude / Copilot 等能抓取、理解并引用站点内容。
 
 ### 2.1 技术层
+
 - [x] 全站 SSR：标题、正文、meta、JSON-LD 均由服务端输出，不依赖 JS 执行。
 - [x] `robots.txt` 放行 AI 爬虫：`OAI-SearchBot`、`ChatGPT-User`、`GPTBot`、`ClaudeBot`、`Claude-User`、`anthropic-ai`、`PerplexityBot`、`Perplexity-User`、`Google-Extended`、`Bingbot`、`Applebot-Extended`、`CCBot`。
 - [x] `/llms.txt` 提供站点入口与作者实体信息。
@@ -92,6 +102,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - [x] 站点实体一致：`Person`（name: luhanxin / alternateName: juwenzhang）全站同 `@id`，`sameAs` 指向 GitHub / X / 掘金。
 
 ### 2.2 内容层（发布文章 / 页面时遵循）
+
 - 结论先行：文章 `description` 会渲染为详情页顶部 `TL;DR` 区块，同时作为 meta description、`og:description`、`BlogPosting.description`，写 2–3 句直接答案。
 - 小标题使用用户会问的句式；短段落 + 列表 + 表格。
 - 显示作者与发布时间：博客详情页已展示作者（链接到 `/about`）与 `<time>`。
@@ -101,6 +112,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - 图片、图表关键信息保留文字说明 / `alt`。
 
 ### 2.3 站外与衡量（运营动作，非代码）
+
 - 在 GitHub README、掘金、知乎等保持同一作者名与简介一致。
 - 观察来源域名 `chatgpt.com`、`perplexity.ai`、`gemini.google.com`、`copilot.microsoft.com` 的引荐流量。
 - 定期在 AI 搜索里检索核心问题，检查引用情况。
@@ -110,6 +122,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 ## 3. 路由 Loading / Error / 404 SOP
 
 ### 3.1 全局默认（`src/router.tsx`）
+
 - `defaultPendingComponent = PageSkeleton`
 - `defaultErrorComponent = RouteError`
 - `defaultNotFoundComponent = RouteNotFound`
@@ -117,24 +130,26 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - `defaultPendingMinMs = 300`：一旦显示骨架屏，至少停留 300ms，避免闪一下。
 
 ### 3.2 骨架屏组件（`src/components/layout/RouteStates.tsx`）
-| 组件 | 使用位置 |
-| --- | --- |
-| `PageSkeleton` | 未单独配置的带 loader 路由（全局默认） |
-| `HomeSkeleton` | `/` |
-| `BlogListSkeleton` | `/blog` |
-| `BlogDetailSkeleton` | `/blog/$slug` |
-| `ProjectsSkeleton` | `/projects/github` |
-| `RepoLayoutSkeleton` | `/projects/github/$owner/$repo` 父布局 |
-| `RepoOverviewSkeleton` | `/projects/github/$owner/$repo/` 概览子路由 |
-| `ReadmeSkeleton` | `readme` / `readme-zh` |
-| `CodeSkeleton` | `code` |
-| `RouteError` | 全局错误兜底（`reset()` + `router.invalidate()` 重试） |
-| `RouteNotFound` / `BlogNotFound` / `ProjectNotFound` | 404 |
+
+| 组件                                                 | 使用位置                                               |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| `PageSkeleton`                                       | 未单独配置的带 loader 路由（全局默认）                 |
+| `HomeSkeleton`                                       | `/`                                                    |
+| `BlogListSkeleton`                                   | `/blog`                                                |
+| `BlogDetailSkeleton`                                 | `/blog/$slug`                                          |
+| `ProjectsSkeleton`                                   | `/projects/github`                                     |
+| `RepoLayoutSkeleton`                                 | `/projects/github/$owner/$repo` 父布局                 |
+| `RepoOverviewSkeleton`                               | `/projects/github/$owner/$repo/` 概览子路由            |
+| `ReadmeSkeleton`                                     | `readme` / `readme-zh`                                 |
+| `CodeSkeleton`                                       | `code`                                                 |
+| `RouteError`                                         | 全局错误兜底（`reset()` + `router.invalidate()` 重试） |
+| `RouteNotFound` / `BlogNotFound` / `ProjectNotFound` | 404                                                    |
 
 - 骨架屏使用 `.skeleton` 类（`src/styles.css` 的流光动画，暗/亮主题自适应），容器带 `aria-busy="true"`、`aria-live="polite"` 与 `sr-only` 文本。
 - 数据加载仍通过 route `loader` + Server Functions；SSR 首屏直接输出真实内容，骨架屏在客户端导航且数据未就绪时显示。
 
 ### 3.3 404 与错误
+
 - 不存在资源在 loader 中 `throw notFound()`，并配置 `notFoundComponent`，SSR 返回真正的 **404 状态码**（当前用于 `/blog/$slug`、项目详情、`/$` 兜底路由）。
 - 页面 500 / loader 异常由 `RouteError` 捕获，显示「重试 / 返回首页」，不出现白屏。
 - 骨架屏组件不要用数组下标做 key（Biome `noArrayIndexKey`），使用固定槽位 key。
@@ -170,6 +185,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 ## 6. 验证 SOP
 
 ### 6.1 本地命令
+
 ```bash
 pnpm exec tsc --noEmit          # 类型检查
 pnpm exec biome check <files>   # 代码规范 / 格式
@@ -177,6 +193,7 @@ pnpm build                      # 生产构建（同时重新生成 routeTree.ge
 ```
 
 ### 6.2 预览环境检查 SSR 输出
+
 ```bash
 pnpm preview --port 4173
 # 另开终端：
@@ -187,20 +204,23 @@ curl -s http://localhost:4173/robots.txt
 curl -s http://localhost:4173/sitemap.xml
 curl -s http://localhost:4173/llms.txt
 ```
+
 检查点：
+
 - 每个页面只有一个 `<title>`、一个 `rel="canonical"`，`og:title` / `og:url` 与当前页一致。
 - 博客详情存在 `BlogPosting` JSON-LD 与 `article:published_time`。
 - 嵌套路由（项目详情子页）只有一个 canonical，父布局的 `SoftwareSourceCode` 仍在。
 - 不存在的文章 / 项目 / 路径返回 404 且带 `noindex`。
 
 ### 6.3 上线后外部工具
-| 工具 | 用途 |
-| --- | --- |
-| Google Search Console | 提交 `/sitemap.xml`，查看索引状态与查询表现 |
-| Bing Webmaster Tools | Bing 索引与 sitemap |
-| Facebook Sharing Debugger / LinkedIn Post Inspector | 检查 `og:*` 分享卡片 |
-| Schema Markup Validator / Rich Results Test | 校验 JSON-LD |
-| PageSpeed Insights / Lighthouse | Core Web Vitals 与 SEO 评分 |
+
+| 工具                                                | 用途                                        |
+| --------------------------------------------------- | ------------------------------------------- |
+| Google Search Console                               | 提交 `/sitemap.xml`，查看索引状态与查询表现 |
+| Bing Webmaster Tools                                | Bing 索引与 sitemap                         |
+| Facebook Sharing Debugger / LinkedIn Post Inspector | 检查 `og:*` 分享卡片                        |
+| Schema Markup Validator / Rich Results Test         | 校验 JSON-LD                                |
+| PageSpeed Insights / Lighthouse                     | Core Web Vitals 与 SEO 评分                 |
 
 ---
 

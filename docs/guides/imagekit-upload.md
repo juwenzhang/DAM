@@ -6,14 +6,14 @@
 
 **结论：本项目选择 ImageKit。**
 
-| 维度 | ImageKit | Cloudinary |
-|---|---|---|
-| 与现有架构的契合度 | ✅ `CLAUDE.md`、`.env.example`、`content-workflow.md`、`visual-assets.md` 已按 ImageKit 设计（posts 目录、`posts-index.json`、Logo / 封面走 CDN） | 需要改动环境变量、架构文档、发布流程与后续封装 |
-| 图片变换 | URL 参数即可完成缩放、裁剪、格式（WebP / AVIF）、质量、DPR | 同样很强，变换参数体系类似 |
-| 原始文件（`.md`）存储 | 支持非图片原始文件存储 + CDN 分发，适合博客 `.md` | 支持 raw 资源，但 Cloudinary 更偏图片 / 视频托管 |
-| 媒体库 / DAM | 支持 folder、tags、customMetadata（title / author / category / projectId / company） | 支持，且有更强的 AI 标注 / 资产治理 |
-| 上传方式 | 服务端 SDK 上传 + 客户端直传（服务端签发临时凭证） | 服务端 SDK + 上传 Widget（开箱更丰富） |
-| 成本 | 有免费额度，个人项目足够（以官网为准） | 也有免费额度（credits 制，以官网为准） |
+| 维度                  | ImageKit                                                                                                                                          | Cloudinary                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 与现有架构的契合度    | ✅ `CLAUDE.md`、`.env.example`、`content-workflow.md`、`visual-assets.md` 已按 ImageKit 设计（posts 目录、`posts-index.json`、Logo / 封面走 CDN） | 需要改动环境变量、架构文档、发布流程与后续封装   |
+| 图片变换              | URL 参数即可完成缩放、裁剪、格式（WebP / AVIF）、质量、DPR                                                                                        | 同样很强，变换参数体系类似                       |
+| 原始文件（`.md`）存储 | 支持非图片原始文件存储 + CDN 分发，适合博客 `.md`                                                                                                 | 支持 raw 资源，但 Cloudinary 更偏图片 / 视频托管 |
+| 媒体库 / DAM          | 支持 folder、tags、customMetadata（title / author / category / projectId / company）                                                              | 支持，且有更强的 AI 标注 / 资产治理              |
+| 上传方式              | 服务端 SDK 上传 + 客户端直传（服务端签发临时凭证）                                                                                                | 服务端 SDK + 上传 Widget（开箱更丰富）           |
+| 成本                  | 有免费额度，个人项目足够（以官网为准）                                                                                                            | 也有免费额度（credits 制，以官网为准）           |
 
 Cloudinary 本身不差，视频处理和上传 Widget 甚至更成熟；但本项目已经以 ImageKit 为唯一 DAM 做了架构约束与文档约定，且当前核心需求是「图片 CDN 变换 + Markdown 原始文件存储」，ImageKit 完全覆盖，**没有必要引入两套 CDN，也不值得为此推翻既有文档**。
 

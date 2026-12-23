@@ -5,11 +5,11 @@
 
 当前接入的服务：
 
-| 服务 | Vercel Marketplace 集成 | 注入的主要变量 |
-|---|---|---|
-| MongoDB | **MongoDB Atlas** | `MONGODB_URI` |
-| Supabase（含 Postgres） | **Supabase** | `POSTGRES_*`、`SUPABASE_*`、`VITE_PUBLIC_SUPABASE_*` |
-| Redis | **Upstash for Redis** | `REDIS_URL` |
+| 服务                    | Vercel Marketplace 集成 | 注入的主要变量                                       |
+| ----------------------- | ----------------------- | ---------------------------------------------------- |
+| MongoDB                 | **MongoDB Atlas**       | `MONGODB_URI`                                        |
+| Supabase（含 Postgres） | **Supabase**            | `POSTGRES_*`、`SUPABASE_*`、`VITE_PUBLIC_SUPABASE_*` |
+| Redis                   | **Upstash for Redis**   | `REDIS_URL`                                          |
 
 > 说明：这些变量目前用于基础设施就绪与后续功能接入；代码中尚未读取时不影响现有页面运行（缺失即降级）。
 > ImageKit、GitHub Token、GitHub OAuth 登录、`VITE_SITE_URL` 不是 Vercel Integration，仍在 Vercel → Settings → Environment Variables 手动配置。
@@ -42,6 +42,7 @@
 6. 验证：Vercel → Settings → Environment Variables 中能看到 `MONGODB_URI`；本地拉到 `.env.local` 后重启 `pnpm dev`。
 
 注意：
+
 - Atlas 默认会为集成创建数据库用户并配置网络访问；如手动改动 Atlas 的 IP Access List / 用户密码，需同步更新连接串，否则连接会失败。
 - `MONGODB_URI` 仅服务端使用，**禁止**加 `VITE_` 前缀。
 
@@ -79,6 +80,7 @@
 6. 验证：Vercel 环境变量列表中确认上述变量存在；本地 `vercel env pull .env.local` 后检查。
 
 密钥边界：
+
 - 可公开（可加 `VITE_PUBLIC_` 前缀下发浏览器）：`VITE_PUBLIC_SUPABASE_URL`、`VITE_PUBLIC_SUPABASE_ANON_KEY`、`VITE_PUBLIC_SUPABASE_PUBLISHABLE_KEY`。
 - 仅服务端：`SUPABASE_SERVICE_ROLE_KEY`、`SUPABASE_SECRET_KEY`、`SUPABASE_JWT_SECRET`、`POSTGRES_PASSWORD` 及所有 `POSTGRES_*` 连接串。
 - 新的 Supabase 项目优先使用 `sb_publishable_...` / `sb_secret_...`；`ANON_KEY` / `SERVICE_ROLE_KEY` 为兼容旧版保留。
@@ -98,6 +100,7 @@
 6. 验证：Vercel 环境变量中存在 `REDIS_URL`；本地同步后重启 `pnpm dev`。
 
 注意：
+
 - `REDIS_URL` 含密码，仅服务端使用，禁止 `VITE_` 前缀。
 - 若在 Upstash 控制台轮换密码或删除数据库，需要重新同步 Vercel 中的环境变量并重新部署。
 
@@ -117,12 +120,12 @@ Authorization callback URL 线上填 `https://dam.luhanxin.com/api/auth/github`�
 
 以下变量在 Vercel → Settings → Environment Variables 手动新增，本地写入 `.env.local`：
 
-| 变量 | 说明 |
-|---|---|
-| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT` | ImageKit 控制台 Developer Options 获取 |
-| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN` | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」 |
+| 变量                                                                            | 说明                                                                              |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT`        | ImageKit 控制台 Developer Options 获取                                            |
+| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`                                             | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」                |
 | `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET` | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」 |
-| `VITE_SITE_URL` | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md` |
+| `VITE_SITE_URL`                                                                 | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md`              |
 
 ## 6. 检查清单
 

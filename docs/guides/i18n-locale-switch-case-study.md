@@ -65,7 +65,7 @@ router.history.flush();
 在 `src/router.tsx` 中设置：
 
 ```ts
-defaultStaleTime: Number.POSITIVE_INFINITY
+defaultStaleTime: Number.POSITIVE_INFINITY;
 ```
 
 这样数据默认保持新鲜；需要刷新时通过 `invalidate` 显式触发。对内容型站点来说，路由级数据在会话内保持稳定更符合预期。
@@ -83,18 +83,14 @@ Paraglide 生成的 `m.*()` 会隐式读取全局 locale，调用时并不通过
 ```ts
 export function useLocale() {
   return useRouterState({
-    select: (state) =>
-      extractLocaleFromUrl(state.location.publicHref) ?? getLocale(),
+    select: (state) => extractLocaleFromUrl(state.location.publicHref) ?? getLocale(),
   });
 }
 
 export function useM(): Messages {
   "use no memo";
   const locale = useLocale();
-  const localized = useMemo(
-    () => ({ locale, messages: { ...messagesModule.m } }),
-    [locale],
-  );
+  const localized = useMemo(() => ({ locale, messages: { ...messagesModule.m } }), [locale]);
   return localized.messages;
 }
 ```

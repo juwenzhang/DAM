@@ -3,6 +3,7 @@
 本路线图按阶段推进：每个阶段只做一个明确模块，阶段之间有依赖（完成前一阶段的前置条件）。
 
 ## 阶段 0：初始化纠偏 — 已完成
+
 - [x] 检查 CLI 生成结果
 - [x] 删除 package-lock.json（如有），统一 pnpm
 - [x] 确认 Biome / Query / Shadcn / Compiler / Paraglide 接入
@@ -11,6 +12,7 @@
 验收：pnpm dev 可启动；无 npm/yarn 锁文件
 
 ## 阶段 1：内容闭环 — 已完成
+
 - [x] posts-index.json 读取与 Markdown 解析
 - [x] 博客列表/详情
 - [x] sanitize + 代码高亮（含 Mermaid / GFM 表格 / 代码复制）
@@ -20,6 +22,7 @@
 验收：无密钥可用 mock 渲染文章
 
 ## 阶段 2：作品集、工作与实习经历 — 已完成
+
 - [x] 作品集页面（GitHub 动态元数据、排序、语言占比、活跃度、提交记录、README、代码浏览）
 - [x] /work、/internship、/experience
 - [x] endDate null 显示“至今”
@@ -28,6 +31,7 @@
 验收：筛选与时间线正常
 
 ## 阶段 3：统计与 API 聚合 — 已完成
+
 - [x] GitHub 服务端代理封装（仓库 / commits / 活动 / language / README / code）
 - [x] 可降级卡片/图表
 - [x] TanStack Query 缓存与错误处理
@@ -36,6 +40,7 @@
 验收：外部 API 失败时页面不崩
 
 ## 阶段 4：优化与部署 — 进行中
+
 - [x] SEO / GEO：每页 head、canonical、OG / Twitter、JSON-LD、robots.txt、sitemap.xml、llms.txt、默认 OG 图
 - [x] 骨架屏（按路由定制）、错误边界、404 状态码
 - [x] Link 预加载（intent + 30s 预加载缓存）
@@ -51,6 +56,7 @@
 > 2026-12-20 完成 SEO / GEO 与路由体验优化，记录见 `docs/guides/seo-geo.md` 与 `docs/adr/ep-2-seo-geo-route-states.md`。
 
 ## 阶段 5：国际化（i18n）— 进行中
+
 - [x] Paraglide 启用 `zh-CN` 默认 + `en`（`/en/...` URL 前缀）
 - [x] SSR middleware + TanStack Router URL rewrite + Header 语言切换
 - [x] 文案统一收敛到 `messages/zh-CN.json` 与 `messages/en.json`
@@ -63,6 +69,7 @@
 记录见 `docs/guides/i18n.md`。
 
 ## 后续建议
+
 - 线上配置真实域名 `VITE_SITE_URL=https://dam.luhanxin.com`（Vercel 环境变量 + 火山引擎 DNS 解析，见 `docs/guides/development.md`），提交 sitemap 到 Google Search Console / Bing Webmaster Tools
 - 接入 ImageKit（博客原始文件与图片素材）并保持现有 Server Functions / 内容索引结构
 - 统计看板（Stats）页面按需启用

@@ -96,7 +96,7 @@ replace: (path, state, navigateOpts) => {
   const currentIndex = location.state[stateIndexKey];
   state = assignKeyAndIndex(currentIndex, state);
   // ...
-}
+};
 
 function assignKeyAndIndex(index, state) {
   const key = createRandomKey();
@@ -113,12 +113,12 @@ function assignKeyAndIndex(index, state) {
 
 中英文切换时发生的变化是：
 
-| 维度 | 切换前 `/` | 切换后 `/en/` | 是否变化 |
-| --- | --- | --- | --- |
-| 浏览器 public URL | `/` | `/en/` | 变化 |
-| rewrite 后的 canonical `location.href` | `/` | `/` | **不变** |
-| history entry 的 `__TSR_key` | `key-A` | `key-B`（新随机值） | **变化** |
-| `scrollRestoration` 默认 key | `key-A` | `key-B` | **变化** |
+| 维度                                   | 切换前 `/` | 切换后 `/en/`       | 是否变化 |
+| -------------------------------------- | ---------- | ------------------- | -------- |
+| 浏览器 public URL                      | `/`        | `/en/`              | 变化     |
+| rewrite 后的 canonical `location.href` | `/`        | `/`                 | **不变** |
+| history entry 的 `__TSR_key`           | `key-A`    | `key-B`（新随机值） | **变化** |
+| `scrollRestoration` 默认 key           | `key-A`    | `key-B`             | **变化** |
 
 ### 3.3 为什么最终会“回到顶部”
 
@@ -133,7 +133,7 @@ if (shouldResetScroll && fromCacheKey && fromCacheKey !== cacheKey) {
   if (fromElementEntries) {
     let toElementEntries = scrollRestorationCache[cacheKey];
     for (const elementSelector in fromElementEntries) {
-      if (elementSelector === 'window') {
+      if (elementSelector === "window") {
         if (shouldResetScroll) {
           continue; // ← 关键：窗口滚动条目的快照不会复制到新 key
         }
@@ -195,7 +195,7 @@ if (!windowRestored) {
 在 `src/router.tsx` 中确认启用了：
 
 ```ts
-scrollRestoration: true
+scrollRestoration: true;
 ```
 
 再去 `node_modules` 里读实际版本的实现，确认滚动恢复的默认 key 逻辑：
@@ -246,11 +246,11 @@ router.subscribe("onRendered", (event) => {
 
 修复后已验证：
 
-| 步骤 | URL | `html lang` | `scrollY` |
-| --- | --- | --- | --- |
-| 切换前（滚动到 650） | `/` | `zh-CN` | `650` |
-| 点击 EN | `/en/` | `en` | `650` |
-| 点击中文 | `/` | `zh-CN` | `650` |
+| 步骤                 | URL    | `html lang` | `scrollY` |
+| -------------------- | ------ | ----------- | --------- |
+| 切换前（滚动到 650） | `/`    | `zh-CN`     | `650`     |
+| 点击 EN              | `/en/` | `en`        | `650`     |
+| 点击中文             | `/`    | `zh-CN`     | `650`     |
 
 ---
 
@@ -287,12 +287,12 @@ const router = createTanStackRouter({
 
 ### 5.3 为什么不采用其他方案
 
-| 方案 | 问题 |
-| --- | --- |
-| 切换后手动 `window.scrollTo(0, oldY)` | 需要自己处理布局、图片加载、嵌套滚动容器、前进后退，容易产生抖动和竞态 |
-| `setTimeout(..., 0)` 等 Router 渲染后再滚动 | 时序脆弱，且会干扰其它导航的滚动恢复 |
-| 关闭 `scrollRestoration` | 会丢失浏览器前进 / 后退时的滚动恢复能力 |
-| 把语言切换改成 `push` | 会在浏览器历史里留下重复页面，后退体验变差；当前用 `replace` 是对的 |
+| 方案                                                   | 问题                                                                          |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 切换后手动 `window.scrollTo(0, oldY)`                  | 需要自己处理布局、图片加载、嵌套滚动容器、前进后退，容易产生抖动和竞态        |
+| `setTimeout(..., 0)` 等 Router 渲染后再滚动            | 时序脆弱，且会干扰其它导航的滚动恢复                                          |
+| 关闭 `scrollRestoration`                               | 会丢失浏览器前进 / 后退时的滚动恢复能力                                       |
+| 把语言切换改成 `push`                                  | 会在浏览器历史里留下重复页面，后退体验变差；当前用 `replace` 是对的           |
 | 每次切换改成 `router.navigate({ resetScroll: false })` | 改动面更大，仍可能触发 loader / 路由匹配；当前已有稳定的 history.replace 链路 |
 
 核心思路是：**让“同一逻辑页面的不同语言版本”拥有同一个滚动恢复 key，而不是在切换后手动补滚动。**
@@ -310,18 +310,18 @@ const router = createTanStackRouter({
 
 ## 6. 利用到的 TanStack Router 特性
 
-| 特性 / API | 在 DAM 中的作用 | 关键点 |
-| --- | --- | --- |
-| `scrollRestoration: true` | 由 Router 统一管理滚动恢复，替代手写 `scrollTo` | 会接管浏览器 `history.scrollRestoration`，按 key 缓存窗口与嵌套容器位置 |
-| `getScrollRestorationKey(location)` | 指定稳定的滚动恢复 key | 这是本次修复的核心；用 canonical `location.href` 替代易变的 `__TSR_key` |
-| `rewrite.input` / `rewrite.output` | 让浏览器公开 URL 与内部 canonical 路由解耦 | 内部 `location.href` 不包含 `/en` 前缀，因此跨语言稳定；同时保留 Paraglide 的 URL 策略 |
-| `router.history.replace()` / `flush()` | 客户端静默替换语言前缀 URL | 不 reload、不重发 Server Functions；注意 replace 会生成新 `__TSR_key`，因此需要自定义 scroll key |
-| `useRouterState({ select })` | `useLocale()` 订阅 `location.publicHref` 解析 locale | 通过 selector 精确订阅，避免无关状态导致重渲染 |
-| `defaultStaleTime` | 防止同 canonical 路径被判定为 stale 后重跑 loader | 与自定义路由级缓存、`invalidate` 配合 |
-| `defaultPreload: "intent"` / `defaultPreloadDelay` / `defaultPreloadStaleTime` / `defaultPreloadGcTime` | 悬停 / 触摸即预加载目标路由 | 与滚动恢复无冲突；预加载不会改变当前历史记录 |
-| `defaultPendingComponent` / `defaultErrorComponent` / `defaultNotFoundComponent` / `defaultPendingMs` / `defaultPendingMinMs` | 全局骨架屏、错误边界与 404 体验 | 滚动恢复在 `onRendered` 之后进行，骨架屏期间不会误判最终滚动位置 |
-| `loader`、`notFound()`、`pageHead()` | 路由级数据加载、404 状态码、SEO / GEO | 与 Server Functions、静态数据构建期内联配合 |
-| TanStack Query + `setupRouterSsrQueryIntegration` | SSR Query 脱水 / 注水、客户端缓存 | 语言切换不重建 QueryClient，数据不重发 |
+| 特性 / API                                                                                                                    | 在 DAM 中的作用                                      | 关键点                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `scrollRestoration: true`                                                                                                     | 由 Router 统一管理滚动恢复，替代手写 `scrollTo`      | 会接管浏览器 `history.scrollRestoration`，按 key 缓存窗口与嵌套容器位置                          |
+| `getScrollRestorationKey(location)`                                                                                           | 指定稳定的滚动恢复 key                               | 这是本次修复的核心；用 canonical `location.href` 替代易变的 `__TSR_key`                          |
+| `rewrite.input` / `rewrite.output`                                                                                            | 让浏览器公开 URL 与内部 canonical 路由解耦           | 内部 `location.href` 不包含 `/en` 前缀，因此跨语言稳定；同时保留 Paraglide 的 URL 策略           |
+| `router.history.replace()` / `flush()`                                                                                        | 客户端静默替换语言前缀 URL                           | 不 reload、不重发 Server Functions；注意 replace 会生成新 `__TSR_key`，因此需要自定义 scroll key |
+| `useRouterState({ select })`                                                                                                  | `useLocale()` 订阅 `location.publicHref` 解析 locale | 通过 selector 精确订阅，避免无关状态导致重渲染                                                   |
+| `defaultStaleTime`                                                                                                            | 防止同 canonical 路径被判定为 stale 后重跑 loader    | 与自定义路由级缓存、`invalidate` 配合                                                            |
+| `defaultPreload: "intent"` / `defaultPreloadDelay` / `defaultPreloadStaleTime` / `defaultPreloadGcTime`                       | 悬停 / 触摸即预加载目标路由                          | 与滚动恢复无冲突；预加载不会改变当前历史记录                                                     |
+| `defaultPendingComponent` / `defaultErrorComponent` / `defaultNotFoundComponent` / `defaultPendingMs` / `defaultPendingMinMs` | 全局骨架屏、错误边界与 404 体验                      | 滚动恢复在 `onRendered` 之后进行，骨架屏期间不会误判最终滚动位置                                 |
+| `loader`、`notFound()`、`pageHead()`                                                                                          | 路由级数据加载、404 状态码、SEO / GEO                | 与 Server Functions、静态数据构建期内联配合                                                      |
+| TanStack Query + `setupRouterSsrQueryIntegration`                                                                             | SSR Query 脱水 / 注水、客户端缓存                    | 语言切换不重建 QueryClient，数据不重发                                                           |
 
 ---
 
@@ -408,7 +408,7 @@ beforeLoad: ({ location }) => {
   if (needRedirect(location)) {
     throw redirect({ to: "/projects/github", replace: true });
   }
-}
+};
 ```
 
 **注意**：重定向默认会重新执行滚动策略；如果重定向目标是同一逻辑页面，确认 key 规则和 `resetScroll` 行为一致。
@@ -437,13 +437,13 @@ beforeLoad: ({ location }) => {
 
 ### 7.7 其它可按需评估的能力
 
-| 特性 | 潜在场景 | 建议 |
-| --- | --- | --- |
-| `viewTransition` | 页面切换过渡动画 | 作为渐进增强，尊重 `prefers-reduced-motion`，与现有装饰动效统一节奏 |
-| `remountDeps` | 某些详情页在参数变化时需要强制重置局部组件状态 | 谨慎使用，优先通过 key / props 管理；注意不要影响滚动恢复 |
-| Route masking | 长 URL 展示为更友好的公开路径 | 只有在确有需求时引入，并确保 masked / canonical 身份与 scroll key 规则一致 |
-| `defaultStructuralSharing` | 减少大对象引用变化导致的无效渲染 | 结合 React Compiler 与 Query 的结构共享评估 |
-| TanStack Start Server Functions + middleware | 新 API、鉴权、缓存、限流 | 继续遵守“所有第三方 API 经服务端代理、密钥仅服务端”的硬约束 |
+| 特性                                         | 潜在场景                                       | 建议                                                                       |
+| -------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| `viewTransition`                             | 页面切换过渡动画                               | 作为渐进增强，尊重 `prefers-reduced-motion`，与现有装饰动效统一节奏        |
+| `remountDeps`                                | 某些详情页在参数变化时需要强制重置局部组件状态 | 谨慎使用，优先通过 key / props 管理；注意不要影响滚动恢复                  |
+| Route masking                                | 长 URL 展示为更友好的公开路径                  | 只有在确有需求时引入，并确保 masked / canonical 身份与 scroll key 规则一致 |
+| `defaultStructuralSharing`                   | 减少大对象引用变化导致的无效渲染               | 结合 React Compiler 与 Query 的结构共享评估                                |
+| TanStack Start Server Functions + middleware | 新 API、鉴权、缓存、限流                       | 继续遵守“所有第三方 API 经服务端代理、密钥仅服务端”的硬约束                |
 
 ---
 

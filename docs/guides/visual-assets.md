@@ -2,12 +2,12 @@
 
 位置：`src/components/decor/`。纯 CSS / SVG 实现，零外部资源，双主题自动适配。
 
-| 组件 | 用途 | 放置要求 |
-| --- | --- | --- |
-| `<Petals />` | 飘落花瓣粒子 | 父容器需 `relative`，组件自带 overflow-hidden |
-| `<Ambient />` | hero 环境光晕 | 父容器需 `relative` |
-| `<CatEars />` | 头像猫耳装饰 | 绝对定位在头像环上方，父容器需 `relative` |
-| `<Ornament />` | section 分隔饰件 | 直接放入 section 之间 |
+| 组件           | 用途             | 放置要求                                      |
+| -------------- | ---------------- | --------------------------------------------- |
+| `<Petals />`   | 飘落花瓣粒子     | 父容器需 `relative`，组件自带 overflow-hidden |
+| `<Ambient />`  | hero 环境光晕    | 父容器需 `relative`                           |
+| `<CatEars />`  | 头像猫耳装饰     | 绝对定位在头像环上方，父容器需 `relative`     |
+| `<Ornament />` | section 分隔饰件 | 直接放入 section 之间                         |
 
 ## 规则
 
