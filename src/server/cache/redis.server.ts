@@ -147,3 +147,70 @@ export async function deleteCacheKey(key: string): Promise<void> {
 		// ignore
 	}
 }
+
+export interface RateLimitBucketResult {
+	allowed: boolean;
+	count: number;
+	resetSeconds: number;
+}
+
+const RATE_LIMIT_LUA = `
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+local cost = tonumber(ARGV[1])
+local limit = tonumber(ARGV[2])
+local window = tonumber(ARGV[3])
+if current + cost > limit then
+  local ttl = redis.call('TTL', KEYS[1])
+  if ttl < 0 then ttl = window end
+  return {0, current, ttl}
+end
+local nextValue = redis.call('INCRBY', KEYS[1], cost)
+if nextValue == cost then
+  redis.call('EXPIRE', KEYS[1], window)
+end
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 0 then
+  redis.call('EXPIRE', KEYS[1], window)
+  ttl = window
+end
+return {1, nextValue, ttl}
+`;
+
+/**
+ * Redis 固定窗口限流：通过 Lua 原子执行「检查 + 递增 + 设置过期」。
+ * Redis 不可用时返回 null，由调用方降级到进程内内存桶。
+ */
+export async function consumeRateLimitBucket(
+	key: string,
+	cost: number,
+	limit: number,
+	windowSeconds: number,
+): Promise<RateLimitBucketResult | null> {
+	const client = getRedis();
+	if (!client) return null;
+	try {
+		await ensureConnected(client);
+		const raw = await client.eval(
+			RATE_LIMIT_LUA,
+			1,
+			key,
+			String(cost),
+			String(limit),
+			String(windowSeconds),
+		);
+		if (!Array.isArray(raw) || raw.length < 3) return null;
+		const allowed = Number(raw[0]) === 1;
+		const count = Number(raw[1]);
+		const resetSeconds = Number(raw[2]);
+		if (!Number.isFinite(count) || !Number.isFinite(resetSeconds)) {
+			return null;
+		}
+		return {
+			allowed,
+			count,
+			resetSeconds: Math.max(0, resetSeconds),
+		};
+	} catch {
+		return null;
+	}
+}

@@ -184,7 +184,7 @@ export async function markAllNotificationsRead(
 	return updated.count;
 }
 
-export async function getNotificationSummaryForActor(actor: Actor) {
+export async function getNotificationSummaryForActor(actor: Actor, limit = 20) {
 	if (!isSignedInActor(actor)) {
 		return { signedIn: false as const, items: [] as NotificationView[] };
 	}
@@ -196,7 +196,7 @@ export async function getNotificationSummaryForActor(actor: Actor) {
 		};
 	}
 	const [items, unread] = await Promise.all([
-		listNotifications(actor.userId, 20),
+		listNotifications(actor.userId, limit),
 		getUnreadNotificationCount(actor.userId),
 	]);
 	return { signedIn: true as const, items, unread };

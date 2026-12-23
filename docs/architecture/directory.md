@@ -230,6 +230,7 @@ MQ 的两种接入必须分开：
 | 7    | 增加 `/api/v1` 与 MCP 通用 runtime                                                    | 已完成       |
 | 8    | 用户管理 + 通知 outbox + 邮件 Provider 适配 + API Key                                 | 已完成       |
 | 9    | 迁移剩余 `features`：media / experience / GitHub 首页组件 / about 分享到 `modules`    | 已完成       |
+| 10   | 完善 `/api/v1` 写接口：文章更新 / 审稿 / 媒体上传 / 作品集与站点写接口 + 新 scopes    | 已完成       |
 
 ### 阶段 9 落地位置
 
@@ -238,6 +239,17 @@ MQ 的两种接入必须分开：
 - `src/modules/github/web/`：`profile.functions.ts`（首页 GitHub 资料 / 贡献 / 动态）、`components.tsx`
 - `src/modules/site/web/share-resume.tsx`：关于页简历分享组件
 - `src/data/experience.ts` 已移除，经历数据归位到 `modules/experience/seed/experience.seed.ts`
+
+### 阶段 10 落地位置
+
+- 文章 API：`src/routes/api/v1/posts.ts`（`mine=true` 查询自己的文章）、`src/routes/api/v1/posts.$slug.ts`（新增 `PATCH` 局部更新，按 `posts:write` / `posts:publish` 校验；`source=true` 读取草稿 / 私有文章 Markdown 原文）
+- 审核 API：`src/routes/api/v1/reviews.ts`（`GET` 待审核列表、`POST` 提交 / 通过 / 驳回）
+- 媒体 API：`src/routes/api/v1/media.ts` + `src/modules/media/application/media.service.server.ts`（`multipart/form-data` 上传，登记 `media_assets`）
+- 作品集 / 站点写 API：`src/routes/api/v1/projects.ts`、`src/routes/api/v1/projects.$id.ts`、`src/routes/api/v1/site.ts`
+- 通知 / 用户管理 API：`src/routes/api/v1/notifications.ts`、`notifications.$id.ts`、`notifications.read-all.ts`、`users.ts`、`users.$id.ts`
+- OpenAPI / Swagger：`src/server/http/openapi.server.ts`、`src/routes/api/v1/openapi[.]json.ts`、`src/routes/api-docs.tsx`（站点文档页面，随明暗主题适配，含获取 API Key 入口）
+- `/api/v1` 限流：`src/server/http/api-rate-limit.server.ts` + `src/server/cache/redis.server.ts::consumeRateLimitBucket`（API Key / Cookie 会话 / 匿名 IP + UA 分层限额，全局 IP + UA 兜底，Redis Lua 原子计数，内存降级）
+- API Key scopes 扩展：`posts:read_own`、`posts:review`、`media:write`、`projects:write`、`site:write`、`notifications:read`、`notifications:write`、`users:read`、`users:write`
 
 ### 后续演进方向
 

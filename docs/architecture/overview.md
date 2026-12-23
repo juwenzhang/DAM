@@ -21,8 +21,8 @@
 ## 目录与模块
 
 - `src/routes/`：file-based 路由
-  - 页面：`/`、`/account/api-keys`（个人 API Key 管理）、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
-  - 服务端路由：`api/v1/{me,posts,posts.$slug,projects,site}.ts`（REST API v1，统一 `{ data }` / `{ error }` 与 `X-API-Version: v1`，支持 Cookie 与 API Key）、`api/internal/outbox.ts`（Outbox 补偿端点，`CRON_SECRET` 保护）、`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
+  - 页面：`/`、`/account/api-keys`（个人 API Key 管理）、`/api-docs`（API 文档页面：Swagger UI + 获取 API Key 入口）、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
+  - 服务端路由：`api/v1/{me,posts,posts.$slug,reviews,media,projects,projects.$id,site,notifications,notifications.$id,notifications.read-all,users,users.$id,openapi[.]json}.ts`（REST API v1，统一 `{ data }` / `{ error }` 与 `X-API-Version: v1`，支持 Cookie 与 API Key）、`api/internal/outbox.ts`（Outbox 补偿端点，`CRON_SECRET` 保护）、`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
 - `src/modules/auth/`：统一认证主体与 API Key
   - `contracts/`：`actor.ts`（`Actor` 类型与权限断言）、`viewer.ts`、`api-key.ts`（API Key DTO / scope 元数据）
   - `application/`：`auth.service.server.ts`（GitHub 身份与 Cookie 登录态）、`actor.service.server.ts`（Cookie 登录态 → Actor、`requireOwnerActor`）、`api-key.service.server.ts`（API Key 管理用例）、`api-key-actor.server.ts`（`/api/v1` Bearer API Key → Actor、scope 校验）、`cli-actor.server.ts`（本地维护脚本站长 Actor）
@@ -49,6 +49,7 @@
   - `web/functions.ts`：作品集 GitHub Server Functions、缓存与降级；`web/profile.functions.ts`：首页 GitHub 资料 / 贡献 / 动态 Server Functions；`web/components.tsx`：首页统计条与贡献热力图；`infrastructure/request-auth.server.ts`：解析 `Authorization: Bearer` / `X-GitHub-Token` 的请求级 Octokit 上下文
 - `src/modules/media/`：ImageKit 媒体与封面能力
   - `domain/imagekit-paths.ts`：ImageKit 目录约定、路径规范化与 CDN URL 生成（前后端共享）
+  - `application/media.service.server.ts`：按 Actor 权限上传媒体、校验目录 / 大小并登记 `media_assets`
   - `infrastructure/imagekit.server.ts`：上传 / 读取 / 列举 / 删除文件；`infrastructure/cover.server.ts`：博客与作品集封面提示词、AI 生成与回退渲染
 - `src/modules/mcp/`：MCP 平台与套件
   - `contracts/`：`permissions.ts` 权限矩阵与工具元数据、`types.ts` 管理视图与 `McpAuthContext` 类型、`remote.ts` 远程连接 / 工具响应类型
@@ -59,7 +60,7 @@
 - `src/server/mail/`：邮件 Provider 适配——`types.ts`（`MailProvider` 契约）、`resend.server.ts`（Resend 实现）、`index.server.ts`（按环境变量解析 Provider / `sendMail`）
 - `src/server/outbox/`：Outbox 运行时——`outbox.server.ts`（事务内入队、原子领取、失败退避重试）
 - `src/server/mcp/`：MCP 平台运行时——`http-handler.server.ts`（无状态端点通用处理：限流、鉴权、JSON-RPC 错误、405 / OPTIONS、Bearer 解析）、`remote-route.server.ts`（远程套件统一响应与 Playground JSON 信封）、`streamable-http.server.ts`（无状态 Streamable HTTP 会话处理）、`rate-limit.server.ts`（按 IP 内存限流）、`idempotency.server.ts`（写操作幂等）、`result.server.ts`（工具结果序列化）
-- `src/server/http/`：HTTP 入口公共能力——`api-response.server.ts`（`/api/v1` 统一 JSON 信封、错误响应与分页参数校验）
+- `src/server/http/`：HTTP 入口公共能力——`api-response.server.ts`（`/api/v1` 统一 JSON 信封、错误响应与分页参数校验）、`api-rate-limit.server.ts`（`/api/v1` 分层限流：API Key / Cookie 会话 / IP + User-Agent + 全局 IP/UA 兜底，Redis Lua 原子计数并降级内存桶）、`openapi.server.ts`（OpenAPI 3.1 文档）
 - `src/modules/experience/`：工作 / 校园 / 项目 / GitHub 经历
   - `domain/experience.ts`：经历类型、分类与日期 / 本地化纯函数
   - `seed/experience.seed.ts`：静态经历数据、项目时间节点与 `buildExperienceEntries`

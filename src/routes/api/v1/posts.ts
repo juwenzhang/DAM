@@ -11,6 +11,7 @@ import {
 import { searchBlogPostsForActor } from "#/modules/blog/application/post-query.service.server";
 import {
 	assertCanSavePost,
+	listPostsForUser,
 	publishPost,
 } from "#/modules/blog/application/publish.service.server";
 import {
@@ -30,10 +31,30 @@ export const Route = createFileRoute("/api/v1/posts")({
 				const resolution = await resolveApiRequestActor(request);
 				if (!resolution.ok) return resolution.response;
 				const actor = resolution.actor;
+				const url = new URL(request.url);
+				const mine = url.searchParams.get("mine");
+				if (mine === "true" || mine === "1") {
+					if (!isSignedInActor(actor)) {
+						return apiError(401, "unauthorized", "Authentication required");
+					}
+					const scopeError = apiKeyScopeError(actor, "posts:read_own");
+					if (scopeError) return scopeError;
+					try {
+						const posts = await listPostsForUser(actor);
+						return apiJson(
+							{ items: posts, total: posts.length },
+							{
+								cacheControl: "private, no-store",
+								headers: { Vary: "Cookie, Authorization" },
+							},
+						);
+					} catch (error) {
+						return apiErrorFromUnknown(error);
+					}
+				}
+
 				const scopeError = apiKeyScopeError(actor, "posts:read");
 				if (scopeError) return scopeError;
-
-				const url = new URL(request.url);
 				const limit = parseIntQuery(url.searchParams, "limit", {
 					defaultValue: 20,
 					min: 1,

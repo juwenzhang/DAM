@@ -1,10 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+	apiErrorFromUnknown,
 	apiKeyScopeError,
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
-import { getPublicProjects } from "#/modules/projects/application/project.service.server";
-import { apiJson } from "#/server/http/api-response.server";
+import { isSignedInActor } from "#/modules/auth/contracts/actor";
+import {
+	createProject,
+	getPublicProjects,
+} from "#/modules/projects/application/project.service.server";
+import { apiError, apiJson } from "#/server/http/api-response.server";
 
 export const Route = createFileRoute("/api/v1/projects")({
 	server: {
@@ -28,6 +33,34 @@ export const Route = createFileRoute("/api/v1/projects")({
 								headers: { Vary: "Cookie, Authorization" },
 							},
 				);
+			},
+
+			POST: async ({ request }) => {
+				const resolution = await resolveApiRequestActor(request);
+				if (!resolution.ok) return resolution.response;
+				const actor = resolution.actor;
+				if (!isSignedInActor(actor)) {
+					return apiError(401, "unauthorized", "Authentication required");
+				}
+				const scopeError = apiKeyScopeError(actor, "projects:write");
+				if (scopeError) return scopeError;
+
+				let body: unknown;
+				try {
+					body = await request.json();
+				} catch {
+					return apiError(
+						400,
+						"invalid_json",
+						"Request body must be valid JSON",
+					);
+				}
+				try {
+					const project = await createProject(body, actor);
+					return apiJson(project, { status: 201 });
+				} catch (error) {
+					return apiErrorFromUnknown(error);
+				}
 			},
 		},
 	},

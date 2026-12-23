@@ -7,6 +7,7 @@ import {
 	API_KEY_PREFIX,
 	resolveApiKeyActor,
 } from "#/modules/auth/infrastructure/api-keys.server";
+import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import { apiError } from "#/server/http/api-response.server";
 
 export type ApiActorResolution =
@@ -52,6 +53,9 @@ function invalidKeyResponse(): Response {
 export async function resolveApiRequestActor(
 	request: Request,
 ): Promise<ApiActorResolution> {
+	const limited = await enforceApiRateLimit(request);
+	if (limited) return { ok: false, response: limited };
+
 	const extracted = extractApiKey(request);
 	if (!extracted.present) {
 		return { ok: true, actor: await getRequestActor() };
@@ -81,4 +85,23 @@ export function apiKeyScopeError(actor: Actor, scope: string): Response | null {
 		return null;
 	}
 	return apiError(403, "insufficient_scope", `API key lacks scope: ${scope}`);
+}
+
+/** API Key 请求满足任意一个 scope 即可；Cookie 登录态不受影响 */
+export function apiKeyAnyScopeError(
+	actor: Actor,
+	scopes: readonly string[],
+): Response | null {
+	if (actor.kind !== "api-key") return null;
+	if (
+		actor.permissions.includes("*") ||
+		scopes.some((scope) => actor.permissions.includes(scope))
+	) {
+		return null;
+	}
+	return apiError(
+		403,
+		"insufficient_scope",
+		`API key requires one of scopes: ${scopes.join(", ")}`,
+	);
 }
