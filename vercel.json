@@ -1,10 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "tanstack-start",
-	"crons": [
-    {
-      "path": "/api/internal/outbox",
-      "schedule": "0 3 * * *"
-    }
-  ]
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": "tanstack-start"
 }

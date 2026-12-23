@@ -53,7 +53,7 @@
 | 鉴权             | GitHub OAuth（自建签名会话 Cookie）+ 站内 MCP 限时令牌 + API Key               |
 | MCP              | `@modelcontextprotocol/sdk`（Streamable HTTP / JSON-RPC）                      |
 | 国际化           | Paraglide JS（`zh-CN` 默认 + `en`）                                            |
-| 部署             | Vercel（Hobby 每日 Cron 补偿 Outbox）                                          |
+| 部署             | Vercel + GitHub Actions（每 5 分钟 Cron 补偿 Outbox）                          |
 
 ---
 
@@ -125,7 +125,7 @@ PostgreSQL（事实源）── Redis（派生缓存 / 限流桶）── MongoD
 - 站内通知：Header 铃铛 + 未读数（60s 轮询 + Redis 未读缓存）
 - 邮件通知：Resend 官方 Node SDK + Resend 托管模板，代码只传模板变量；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
 - 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
-- 定时补偿：受 Vercel Hobby 计划限制，`vercel.json` 配置为每日 UTC 03:00 执行一次 Cron；如需分钟级补偿，可升级 Pro 或使用外部定时器调用 Outbox 端点
+- 定时补偿：由 `.github/workflows/outbox-cron.yml` 每 5 分钟调用一次 `/api/internal/outbox`（GitHub Actions 调度可能略有延迟，但远快于 Hobby 每日一次）；仓库需配置 Actions secret `CRON_SECRET`，可选变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）
 - 邮件模板复用：全部事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML
 - 触发事件：首次 GitHub 登录注册、文章提交审核 / 审核通过 / 驳回、MCP 权限申请 / 审批结果、站长修改用户站点角色、站长直接调整 MCP 权限或启停访问
 
@@ -324,7 +324,7 @@ pnpm dev
 | GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET`                                                                 |
 | 站点         | `VITE_SITE_URL`（公开站点地址，不是密钥）                                                                                                     |
 | 通知邮件     | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL`                                    |
-| 定时任务     | `CRON_SECRET`（保护 `/api/internal/outbox` 补偿端点）                                                                                         |
+| 定时任务     | `CRON_SECRET`（保护 `/api/internal/outbox` 补偿端点；Vercel 环境变量与 GitHub Actions secret 保持同一值）                                     |
 
 > 密钥只放服务端环境变量，前端不可见；除 `VITE_SITE_URL` / 公开 Supabase 变量外，禁止使用 `VITE_` 前缀。
 
@@ -429,7 +429,7 @@ pnpm dev
 3. 数据库 schema 变更时在本地执行 `pnpm db:push`，数据回填执行 `pnpm db:backfill`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/api-docs`、`/api/v1/openapi.json`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID` 与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台创建并发布，详见 `docs/guides/resend-email.md`；
-6. Outbox 补偿由 `vercel.json` 中的 Cron 触发 `/api/internal/outbox`；Vercel Hobby 计划仅支持每日一次，当前为每日 UTC 03:00，如需分钟级补偿需升级 Pro 或使用 GitHub Actions 等外部定时器携带 `CRON_SECRET` 调用。
+6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。
 
 > 当前项目未引入 MQ / 常驻 Worker；通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。关于邮件通知、发布副作用、热词与 GitHub 同步的异步化与 MQ 演进方案，可参考博客文章《DAM 哪些功能应该上 MQ》。
 
