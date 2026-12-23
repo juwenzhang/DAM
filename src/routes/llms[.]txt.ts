@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { listPublishedPosts } from "#/features/blog/repository";
 import {
 	getPublicProjects,
 	getSiteProfile,
 } from "#/features/site/content.server";
 import { SITE_URL } from "#/lib/seo";
+import { listPublishedPosts } from "#/modules/blog/infrastructure/post.repository.server";
 
 interface LlmsPost {
 	slug: string;

@@ -22,6 +22,8 @@ import {
 	PostVisibility,
 } from "#/generated/prisma/client";
 import { formatDateInTimeZone } from "#/lib/date";
+import { BLOG_CACHE_SCHEMA, type TocItem } from "#/modules/blog/domain/post";
+import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 import {
 	bumpBlogCacheVersion,
 	cacheSetJson,
@@ -29,8 +31,6 @@ import {
 } from "#/server/cache/redis.server";
 import { getMongoCollection } from "#/server/db/mongo.server";
 import { getPrisma } from "#/server/db/prisma.server";
-import { BLOG_CACHE_SCHEMA, type TocItem } from "./index";
-import { parseMarkdown } from "./markdown";
 
 export type PostEditorStatus = "draft" | "pending_review" | "published";
 export type PostEditorVisibility = "public" | "private";

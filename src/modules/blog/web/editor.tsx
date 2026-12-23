@@ -19,14 +19,14 @@ import { Card } from "#/components/ui/card";
 import { formatLocalDate } from "#/lib/date";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import type { PostEditorInput } from "#/modules/blog/application/publish.service.server";
 import {
 	generateCoverPreviewFn,
 	parseMarkdownImportFn,
 	renderMarkdownPreviewFn,
 	savePostFn,
 	suggestCoverPromptFn,
-} from "./admin.functions";
-import type { PostEditorInput } from "./publish.server";
+} from "#/modules/blog/web/functions/admin.functions";
 
 const inputClass =
 	"w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3.5 py-2.5 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)";

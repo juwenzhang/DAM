@@ -70,7 +70,7 @@ frontmatter 至少包含 `slug`、`title`、`description`、`date`、`tags`，�
 - 未登录访客在博客详情页只拿到摘要与受限标记，正文 HTML / TOC / 内部文件路径不会下发；
 - 登录用户可查看全文；
 - 仅站长可写文章、导入 Markdown、编辑与发布；
-- 缓存键包含 `blog:version` 与 `BLOG_CACHE_SCHEMA`；修改缓存结构时递增 `src/features/blog/index.ts` 的 `BLOG_CACHE_SCHEMA` 可自动隔离旧缓存。
+- 缓存键包含 `blog:version` 与 `BLOG_CACHE_SCHEMA`；修改缓存结构时递增 `src/modules/blog/domain/post.ts` 的 `BLOG_CACHE_SCHEMA` 可自动隔离旧缓存。
 
 ### 发布前验证
 

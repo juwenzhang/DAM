@@ -36,11 +36,6 @@ import {
 import type { SiteProfileData } from "#/data/profile";
 import type { ProjectSeed, ProjectStatus } from "#/data/projects";
 import { ShareResumeButton } from "#/features/about/share-resume";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/features/blog/index";
-import { getPosts } from "#/features/blog/server";
 import { useSiteAbout, useSiteContent } from "#/features/site/profile-context";
 import {
 	aboutFromMatches,
@@ -54,6 +49,11 @@ import {
 	jsonLdProfilePage,
 	pageHead,
 } from "#/lib/seo";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "#/modules/blog/domain/post";
+import { getPosts } from "#/modules/blog/web/functions/read.functions";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

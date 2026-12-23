@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import type { TocItem } from "./index";
+import type { TocItem } from "#/modules/blog/domain/post";
 
 function useActiveHeading(items: TocItem[]) {
 	const [activeId, setActiveId] = useState("");

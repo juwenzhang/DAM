@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AuthGate } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
-import { BlogEditor } from "#/features/blog/editor";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
+import { BlogEditor } from "#/modules/blog/web/editor";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/blog/new")({

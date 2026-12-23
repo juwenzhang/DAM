@@ -7,20 +7,20 @@ import {
 	type Prisma,
 } from "#/generated/prisma/client";
 import {
+	BLOG_CACHE_SCHEMA,
+	type Post,
+	type PostCollaboratorView,
+	type PostMeta,
+	type TocItem,
+} from "#/modules/blog/domain/post";
+import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
+import {
 	cacheGetJson,
 	cacheSetJson,
 	getBlogCacheVersion,
 } from "#/server/cache/redis.server";
 import { getMongoCollection } from "#/server/db/mongo.server";
 import { getPrisma } from "#/server/db/prisma.server";
-import {
-	BLOG_CACHE_SCHEMA,
-	type Post,
-	type PostCollaboratorView,
-	type PostMeta,
-	type TocItem,
-} from "./index";
-import { parseMarkdown } from "./markdown";
 
 export const postInclude = {
 	translations: true,

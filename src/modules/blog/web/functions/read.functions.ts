@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { Post, PostMeta } from "./index";
-import { buildPostPreview } from "./preview";
+import type { Post, PostMeta } from "#/modules/blog/domain/post";
+import { buildPostPreview } from "#/modules/blog/domain/preview";
 import {
 	findPostForViewer,
 	listPublishedPosts,
 	recordPostView,
-} from "./repository";
-import { searchPublicPosts } from "./search.server";
+} from "#/modules/blog/infrastructure/post.repository.server";
+import { searchPublicPosts } from "#/modules/blog/infrastructure/search.repository.server";
 
 /**
  * 数据访问一律走 Server Functions：
@@ -84,7 +84,7 @@ export const recordSearchTermFn = createServerFn({ method: "POST" })
 	})
 	.handler(async (ctx) => {
 		const { getHotSearchTerms, recordSearchTerm } = await import(
-			"./search-terms.server"
+			"#/modules/blog/infrastructure/search-terms.repository.server"
 		);
 		const result = await recordSearchTerm(ctx.data);
 		return {

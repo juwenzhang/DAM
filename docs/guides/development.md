@@ -236,7 +236,7 @@ pnpm dev
 - 作品集图表显示「暂无数据」：先检查 `GITHUB_TOKEN` 是否已配置并重启 dev server；再看是否触发 GitHub 限流
 - canonical / og:image 域名不对：检查 `VITE_SITE_URL` 是否配置并重新构建部署
 - 新增路由后类型提示 `loaderData` 为 `undefined`：确认 `loader` 写在 `head` 之前，并重新执行 `pnpm build` 刷新 `routeTree.gen.ts`
-- 生产环境内容读取失败：不要在 Server Function 里用 `fs.readFile` 读 `src/data` 相对路径，改用 Vite `import.meta.glob` 构建期内联（参考 `src/features/blog/content.ts`）
+- 生产环境内容读取失败：不要在 Server Function 里用 `fs.readFile` 读 `src/data` 相对路径，改用 Vite `import.meta.glob` 构建期内联（Markdown 解析见 `src/modules/blog/infrastructure/markdown.server.ts`）
 
 - **搜索相关度与热词**：`searchPublicPosts` 支持关键词 / 标签 / 协作者组合筛选，并在服务端通过 `scorePostRelevance` 按标题 > 标签 > 摘要 > slug > 正文出现次数加权排序；`/blog` 前端按需调用 `searchPostsFn` 局部刷新结果（不触发路由 loader），并通过 `history.replaceState` 静默同步 URL。搜索热词存入 `blog_search_terms`（PG upsert 原子计数），读取走 Redis 短缓存 `blog:hot-searches:s1`（TTL 60s，写入后失效），MCP 通过 `search_posts` / `get_hot_searches` 暴露；新增表后需执行 `pnpm db:push` 并重启本地 dev server 以刷新 Prisma Client。
 

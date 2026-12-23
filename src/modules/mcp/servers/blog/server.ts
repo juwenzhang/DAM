@@ -2,28 +2,6 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import {
-	deletePost,
-	getEditablePost,
-	listAdminPosts,
-	listPostsForUser,
-	normalizeTags,
-	type PostEditorInput,
-	parseImportedMarkdown,
-	publishPost,
-} from "#/features/blog/publish.server";
-import {
-	findPublishedPost,
-	listPublishedPosts,
-} from "#/features/blog/repository";
-import {
-	listPendingReviews,
-	reviewPost,
-	submitPostForReview,
-} from "#/features/blog/review.server";
-import { searchPublicPosts } from "#/features/blog/search.server";
-import { getHotSearchTerms } from "#/features/blog/search-terms.server";
-import { createPostShareLink } from "#/features/blog/share.server";
 import { generateCoverBuffer } from "#/features/media/cover.server";
 import {
 	isImageKitConfigured,
@@ -37,6 +15,28 @@ import {
 } from "#/features/media/imagekit-paths";
 import { getUsersByLogins } from "#/features/users/users.server";
 import { PostStatus, PostVisibility } from "#/generated/prisma/client";
+import {
+	deletePost,
+	getEditablePost,
+	listAdminPosts,
+	listPostsForUser,
+	normalizeTags,
+	type PostEditorInput,
+	parseImportedMarkdown,
+	publishPost,
+} from "#/modules/blog/application/publish.service.server";
+import {
+	listPendingReviews,
+	reviewPost,
+	submitPostForReview,
+} from "#/modules/blog/application/review.service.server";
+import { createPostShareLink } from "#/modules/blog/application/share.service.server";
+import {
+	findPublishedPost,
+	listPublishedPosts,
+} from "#/modules/blog/infrastructure/post.repository.server";
+import { searchPublicPosts } from "#/modules/blog/infrastructure/search.repository.server";
+import { getHotSearchTerms } from "#/modules/blog/infrastructure/search-terms.repository.server";
 import {
 	BLOG_MCP_TOOLS,
 	type BlogMcpToolInfo,

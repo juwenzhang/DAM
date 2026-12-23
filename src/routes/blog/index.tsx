@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogListSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
-import { BlogBrowser } from "#/features/blog/components";
+import { useM } from "#/lib/locale";
+import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
-} from "#/features/blog/index";
-import { searchPostsFn } from "#/features/blog/server";
-import { useM } from "#/lib/locale";
-import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
+} from "#/modules/blog/domain/post";
+import { BlogBrowser } from "#/modules/blog/web/components";
+import { searchPostsFn } from "#/modules/blog/web/functions/read.functions";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 

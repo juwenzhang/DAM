@@ -22,12 +22,12 @@
 - `src/routes/`：file-based 路由
   - 页面：`/`、`/blog`、`/blog/$slug`、`/projects`（布局 + tabs，默认跳转 `/projects/github`）、`/projects/github`、`/projects/github/$owner/$repo/*`、`/projects/material-icons`、`/projects/mcp`（MCP Market）及 `/projects/mcp/{blog,github,database,mq,vector,register-config}` 套件页、`/account/mcp`（站内 MCP 令牌与权限申请管理）、`/account/posts`（个人文章管理）、`/settings/manage`（站长站点管理：文章 / 分享链接 / 个人资料 / 作品集 Tabs，含待审核通过/驳回）、`/settings/about`（站长关于页内容编辑）、`/experience`（工作与实习合并页）、`/about`、`/$`（404）；旧 `/projects/$owner/$repo/*`、`/work`、`/internship` 307 重定向到新路径，旧 `/blog/manage` 308 重定向到 `/settings/manage`（保留查询参数）
   - 服务端路由：`api/(mcp)/github.ts`、`api/(mcp)/database.ts`、`api/(mcp)/mq.ts`、`api/(mcp)/vector.ts`、`api/(mcp)/register-config.ts`、`api/(mcp)/blog.ts`、`robots[.]txt.ts`、`sitemap[.]xml.ts`、`llms[.]txt.ts`
-- `src/features/blog/`：文章索引与 Markdown 解析、渲染
-  - `repository.ts`：远程读取链路（Redis → PostgreSQL + MongoDB → ImageKit）；`publish.server.ts`：发布 / 草稿 / 导入服务；`content.ts` 与本地 fallback 已移除
-  - `server.ts`：`getPosts` / `getPostBySlug` Server Functions
-  - `markdown.ts`：gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid
-  - Blog MCP 已拆出到 `src/modules/mcp/servers/blog/`（`server.ts` 工具执行与动态注册、`handler.server.ts` 请求处理、`writing-guide.ts` 写作提示词、`panel.tsx` 套件面板）；`src/modules/mcp/web/` 提供 `/account/mcp` 令牌与权限管理面板、站内 MCP Server Functions，以及文章卡片 / 详情页的 MCP 引导弹窗（`mcp-hint.tsx`）
-  - `toc.tsx`：桌面端与移动端文章目录，随页面滚动高亮当前章节，并在 TOC 内部自动滚动把高亮项滚入可视区域（移动端展开目录时同步定位）
+- `src/modules/blog/`：博客业务域
+  - `domain/`：`post.ts`（`PostMeta` / `Post` / `TocItem` 类型、`BLOG_CACHE_SCHEMA`、双语标题摘要与协作者回退）、`preview.ts`（未登录访客正文预览切分）
+  - `infrastructure/`：`post.repository.server.ts`（Redis → PostgreSQL + MongoDB → ImageKit 读取链路）、`search.repository.server.ts`（相关度搜索与筛选）、`search-terms.repository.server.ts`（搜索热词）、`markdown.server.ts`（gray-matter + remark/rehype + sanitize + 代码高亮 / Mermaid）
+  - `application/`：`publish.service.server.ts`（发布 / 草稿 / 导入 / 删除 / 编辑器数据）、`review.service.server.ts`（提交审核 / 审核）、`share.service.server.ts`（限时分享链接）
+  - `web/`：`functions/`（`read.functions.ts`、`admin.functions.ts`、`account.functions.ts`、`review.functions.ts`、`share.functions.ts` 等 Server Functions）、`components.tsx`（列表 / 卡片 / 详情 / 筛选）、`editor.tsx`、`my-posts.tsx`、`toc.tsx`
+  - Blog MCP 位于 `src/modules/mcp/servers/blog/`（`server.ts` 工具执行与动态注册、`handler.server.ts` 请求处理、`writing-guide.ts` 写作提示词、`panel.tsx` 套件面板）；`src/modules/mcp/web/` 提供 `/account/mcp` 令牌与权限管理面板、站内 MCP Server Functions，以及文章卡片 / 详情页的 MCP 引导弹窗（`mcp-hint.tsx`）
 - PostgreSQL 表补充：`mcp_users`（用户权限档案）、`mcp_access_tokens`（限时令牌哈希 / scopes / 撤销 / 最近使用）、`mcp_idempotency_keys`（写操作幂等记录）、`users`（统一用户信息 / 头像）、`post_collaborators`（文章协作者）、`notifications`（站内通知 / 邮件状态）、`mcp_access_requests`（权限申请与审批）、`blog_search_terms`（搜索热词统计）、`site_profile`（个人资料与关于页内容 `about_content`，单行）、`projects`（作品集清单与排序 / 显隐）
 - `src/features/projects/`：作品集数据与展示
   - `components/`：作品集通用展示组件（`ProjectsTabs.tsx`、`project-components.tsx`、`activity-chart.tsx`、`language-chart.tsx`）与 `material-icons-page.tsx`

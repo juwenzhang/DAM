@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { PostEditorInput, PublishResult } from "./publish.server";
+import type {
+	PostEditorInput,
+	PublishResult,
+} from "#/modules/blog/application/publish.service.server";
 
 type SavePostPayload = PostEditorInput & {
 	coverImageDataUrl?: string;
@@ -109,7 +112,9 @@ export const savePostFn = createServerFn({ method: "POST" })
 		}
 		const { coverImageDataUrl, ...postInput } = ctx.data;
 		const coverBuffer = decodeCoverDataUrl(coverImageDataUrl);
-		const { publishPost } = await import("./publish.server");
+		const { publishPost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		return publishPost(
 			{ ...postInput, authorUserId: existing?.authorUserId ?? siteUser.id },
 			{ coverBuffer, actorUserId: siteUser.id },
@@ -137,7 +142,9 @@ export const parseMarkdownImportFn = createServerFn({ method: "POST" })
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
 		if (!viewer.signedIn) throw new Error("请先登录");
-		const { parseImportedMarkdown } = await import("./publish.server");
+		const { parseImportedMarkdown } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		return parseImportedMarkdown(ctx.data.raw, ctx.data.filename);
 	});
 
@@ -154,7 +161,9 @@ export const renderMarkdownPreviewFn = createServerFn({ method: "POST" })
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
 		if (!viewer.signedIn) throw new Error("请先登录");
-		const { parseMarkdown } = await import("./markdown");
+		const { parseMarkdown } = await import(
+			"#/modules/blog/infrastructure/markdown.server"
+		);
 		const parsed = await parseMarkdown(ctx.data.content);
 		return { html: parsed.html, toc: parsed.toc };
 	});
@@ -239,7 +248,9 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 		if (!viewer.signedIn) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
-		const { getEditablePost } = await import("./publish.server");
+		const { getEditablePost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		const post = await getEditablePost(ctx.data);
 		if (!viewer.isOwner) {
 			const { findSiteUserId } = await import("#/features/users/users.server");
@@ -264,7 +275,9 @@ export const listAdminPostsFn = createServerFn({ method: "GET" }).handler(
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
 		if (!viewer.isOwner) return { allowed: false, posts: [] };
-		const { listAdminPosts } = await import("./publish.server");
+		const { listAdminPosts } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		return { allowed: true, posts: await listAdminPosts() };
 	},
 );
@@ -286,7 +299,9 @@ export const deletePostFn = createServerFn({ method: "POST" })
 	.handler(async (ctx) => {
 		const { requireOwner } = await import("#/features/auth/auth.server");
 		await requireOwner();
-		const { deletePost } = await import("./publish.server");
+		const { deletePost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		const result = await deletePost(ctx.data);
 		if (!result) throw new Error("文章不存在或已被删除");
 		return result;

@@ -13,12 +13,12 @@ import {
 import { useViewer } from "#/features/auth/use-viewer";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import type { PostCollaboratorView } from "#/modules/blog/domain/post";
 import {
 	deleteMyPostFn,
 	setMyPostVisibilityFn,
 	submitMyPostForReviewFn,
-} from "./account.functions";
-import type { PostCollaboratorView } from "./index";
+} from "#/modules/blog/web/functions/account.functions";
 
 export interface MyPostItem {
 	slug: string;

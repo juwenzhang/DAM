@@ -1,10 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AuthGate, OwnerOnlyNotice } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
-import { getEditablePostFn } from "#/features/blog/admin.functions";
-import { BlogEditor } from "#/features/blog/editor";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
+import { BlogEditor } from "#/modules/blog/web/editor";
+import { getEditablePostFn } from "#/modules/blog/web/functions/admin.functions";
 import { m } from "#/paraglide/messages";
 
 export const Route = createFileRoute("/blog/edit/$slug")({

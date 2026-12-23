@@ -35,7 +35,9 @@ export const listMyPostsFn = createServerFn({ method: "GET" }).handler(
 		if (!siteUser) {
 			return { allowed: false as const, posts: [], canWrite: false };
 		}
-		const { listPostsForUser } = await import("./publish.server");
+		const { listPostsForUser } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		const { getViewerMcpCapabilities } = await import(
 			"#/modules/mcp/infrastructure/tokens.server"
 		);
@@ -71,7 +73,9 @@ export const setMyPostVisibilityFn = createServerFn({ method: "POST" })
 		if (!viewer.isOwner && ctx.data.visibility === "public") {
 			throw new Error("公开文章需要站长审核发布，请先提交审核");
 		}
-		const { getEditablePost, publishPost } = await import("./publish.server");
+		const { getEditablePost, publishPost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		const editable = await getEditablePost(ctx.data.slug);
 		if (!editable) throw new Error("文章不存在");
 		return publishPost(
@@ -101,7 +105,9 @@ export const submitMyPostForReviewFn = createServerFn({ method: "POST" })
 		if (!viewer.isOwner && post.authorUserId !== siteUser.id) {
 			throw new Error("只能提交自己的文章");
 		}
-		const { submitPostForReview } = await import("./review.server");
+		const { submitPostForReview } = await import(
+			"#/modules/blog/application/review.service.server"
+		);
 		return submitPostForReview({
 			slug: ctx.data.slug,
 			actorUserId: siteUser.id,
@@ -132,7 +138,9 @@ export const deleteMyPostFn = createServerFn({ method: "POST" })
 		) {
 			throw new Error("已公开文章请联系站长删除");
 		}
-		const { deletePost } = await import("./publish.server");
+		const { deletePost } = await import(
+			"#/modules/blog/application/publish.service.server"
+		);
 		const result = await deletePost(ctx.data.slug);
 		if (!result) throw new Error("文章不存在或已被删除");
 		return result;

@@ -29,15 +29,23 @@ import {
 import { useViewer } from "#/features/auth/use-viewer";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import { McpArticleHint } from "#/modules/mcp/web/mcp-hint";
-import type { Post, PostCollaboratorView, PostMeta } from "./index";
+import type {
+	Post,
+	PostCollaboratorView,
+	PostMeta,
+} from "#/modules/blog/domain/post";
 import {
 	localizedPostDescription,
 	localizedPostTitle,
 	resolvePostCollaborators,
-} from "./index";
-import { recordPostViewFn, recordSearchTermFn, searchPostsFn } from "./server";
-import { createShareLinkFn } from "./share.functions";
+} from "#/modules/blog/domain/post";
+import {
+	recordPostViewFn,
+	recordSearchTermFn,
+	searchPostsFn,
+} from "#/modules/blog/web/functions/read.functions";
+import { createShareLinkFn } from "#/modules/blog/web/functions/share.functions";
+import { McpArticleHint } from "#/modules/mcp/web/mcp-hint";
 import { ArticleToc } from "./toc";
 
 export interface ShareBannerInfo {

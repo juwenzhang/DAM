@@ -33,18 +33,6 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import type { SiteProfileData } from "#/data/profile";
-import {
-	deletePostFn,
-	listAdminPostsFn,
-} from "#/features/blog/admin.functions";
-import { reviewPostFn } from "#/features/blog/review.functions";
-import {
-	deleteShareTokenFn,
-	listShareTokensFn,
-	renewShareTokenFn,
-	revokeShareTokenFn,
-} from "#/features/blog/share.functions";
-import type { ShareTokenAdminView } from "#/features/blog/share.server";
 import { AdminProfilePanel } from "#/features/site/admin-profile-panel";
 import { AdminProjectsPanel } from "#/features/site/admin-projects-panel";
 import {
@@ -54,6 +42,18 @@ import {
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
+import type { ShareTokenAdminView } from "#/modules/blog/application/share.service.server";
+import {
+	deletePostFn,
+	listAdminPostsFn,
+} from "#/modules/blog/web/functions/admin.functions";
+import { reviewPostFn } from "#/modules/blog/web/functions/review.functions";
+import {
+	deleteShareTokenFn,
+	listShareTokensFn,
+	renewShareTokenFn,
+	revokeShareTokenFn,
+} from "#/modules/blog/web/functions/share.functions";
 import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";

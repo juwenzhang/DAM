@@ -1,4 +1,4 @@
-import type { TocItem } from "./index";
+import type { TocItem } from "#/modules/blog/domain/post";
 
 const VOID_HTML_TAGS = new Set([
 	"area",

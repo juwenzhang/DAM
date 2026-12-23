@@ -4,7 +4,7 @@ import path from "node:path";
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
 const { parseImportedMarkdown, publishPost } = await import(
-	"../src/features/blog/publish.server"
+	"../src/modules/blog/application/publish.service.server"
 );
 
 const args = process.argv.slice(2);

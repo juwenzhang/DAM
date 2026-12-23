@@ -13,7 +13,7 @@ const { ensureMcpUserForUser } = await import(
 	"../src/modules/mcp/infrastructure/tokens.server"
 );
 const { getEditablePost, buildSearchText } = await import(
-	"../src/features/blog/publish.server"
+	"../src/modules/blog/application/publish.service.server"
 );
 const { getMongoCollection } = await import(
 	"../src/server/db/mongo.server"

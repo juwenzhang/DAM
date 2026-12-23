@@ -6,7 +6,9 @@ export const listPendingReviewsFn = createServerFn({ method: "GET" }).handler(
 		const { getViewer } = await import("#/features/auth/auth.server");
 		const viewer = await getViewer();
 		if (!viewer.isOwner) return { allowed: false as const, posts: [] };
-		const { listPendingReviews } = await import("./review.server");
+		const { listPendingReviews } = await import(
+			"#/modules/blog/application/review.service.server"
+		);
 		return { allowed: true as const, posts: await listPendingReviews() };
 	},
 );
@@ -30,7 +32,9 @@ export const reviewPostFn = createServerFn({ method: "POST" })
 		const { ensureSiteUser } = await import("#/features/users/users.server");
 		const siteUser = await ensureSiteUser(viewer);
 		if (!siteUser) throw new Error("无法读取审核人信息");
-		const { reviewPost } = await import("./review.server");
+		const { reviewPost } = await import(
+			"#/modules/blog/application/review.service.server"
+		);
 		return reviewPost({
 			slug: ctx.data.slug,
 			reviewerUserId: siteUser.id,

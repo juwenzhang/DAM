@@ -10,8 +10,6 @@ import {
 import { HomeSkeleton } from "#/components/layout/RouteStates";
 import { MaterialIcon } from "#/components/material-icon";
 import { Button } from "#/components/ui/button";
-import { PostCard } from "#/features/blog/components";
-import { getPosts } from "#/features/blog/server";
 import {
 	ContributionsHeatmap,
 	GithubStatsStrip,
@@ -21,6 +19,8 @@ import { useSiteContent } from "#/features/site/profile-context";
 import { profileFromMatches } from "#/features/site/root-data";
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { jsonLdPerson, jsonLdWebsite, pageHead } from "#/lib/seo";
+import { PostCard } from "#/modules/blog/web/components";
+import { getPosts } from "#/modules/blog/web/functions/read.functions";
 import { m } from "#/paraglide/messages";
 
 function getModules(m: Messages) {

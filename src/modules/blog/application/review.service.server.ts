@@ -7,10 +7,14 @@ import {
 	PostStatus,
 	PostVisibility,
 } from "#/generated/prisma/client";
+import {
+	getEditablePost,
+	listAdminPosts,
+	publishPost,
+} from "#/modules/blog/application/publish.service.server";
 import { bumpBlogCacheVersion } from "#/server/cache/redis.server";
 import { getMongoCollection } from "#/server/db/mongo.server";
 import { getPrisma } from "#/server/db/prisma.server";
-import { getEditablePost, listAdminPosts, publishPost } from "./publish.server";
 
 export interface SubmitForReviewResult {
 	slug: string;

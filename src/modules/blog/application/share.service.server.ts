@@ -5,9 +5,9 @@ import {
 	PostVisibility,
 	type Prisma,
 } from "#/generated/prisma/client";
+import type { Post } from "#/modules/blog/domain/post";
+import { findPublishedPost } from "#/modules/blog/infrastructure/post.repository.server";
 import { getPrisma } from "#/server/db/prisma.server";
-import type { Post } from "./index";
-import { findPublishedPost } from "./repository";
 
 export const SHARE_TOKEN_MAX_USES = 10;
 export const SHARE_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
