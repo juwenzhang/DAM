@@ -166,9 +166,9 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 		title: "文章写作提示词",
 		titleEn: "Article writing prompt",
 		description:
-			"获取技术博客文章写作规范提示词（不绑定具体项目，可传入项目背景）：frontmatter、STAR 结构、Context 四问（做什么/为什么/上下游/做到什么程度）、多方案对比、真实代码、SOP、全流程总结与最终叙述逻辑、发布与分享工作流。",
+			"获取技术博客文章写作规范提示词（不绑定具体项目，可传入项目背景与风格 style）：blog=读者友好博客（问题叙事、人话解释、少表格、精选代码），deep=深度复盘（STAR / Context 四问 / 多方案对比 / SOP，默认）。均包含 frontmatter、真实代码、验证、发布与分享工作流。",
 		descriptionEn:
-			"Get the technical blog article writing guide prompt (project-agnostic, optional project context): frontmatter, STAR structure, Context four questions (what/why/upstream-downstream/scope), option comparisons, real code, SOP, end-to-end summary with final narrative logic, and publish/share workflow.",
+			"Get the technical blog article writing guide prompt (project-agnostic, optional project context and style): blog=reader-friendly narrative blog (fewer tables, plain-language explanations, focused code), deep=deep retrospective (STAR / Context four questions / option comparisons / SOP, default). Both include frontmatter, real code, verification, and publish/share workflow.",
 		permission: "posts:read",
 		readOnly: true,
 		supportsIdempotency: false,
