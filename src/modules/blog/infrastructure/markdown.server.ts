@@ -75,7 +75,7 @@ function slugifyHeading(text: string): string {
 }
 
 /**
- * 为 h2 / h3 生成稳定 id 并收集 TOC。
+ * 为 h1 / h2 / h3 生成稳定 id 并收集 TOC。
  * 放在 sanitize 之后执行，保证 id 不会被清理，同时保持标题文本不变。
  */
 function rehypeToc(options: { toc: TocItem[] }) {
@@ -89,7 +89,11 @@ function rehypeToc(options: { toc: TocItem[] }) {
 			for (const child of parent.children) {
 				if (child.type !== "element") continue;
 
-				if (child.tagName === "h2" || child.tagName === "h3") {
+				if (
+					child.tagName === "h1" ||
+					child.tagName === "h2" ||
+					child.tagName === "h3"
+				) {
 					const text = extractText(child).replace(/\s+/g, " ").trim();
 					if (!text) continue;
 
@@ -102,7 +106,7 @@ function rehypeToc(options: { toc: TocItem[] }) {
 					toc.push({
 						id,
 						text,
-						level: child.tagName === "h2" ? 2 : 3,
+						level: child.tagName === "h1" ? 1 : child.tagName === "h2" ? 2 : 3,
 					});
 					continue;
 				}

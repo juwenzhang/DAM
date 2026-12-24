@@ -10,6 +10,7 @@ import {
 	FileText,
 	FolderGit2,
 	Loader2,
+	type LucideIcon,
 	Pencil,
 	Plus,
 	RefreshCw,
@@ -36,7 +37,9 @@ import {
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
 import { cn } from "#/lib/utils";
+import { getViewerFn } from "#/modules/auth/web/functions";
 import type { ShareTokenAdminView } from "#/modules/blog/application/share.service.server";
+import { AdminCollaboratorDialog } from "#/modules/blog/web/admin-collaborator-dialog";
 import {
 	deletePostFn,
 	listAdminPostsFn,
@@ -95,10 +98,15 @@ export const Route = createFileRoute("/settings/manage")({
 			noIndex: true,
 		}),
 	loader: async () => {
-		const postsData = await listAdminPostsFn();
+		const [postsData, viewer] = await Promise.all([
+			listAdminPostsFn(),
+			getViewerFn(),
+		]);
+		const isPrimaryOwner = Boolean(viewer.signedIn && viewer.isPrimaryOwner);
 		if (!postsData.allowed) {
 			return {
 				allowed: false as const,
+				isPrimaryOwner: false,
 				posts: [],
 				shareTokens: [] as ShareTokenAdminView[],
 				profile: null as SiteProfileData | null,
@@ -108,18 +116,19 @@ export const Route = createFileRoute("/settings/manage")({
 		}
 		const [sharesData, siteData, projectsData, usersData] = await Promise.all([
 			listShareTokensFn(),
-			getSiteBootstrapFn(),
-			listProjectsAdminFn(),
+			isPrimaryOwner ? getSiteBootstrapFn() : Promise.resolve(null),
+			isPrimaryOwner ? listProjectsAdminFn() : Promise.resolve(null),
 			listSiteUsersFn(),
 		]);
 		return {
 			allowed: true as const,
+			isPrimaryOwner,
 			posts: postsData.posts,
 			shareTokens: sharesData.allowed
 				? (sharesData.tokens as ShareTokenAdminView[])
 				: [],
-			profile: siteData.profile,
-			adminProjects: projectsData.allowed ? projectsData.projects : [],
+			profile: siteData?.profile ?? null,
+			adminProjects: projectsData?.allowed ? projectsData.projects : [],
 			users: usersData.allowed ? usersData.users : [],
 		};
 	},
@@ -184,7 +193,8 @@ function ManagePostsPage() {
 	const navigate = useNavigate();
 	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
-	const tab: ManageTab =
+	const isPrimaryOwner = loaderData.allowed ? loaderData.isPrimaryOwner : false;
+	const requestedTab: ManageTab =
 		search.tab === "shares"
 			? "shares"
 			: search.tab === "profile"
@@ -194,11 +204,17 @@ function ManagePostsPage() {
 					: search.tab === "users"
 						? "users"
 						: "posts";
+	const tab: ManageTab =
+		!isPrimaryOwner &&
+		(requestedTab === "profile" || requestedTab === "projects")
+			? "posts"
+			: requestedTab;
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		search.status ?? "all",
 	);
 	const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
+	const [collabTarget, setCollabTarget] = useState<AdminPost | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [rejectTarget, setRejectTarget] = useState<AdminPost | null>(null);
 	const [rejectNote, setRejectNote] = useState("");
@@ -409,12 +425,14 @@ function ManagePostsPage() {
 				title={m.blog_manage_title()}
 				sub={m.blog_manage_sub()}
 				action={
-					<Button asChild variant="outline" size="sm">
-						<Link to="/settings/about" preload="intent">
-							<Pencil size={14} aria-hidden="true" />
-							{m.blog_manage_edit_about()}
-						</Link>
-					</Button>
+					isPrimaryOwner ? (
+						<Button asChild variant="outline" size="sm">
+							<Link to="/settings/about" preload="intent">
+								<Pencil size={14} aria-hidden="true" />
+								{m.blog_manage_edit_about()}
+							</Link>
+						</Button>
+					) : undefined
 				}
 			/>
 
@@ -424,18 +442,47 @@ function ManagePostsPage() {
 			>
 				{(
 					[
-						["posts", m.blog_manage_tab_posts(), FileText, posts.length],
-						["shares", m.blog_manage_tab_shares(), Share2, shareTokens.length],
-						["profile", m.blog_manage_tab_profile(), UserRound, null],
-						[
-							"projects",
-							m.blog_manage_tab_projects(),
-							FolderGit2,
-							adminProjects.length,
-						],
-						["users", "用户管理", UsersRound, adminUsers.length],
-					] as const
-				).map(([key, label, Icon, count]) => {
+						{
+							key: "posts",
+							label: m.blog_manage_tab_posts(),
+							icon: FileText,
+							count: posts.length,
+						},
+						{
+							key: "shares",
+							label: m.blog_manage_tab_shares(),
+							icon: Share2,
+							count: shareTokens.length,
+						},
+						...(isPrimaryOwner
+							? [
+									{
+										key: "profile" as const,
+										label: m.blog_manage_tab_profile(),
+										icon: UserRound,
+										count: null,
+									},
+									{
+										key: "projects" as const,
+										label: m.blog_manage_tab_projects(),
+										icon: FolderGit2,
+										count: adminProjects.length,
+									},
+								]
+							: []),
+						{
+							key: "users",
+							label: "用户管理",
+							icon: UsersRound,
+							count: adminUsers.length,
+						},
+					] satisfies Array<{
+						key: ManageTab;
+						label: string;
+						icon: LucideIcon;
+						count: number | null;
+					}>
+				).map(({ key, label, icon: Icon, count }) => {
 					const active = tab === key;
 					return (
 						<button
@@ -865,6 +912,19 @@ function ManagePostsPage() {
 													</Link>
 												</Button>
 											)}
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												onClick={() => {
+													setError(null);
+													setNotice(null);
+													setCollabTarget(post);
+												}}
+											>
+												<UsersRound aria-hidden="true" />
+												{m.editor_collab_manage_button()}
+											</Button>
 											<Button asChild size="sm" variant="outline">
 												<Link
 													to="/blog/edit/$slug"
@@ -986,6 +1046,15 @@ function ManagePostsPage() {
 					</div>
 				</DialogContent>
 			</Dialog>
+
+			<AdminCollaboratorDialog
+				slug={collabTarget?.slug ?? ""}
+				title={collabTarget?.title || collabTarget?.slug || ""}
+				open={Boolean(collabTarget)}
+				onOpenChange={(open) => {
+					if (!open) setCollabTarget(null);
+				}}
+			/>
 
 			<Dialog
 				open={Boolean(shareTarget)}

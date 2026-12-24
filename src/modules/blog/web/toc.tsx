@@ -144,7 +144,10 @@ export function ArticleToc({
 				return (
 					<li
 						key={`${variant}-${item.id}`}
-						className={cn(item.level === 3 && "pl-3")}
+						className={cn(
+							item.level === 2 && "pl-2",
+							item.level === 3 && "pl-5",
+						)}
 					>
 						<a
 							ref={(node) => {
@@ -156,9 +159,11 @@ export function ArticleToc({
 							aria-current={active ? "location" : undefined}
 							className={cn(
 								"block rounded-lg border-l-2 py-1.5 pr-2 leading-5 break-words no-underline transition-colors",
-								item.level === 2
-									? "pl-3 text-[0.8rem] font-medium"
-									: "pl-2 text-[0.76rem]",
+								item.level === 1
+									? "pl-2 text-[0.84rem] font-semibold"
+									: item.level === 2
+										? "pl-2 text-[0.8rem] font-medium"
+										: "pl-2 text-[0.76rem]",
 								active
 									? "border-(--sakura) bg-(--chip-bg) text-(--sakura)"
 									: "border-transparent text-(--ink-soft) hover:border-(--sakura-deep) hover:text-(--ink)",

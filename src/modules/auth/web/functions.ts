@@ -13,6 +13,7 @@ export const getViewerFn = createServerFn({ method: "GET" }).handler(
 		);
 		const siteUser = await ensureSiteUser(viewer).catch(() => null);
 		if (String(siteUser?.role) === "OWNER" && !viewer.isOwner) {
+			// DB 站长角色只扩大后台入口，不提升为主所有者
 			return { ...viewer, isOwner: true };
 		}
 		return viewer;

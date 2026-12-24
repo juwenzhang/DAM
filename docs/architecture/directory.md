@@ -196,7 +196,7 @@ export interface Actor {
 
 - 认证 / 用户模块归位：`src/modules/auth/`（`contracts/viewer.ts`、`contracts/api-key.ts`、`application/auth.service.server.ts`、`application/actor.service.server.ts`、`application/api-key.service.server.ts`、`application/api-key-actor.server.ts`、`infrastructure/session.server.ts`、`infrastructure/github-oauth.server.ts`、`infrastructure/api-keys.server.ts`、`web/functions.ts`、`web/api-key.functions.ts`、`web/use-viewer.ts`、`web/auth-pages.tsx`、`web/api-keys-panel.tsx`）；`src/modules/users/`（`infrastructure/users.server.ts`、`application/user.service.server.ts`、`contracts/user.ts`、`web/functions.ts`、`web/admin-users-panel.tsx`）
 - API Key：PostgreSQL `api_keys` 表只存 SHA-256 哈希与前缀；站长 / 用户在 `/account/api-keys` 创建限时 Key（明文只返回一次），`/api/v1` 通过 `Authorization: Bearer dam_key_...` 或 `X-API-Key` 解析为 `Actor(kind="api-key")`，普通用户可授予的 scope 不超过自身 MCP 授权；新增 `/api/v1/me` 与 `POST /api/v1/posts`、`DELETE /api/v1/posts/$slug`（按 `posts:write` / `posts:publish` / `posts:delete` scope 校验）
-- 用户管理：`/settings/manage?tab=users` 列出站点用户、文章 / 协作数量、MCP 档案摘要，支持站长修改用户站点角色（同步 `mcp_users.role`，保护最后一个站长且不能修改自己）；数据库 `users.role = OWNER` 会在 `getRequestActor` / `getViewerFn` 中生效，登录同步用户时不覆盖已提升的站长角色
+- 用户管理：`/settings/manage?tab=users` 列出站点用户、文章 / 协作数量、MCP 档案摘要，支持站长修改用户站点角色（同步 `mcp_users.role`，保护最后一个站长且不能修改自己）；数据库 `users.role = OWNER` 会在 `getRequestActor` / `getViewerFn` 中生效，登录同步用户时不覆盖已提升的站长角色；提升的站长 `isOwner=true` 但 `isPrimaryOwner=false`，个人资料 / 关于页 / 作品集仅站点主所有者可编辑
 - 通知 outbox：`outbox_events` 表 + `src/server/outbox/outbox.server.ts`（事务内入队、原子领取、指数退避重试）；通知写入与 `notification.email` 事件同事务，由 `src/modules/notifications/application/outbox.server.ts` 消费，创建后即时异步触发，`pnpm outbox:process` 与 `/api/internal/outbox`（`CRON_SECRET` 保护）负责补偿
 - 邮件 Provider 适配：`src/server/mail/types.ts`（`MailProvider` 契约）、`src/server/mail/resend.server.ts`（Resend 实现）、`src/server/mail/index.server.ts`（按环境变量解析 Provider，缺失时降级 skipped）；通知模板变量构造在 `src/modules/notifications/infrastructure/email.server.ts`
 - 通知 Web 入口：`src/modules/notifications/contracts/notification.ts`、`application/notification.service.server.ts`、`web/functions.ts`，全部改为接收 Actor
@@ -248,7 +248,7 @@ MQ 的两种接入必须分开：
 - 作品集 / 站点写 API：`src/routes/api/v1/projects.ts`、`src/routes/api/v1/projects.$id.ts`、`src/routes/api/v1/site.ts`
 - 通知 / 用户管理 API：`src/routes/api/v1/notifications.ts`、`notifications.$id.ts`、`notifications.read-all.ts`、`users.ts`、`users.$id.ts`
 - OpenAPI / Swagger：`src/server/http/openapi.server.ts`、`src/routes/api/v1/openapi[.]json.ts`、`src/routes/api-docs.tsx`（站点文档页面，随明暗主题适配，含获取 API Key 入口）
-- `/api/v1` 限流：`src/server/http/api-rate-limit.server.ts` + `src/server/cache/redis.server.ts::consumeRateLimitBucket`（API Key / Cookie 会话 / 匿名 IP + UA 分层限额，全局 IP + UA 兜底，Redis Lua 原子计数，内存降级）
+- `/api/v1` 限流：`src/server/http/api-rate-limit.server.ts` + `src/server/cache/redis.server.ts::consumeRateLimitBucket`（API Key / `dam_session` 会话 / 匿名设备指纹分层限额，全局设备指纹 + 纯 IP 兜底，Redis Lua 原子计数，内存降级）
 - API Key scopes 扩展：`posts:read_own`、`posts:review`、`media:write`、`projects:write`、`site:write`、`notifications:read`、`notifications:write`、`users:read`、`users:write`
 
 ### 后续演进方向

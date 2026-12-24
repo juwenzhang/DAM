@@ -37,6 +37,7 @@ export function getOwnerGithubUsernames(): string[] {
 const ANONYMOUS_VIEWER: Viewer = {
 	signedIn: false,
 	isOwner: false,
+	isPrimaryOwner: false,
 	userId: null,
 	login: null,
 	name: null,
@@ -70,12 +71,14 @@ export function getViewerFromCookieHeader(
 		const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
 		if (!session) return ANONYMOUS_VIEWER;
 
+		const owner = isOwnerIdentity({
+			emails: session.email ? [session.email] : [],
+			usernames: [session.login],
+		});
 		return {
 			signedIn: true,
-			isOwner: isOwnerIdentity({
-				emails: session.email ? [session.email] : [],
-				usernames: [session.login],
-			}),
+			isOwner: owner,
+			isPrimaryOwner: owner,
 			userId: session.id,
 			login: session.login,
 			name: session.name || session.login,

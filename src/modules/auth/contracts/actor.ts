@@ -18,6 +18,12 @@ export interface Actor {
 	email?: string;
 	name?: string;
 	isOwner: boolean;
+	/**
+	 * 站点主所有者（环境变量 / 默认配置识别的 luhanxin 本人）。
+	 * 通过权限管理提升为站长的用户 isOwner=true 但 isPrimaryOwner=false，
+	 * 不可修改个人资料、关于页与作品集等站点个人内容。
+	 */
+	isPrimaryOwner: boolean;
 	permissions: readonly string[];
 	requestId?: string;
 	/** MCP 令牌 ID（仅 mcp-token） */
@@ -27,6 +33,7 @@ export interface Actor {
 export const ANONYMOUS_ACTOR: Actor = Object.freeze({
 	kind: "anonymous",
 	isOwner: false,
+	isPrimaryOwner: false,
 	permissions: Object.freeze([]) as readonly string[],
 });
 
@@ -63,6 +70,21 @@ export function assertOwnerActor(
 ): void {
 	assertSignedInActor(actor);
 	if (!actor.isOwner) {
+		throw new ActorForbiddenError(message);
+	}
+}
+
+/** 仅站点主所有者（luhanxin 本人）：管理个人资料 / 关于页 / 作品集 */
+export function isPrimaryOwnerActor(actor: Actor): boolean {
+	return actor.kind !== "anonymous" && actor.isOwner && actor.isPrimaryOwner;
+}
+
+export function assertPrimaryOwnerActor(
+	actor: Actor,
+	message = "仅站点主所有者可执行此操作",
+): void {
+	assertSignedInActor(actor);
+	if (!isPrimaryOwnerActor(actor)) {
 		throw new ActorForbiddenError(message);
 	}
 }

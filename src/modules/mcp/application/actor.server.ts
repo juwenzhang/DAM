@@ -1,3 +1,4 @@
+import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import type { Actor } from "#/modules/auth/contracts/actor";
 import type { McpAuthContext } from "#/modules/mcp/contracts/types";
 
@@ -7,6 +8,10 @@ export function actorFromMcpAuth(
 	siteUserId?: string | null,
 ): Actor {
 	const owner = auth.user.role === "owner";
+	const isPrimaryOwnerIdentity = isOwnerIdentity({
+		usernames: [auth.user.githubLogin],
+		emails: auth.user.email ? [auth.user.email] : [],
+	});
 	return {
 		kind: "mcp-token",
 		userId: siteUserId ?? auth.user.siteUserId ?? undefined,
@@ -15,6 +20,7 @@ export function actorFromMcpAuth(
 		email: auth.user.email ?? undefined,
 		name: auth.user.name,
 		isOwner: owner,
+		isPrimaryOwner: owner && isPrimaryOwnerIdentity,
 		permissions: auth.permissions,
 		tokenId: auth.tokenId,
 	};

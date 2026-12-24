@@ -25,7 +25,7 @@
 - 新增 Prisma 模型 `PostCollabDocument`（表 `post_collab_documents`）与 `NotificationType.POST_COLLABORATOR_INVITED`。
 - 部署前先执行 `pnpm db:push` 同步表结构与枚举；否则邀请通知事务会因枚举缺失而失败（业务侧已 catch 并记录 warning，不会阻塞协作者写入）。
 - Vercel Server Functions：
-  - `createCollabSessionFn`：校验当前 Actor 对文章的可编辑权限后签发 10 分钟有效的握手令牌，返回 `{ enabled, url, token, documentName }`；未配置 `COLLAB_WS_URL` / `COLLAB_TOKEN_SECRET` 时返回 `enabled: false` 降级。
+  - `createCollabSessionFn`：校验当前 Actor 对文章的可编辑权限后签发 10 分钟有效的握手令牌；首次协作时把现有 Markdown 转换为 Yjs 初始快照并写入 `post_collab_documents`（主键冲突时读取已落库快照，避免多端重复初始化），返回 `{ enabled, url, token, documentName, stateBase64, user }`；未配置 `COLLAB_WS_URL` / `COLLAB_TOKEN_SECRET` 时返回 `enabled: false` 降级。浏览器编辑器通过 `@hocuspocus/provider` + TipTap `Collaboration` / `CollaborationCaret` 实时同步正文与远程光标，并支持令牌临近过期时自动刷新；`COLLAB_STORE_DEBOUNCE_MS` 只影响快照落库防抖，不影响 WebSocket 实时广播。
   - `inviteCollaboratorFn`：站长或文章作者邀请站点用户；写入 `post_collaborators`，并通过 `createNotification` 写站内通知与 `outbox_events`，`dedupeKey` 为 `post-collaborator-invited:<postId>:<userId>`。
 - 协作服务端 `onAuthenticate` 会再次校验令牌签名、文档名与数据库权限（站长 / 作者 / 协作者），不信任浏览器传入的身份。
 

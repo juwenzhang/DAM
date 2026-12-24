@@ -3,7 +3,7 @@ import type { Prisma } from "#/generated/prisma/client";
 import {
 	type Actor,
 	actorDisplayName,
-	assertOwnerActor,
+	assertPrimaryOwnerActor,
 } from "#/modules/auth/contracts/actor";
 import { seedProjectsFromDefaults } from "#/modules/projects/application/project.service.server";
 import type {
@@ -277,7 +277,7 @@ export async function updateSiteAbout(
 	data: unknown,
 	actor: Actor,
 ): Promise<SiteAboutContent> {
-	assertOwnerActor(actor, "仅站点所有者可更新关于页");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可更新关于页");
 	const about = parseAboutInput(data);
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
@@ -298,7 +298,7 @@ export async function updateSiteAbout(
 }
 
 export async function resetSiteAbout(actor: Actor): Promise<SiteAboutContent> {
-	assertOwnerActor(actor, "仅站点所有者可重置关于页");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可重置关于页");
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
 		where: { id: 1 },
@@ -403,7 +403,7 @@ export async function updateSiteProfile(
 	data: unknown,
 	actor: Actor,
 ): Promise<SiteProfileData> {
-	assertOwnerActor(actor, "仅站点所有者可更新个人信息");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可更新个人信息");
 	const profile = parseProfileInput(data);
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
@@ -424,7 +424,7 @@ export async function updateSiteProfile(
 
 /** 恢复默认个人信息（seed → PostgreSQL） */
 export async function resetSiteProfile(actor: Actor): Promise<SiteProfileData> {
-	assertOwnerActor(actor, "仅站点所有者可重置个人信息");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可重置个人信息");
 	const prisma = getPrisma();
 	await prisma.siteProfile.upsert({
 		where: { id: 1 },

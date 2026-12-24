@@ -4,6 +4,7 @@ import {
 	type Actor,
 	ActorForbiddenError,
 	ANONYMOUS_ACTOR,
+	isPrimaryOwnerActor,
 } from "#/modules/auth/contracts/actor";
 import type { Viewer } from "#/modules/auth/contracts/viewer";
 import { getViewerMcpCapabilities } from "#/modules/mcp/application/capabilities.server";
@@ -28,6 +29,8 @@ export function actorFromViewer(
 		email: viewer.email ?? undefined,
 		name: viewer.name ?? undefined,
 		isOwner: options.isOwner ?? viewer.isOwner,
+		// 只有会话身份命中环境变量 / 默认所有者配置才算主所有者；DB 站长角色不算
+		isPrimaryOwner: viewer.isPrimaryOwner,
 		permissions: options.permissions ?? [],
 		requestId: options.requestId,
 	};
@@ -54,6 +57,19 @@ export async function requireOwnerActor(): Promise<Actor> {
 	if (!(actor.kind !== "anonymous" && actor.isOwner)) {
 		throw new ActorForbiddenError(
 			actor.kind === "anonymous" ? "请先登录" : "仅站点所有者可执行此操作",
+		);
+	}
+	return actor;
+}
+
+/** 要求当前请求为站点主所有者（luhanxin 本人），用于个人资料 / 关于页 / 作品集 */
+export async function requirePrimaryOwnerActor(): Promise<Actor> {
+	const actor = await getRequestActor();
+	if (!isPrimaryOwnerActor(actor)) {
+		throw new ActorForbiddenError(
+			actor.kind === "anonymous"
+				? "请先登录"
+				: "仅站点主所有者可编辑个人资料、关于页与作品集",
 		);
 	}
 	return actor;
