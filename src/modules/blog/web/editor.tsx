@@ -254,7 +254,7 @@ export function BlogEditor({
 		let cancelled = false;
 		collabTokenRef.current = null;
 		setCollabLive({ status: "checking" });
-		void createCollabSessionFn({ data: initial.slug })
+		void createCollabSessionFn({ data: { slug: initial.slug } })
 			.then((session) => {
 				if (cancelled) return;
 				if (session.enabled) {
@@ -282,7 +282,7 @@ export function BlogEditor({
 		if (cached && Date.now() - cached.issuedAt < COLLAB_TOKEN_REFRESH_MS) {
 			return cached.token;
 		}
-		const session = await createCollabSessionFn({ data: slugValue });
+		const session = await createCollabSessionFn({ data: { slug: slugValue } });
 		if (!session.enabled) throw new Error("协同服务未配置");
 		collabTokenRef.current = { token: session.token, issuedAt: Date.now() };
 		return session.token;
