@@ -32,36 +32,37 @@ enum SiteRole {
 }
 
 model Post {
-  id                String             @id @default(uuid()) @db.Uuid
-  slug              String             @unique
-  status            PostStatus         @default(DRAFT)
+  id                String              @id @default(uuid()) @db.Uuid
+  slug              String              @unique
+  status            PostStatus          @default(DRAFT)
   title             String
   description       String
-  publishedDate     DateTime           @map("published_date") @db.Date
-  coverImagePath    String?            @map("cover_image_path")
-  markdownPath      String?            @map("markdown_path")
-  markdownVersion   String             @map("markdown_version")
-  contentHash       String             @map("content_hash")
-  viewCount         Int                @default(0) @map("view_count")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
-  publishedAt       DateTime?          @map("published_at")
-  visibility        PostVisibility     @default(PUBLIC) @map("visibility")
-  authorUserId      String?            @map("author_user_id") @db.Uuid
-  author            User?              @relation("PostAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
-  submittedByUserId String?            @map("submitted_by_user_id") @db.Uuid
-  submittedBy       User?              @relation("PostSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
-  submittedAt       DateTime?          @map("submitted_at")
-  reviewNote        String?            @map("review_note")
-  reviewedByUserId  String?            @map("reviewed_by_user_id") @db.Uuid
-  reviewedBy        User?              @relation("PostReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
-  reviewedAt        DateTime?          @map("reviewed_at")
-  searchText        String?            @map("search_text")
+  publishedDate     DateTime            @map("published_date") @db.Date
+  coverImagePath    String?             @map("cover_image_path")
+  markdownPath      String?             @map("markdown_path")
+  markdownVersion   String              @map("markdown_version")
+  contentHash       String              @map("content_hash")
+  viewCount         Int                 @default(0) @map("view_count")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  publishedAt       DateTime?           @map("published_at")
+  visibility        PostVisibility      @default(PUBLIC) @map("visibility")
+  authorUserId      String?             @map("author_user_id") @db.Uuid
+  author            User?               @relation("PostAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  submittedByUserId String?             @map("submitted_by_user_id") @db.Uuid
+  submittedBy       User?               @relation("PostSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
+  submittedAt       DateTime?           @map("submitted_at")
+  reviewNote        String?             @map("review_note")
+  reviewedByUserId  String?             @map("reviewed_by_user_id") @db.Uuid
+  reviewedBy        User?               @relation("PostReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  reviewedAt        DateTime?           @map("reviewed_at")
+  searchText        String?             @map("search_text")
   translations      PostTranslation[]
   tags              PostTag[]
   versions          PostVersion[]
   shareTokens       PostShareToken[]
   collaborators     PostCollaborator[]
+  collabDocument    PostCollabDocument?
 
   @@index([status, visibility])
   @@index([authorUserId])
@@ -212,25 +213,26 @@ model Project {
 // ───────────────────────── 站点用户 / 协作者 / 通知 / 权限申请 ─────────────────────────
 
 model User {
-  id               String             @id @default(uuid()) @db.Uuid
-  githubId         String             @unique @map("github_id")
-  githubLogin      String             @unique @map("github_login")
+  id               String               @id @default(uuid()) @db.Uuid
+  githubId         String               @unique @map("github_id")
+  githubLogin      String               @unique @map("github_login")
   name             String
   email            String?
-  avatarUrl        String?            @map("avatar_url")
-  role             SiteRole           @default(USER)
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
-  mcpProfile       McpUser?           @relation(fields: [mcpUserId], references: [id])
+  avatarUrl        String?              @map("avatar_url")
+  role             SiteRole             @default(USER)
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+  mcpProfile       McpUser?             @relation(fields: [mcpUserId], references: [id])
   collaborators    PostCollaborator[]
-  notifications    Notification[]     @relation("NotificationRecipient")
-  accessRequests   McpAccessRequest[] @relation("AccessRequester")
-  reviewedRequests McpAccessRequest[] @relation("AccessReviewer")
-  authoredPosts    Post[]             @relation("PostAuthor")
-  submittedPosts   Post[]             @relation("PostSubmitter")
-  reviewedPosts    Post[]             @relation("PostReviewer")
+  notifications    Notification[]       @relation("NotificationRecipient")
+  accessRequests   McpAccessRequest[]   @relation("AccessRequester")
+  reviewedRequests McpAccessRequest[]   @relation("AccessReviewer")
+  authoredPosts    Post[]               @relation("PostAuthor")
+  submittedPosts   Post[]               @relation("PostSubmitter")
+  reviewedPosts    Post[]               @relation("PostReviewer")
   apiKeys          ApiKey[]
-  mcpUserId        String?            @db.Uuid
+  collabDocuments  PostCollabDocument[] @relation("CollabDocumentUpdater")
+  mcpUserId        String?              @db.Uuid
 
   @@index([githubLogin])
   @@map("users")
@@ -238,17 +240,17 @@ model User {
 
 /// 站点 API Key：仅保存 SHA-256 哈希与可识别前缀，明文只在创建时返回一次。
 model ApiKey {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  keyPrefix   String    @map("key_prefix")
-  keyHash     String    @unique @map("key_hash")
-  scopes      Json      @default("[]")
-  expiresAt   DateTime? @map("expires_at")
-  lastUsedAt  DateTime? @map("last_used_at")
-  revokedAt   DateTime? @map("revoked_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  keyPrefix  String    @map("key_prefix")
+  keyHash    String    @unique @map("key_hash")
+  scopes     Json      @default("[]")
+  expiresAt  DateTime? @map("expires_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
 
   @@index([userId])
   @@map("api_keys")
@@ -269,15 +271,29 @@ model PostCollaborator {
 }
 
 enum NotificationType {
-  POST_SUBMITTED       @map("post_submitted")
-  POST_APPROVED        @map("post_approved")
-  POST_REJECTED        @map("post_rejected")
-  PERMISSION_REQUESTED @map("permission_requested")
-  PERMISSION_APPROVED  @map("permission_approved")
-  PERMISSION_REJECTED  @map("permission_rejected")
-  USER_REGISTERED      @map("user_registered")
-  USER_ROLE_CHANGED    @map("user_role_changed")
-  PERMISSION_UPDATED   @map("permission_updated")
+  POST_SUBMITTED            @map("post_submitted")
+  POST_APPROVED             @map("post_approved")
+  POST_REJECTED             @map("post_rejected")
+  PERMISSION_REQUESTED      @map("permission_requested")
+  PERMISSION_APPROVED       @map("permission_approved")
+  PERMISSION_REJECTED       @map("permission_rejected")
+  USER_REGISTERED           @map("user_registered")
+  USER_ROLE_CHANGED         @map("user_role_changed")
+  PERMISSION_UPDATED        @map("permission_updated")
+  POST_COLLABORATOR_INVITED @map("post_collaborator_invited")
+}
+
+/// Yjs 协作文档快照：与公开文章版本隔离，服务端持久化用于断线 / 离线恢复。
+model PostCollabDocument {
+  postId          String   @id @map("post_id") @db.Uuid
+  post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  yjsState        Bytes    @map("yjs_state")
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  updatedBy       User?    @relation("CollabDocumentUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("post_collab_documents")
 }
 
 model Notification {

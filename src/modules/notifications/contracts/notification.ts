@@ -7,7 +7,8 @@ export type NotificationTypeValue =
 	| "PERMISSION_REJECTED"
 	| "USER_REGISTERED"
 	| "USER_ROLE_CHANGED"
-	| "PERMISSION_UPDATED";
+	| "PERMISSION_UPDATED"
+	| "POST_COLLABORATOR_INVITED";
 
 export interface NotificationView {
 	id: string;

@@ -594,7 +594,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					.enum(["blog", "deep"])
 					.optional()
 					.describe(
-						"文章风格：blog=读者友好博客（人话叙事、少表格、推荐日常分享），deep=深度复盘（STAR/Context 四问/SOP，适合复盘与面试）；不传默认 deep",
+						"文章风格：blog=读者友好博客（问题叙事、人话解释、只做方案对比与结论、少表格），deep=深度复盘（STAR / Context 四问 / 多方案对比 / 原理与结论，不写行动建议与清单，适合复盘与面试）；不传默认 deep",
 					),
 			}),
 			async (args) =>

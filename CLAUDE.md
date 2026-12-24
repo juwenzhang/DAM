@@ -94,6 +94,8 @@ Markdown 文章：
 - 国际化踩坑复盘（STAR）：docs/guides/i18n-locale-switch-case-study.md
 - TanStack Router 滚动恢复复盘（STAR + SOP）：docs/guides/tanstack-router-scroll-restoration-case-study.md
 - 自定义域名实操记录：docs/guides/custom-domain.md
+- 本地 Docker Compose 与 Caddy HTTPS 开发：docs/guides/local-docker.md
+- Railway 常驻服务（Collab / Worker）：docs/guides/railway-services.md
 - 视觉素材与 OG 图：docs/guides/visual-assets.md
 - 环境变量模板：.env.example
 

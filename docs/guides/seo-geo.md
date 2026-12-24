@@ -103,7 +103,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 
 ### 2.2 内容层（发布文章 / 页面时遵循）
 
-- 结论先行：文章 `description` 会渲染为详情页顶部 `TL;DR` 区块，同时作为 meta description、`og:description`、`BlogPosting.description`，写 2–3 句直接答案。
+- 讲清问题与思路：文章 `description` 会渲染为详情页顶部 `TL;DR` 区块，同时作为 meta description、`og:description`、`BlogPosting.description`，用 2–3 句话说明文章要解决的问题、核心思路或结论。
 - 小标题使用用户会问的句式；短段落 + 列表 + 表格。
 - 显示作者与发布时间：博客详情页已展示作者（链接到 `/about`）与 `<time>`。
 - `/about` 维护可见 FAQ 区块，并与 `FAQPage` JSON-LD 保持文字一致。

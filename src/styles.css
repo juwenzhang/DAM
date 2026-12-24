@@ -1283,3 +1283,51 @@ a {
 		margin: 12mm 12mm 14mm;
 	}
 }
+
+/* Single-canvas WYSIWYG editor */
+.dam-editor .ProseMirror {
+	min-height: 65vh;
+	outline: none;
+}
+
+.dam-editor .ProseMirror p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	pointer-events: none;
+	color: var(--ink-soft);
+	opacity: 0.65;
+}
+
+.dam-editor .ProseMirror h2,
+.dam-editor .ProseMirror h3 {
+	scroll-margin-top: 6rem;
+}
+
+.dam-editor .ProseMirror .tableWrapper {
+	overflow-x: auto;
+}
+
+.dam-editor .ProseMirror table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.dam-editor .ProseMirror th,
+.dam-editor .ProseMirror td {
+	border: 1px solid var(--line);
+	padding: 0.5rem 0.75rem;
+	text-align: left;
+	vertical-align: top;
+}
+
+.dam-editor .ProseMirror th {
+	background: var(--chip-bg);
+	font-weight: 600;
+}
+
+.dam-editor .ProseMirror img {
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.75rem;
+}

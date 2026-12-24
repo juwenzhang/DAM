@@ -1077,16 +1077,29 @@ export async function getEditablePost(
 	};
 }
 
-/** 按 Actor 权限读取可编辑文章：站长 / posts:read_draft / 作者本人 */
+/** 按 Actor 权限读取可编辑文章：站长 / posts:read_draft / 作者本人 / 协作者 */
 export async function getEditablePostForActor(
 	slug: string,
 	actor: Actor,
 ): Promise<PostEditorInput | null> {
-	const post = await getEditablePost(slug);
-	if (!post) return null;
-	if (hasActorPermission(actor, "posts:read_draft")) return post;
-	if (actor.userId && post.authorUserId === actor.userId) return post;
-	return null;
+	const prisma = getPrisma();
+	const meta = await prisma.post.findUnique({
+		where: { slug },
+		select: {
+			authorUserId: true,
+			collaborators: {
+				where: { userId: actor.userId ?? "" },
+				select: { userId: true },
+			},
+		},
+	});
+	if (!meta) return null;
+	const canRead =
+		hasActorPermission(actor, "posts:read_draft") ||
+		(Boolean(actor.userId) &&
+			(meta.authorUserId === actor.userId || meta.collaborators.length > 0));
+	if (!canRead) return null;
+	return getEditablePost(slug);
 }
 
 /** 作者 / 站长切换文章可见性（非站长不能直接公开） */
@@ -1122,17 +1135,31 @@ export async function assertCanSavePost(
 	slug: string,
 ): Promise<{ existingAuthorUserId: string | null }> {
 	assertSignedInActor(actor, "请先登录");
-	if (!hasActorPermission(actor, "posts:write")) {
+	const prisma = getPrisma();
+	const existing = await prisma.post.findUnique({
+		where: { slug },
+		select: {
+			authorUserId: true,
+			collaborators: {
+				where: { userId: actor.userId ?? "" },
+				select: { userId: true },
+			},
+		},
+	});
+	const isCollaborator = Boolean(
+		actor.userId && existing && existing.collaborators.length > 0,
+	);
+	if (!hasActorPermission(actor, "posts:write") && !isCollaborator) {
 		throw new ActorForbiddenError(
 			"需要 posts:write 权限，且只能编辑自己的文章",
 		);
 	}
-	const prisma = getPrisma();
-	const existing = await prisma.post.findUnique({
-		where: { slug },
-		select: { authorUserId: true },
-	});
-	if (!actor.isOwner && existing && existing.authorUserId !== actor.userId) {
+	if (
+		!actor.isOwner &&
+		existing &&
+		existing.authorUserId !== actor.userId &&
+		!isCollaborator
+	) {
 		throw new ActorForbiddenError(
 			"需要 posts:write 权限，且只能编辑自己的文章",
 		);

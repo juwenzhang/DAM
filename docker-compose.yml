@@ -1,0 +1,177 @@
+name: dam-local
+
+# 本地一键开发栈：PostgreSQL + Redis + migrate + web(Vite) + collab(Hocuspocus) + worker(Outbox) + Caddy(HTTPS)
+#
+# 用法：
+#   cp .env.example .env.local   # 按需填写 ImageKit / Resend / OAuth 等外部服务
+#   docker compose up --build    # 首次启动 + 自动 db push / seed
+#   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./certs/caddy-root.crt
+#   # 信任 ./certs/caddy-root.crt 并把 dam.luhanxin.com 写入 /etc/hosts -> 127.0.0.1
+#
+# 默认数据库 / Redis 使用 compose 内服务；如需接云端，覆盖 DAM_LOCAL_POSTGRES_URL / DAM_LOCAL_REDIS_URL。
+# 详细说明见 docs/guides/local-docker.md。
+
+x-app-build: &app-build
+  context: .
+  dockerfile: deploy/docker/web.Dockerfile
+
+x-common-env: &common-env
+  POSTGRES_URL: "${DAM_LOCAL_POSTGRES_URL:-postgresql://dam:dam@postgres:5432/dam}"
+  POSTGRES_PRISMA_URL: "${DAM_LOCAL_POSTGRES_URL:-postgresql://dam:dam@postgres:5432/dam}"
+  POSTGRES_URL_NON_POOLING: "${DAM_LOCAL_POSTGRES_URL:-postgresql://dam:dam@postgres:5432/dam}"
+  REDIS_URL: "${DAM_LOCAL_REDIS_URL:-redis://redis:6379}"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dam
+      POSTGRES_PASSWORD: dam
+      POSTGRES_DB: dam
+    volumes:
+      - dam_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dam -d dam"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - dam
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      - dam
+
+  migrate:
+    image: dam-local-app:local
+    build: *app-build
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: *common-env
+    command:
+      - sh
+      - -c
+      - pnpm exec prisma db push && pnpm exec tsx scripts/seed-site-content.ts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - dam
+
+  web:
+    image: dam-local-app:local
+    build: *app-build
+    restart: unless-stopped
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: *common-env
+      VITE_DEV_HTTPS: "false"
+      VITE_SITE_URL: "${VITE_SITE_URL:-https://dam.luhanxin.com}"
+      COLLAB_WS_URL: "${COLLAB_WS_URL:-wss://dam.luhanxin.com/collab}"
+      COLLAB_TOKEN_SECRET: "${COLLAB_TOKEN_SECRET:-dam-local-collab-secret}"
+    command: ["pnpm", "dev:domain"]
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - dam
+
+  collab:
+    build:
+      context: .
+      dockerfile: deploy/railway/collab/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: *common-env
+      COLLAB_TOKEN_SECRET: "${COLLAB_TOKEN_SECRET:-dam-local-collab-secret}"
+      HOST: 0.0.0.0
+      PORT: "1234"
+    expose:
+      - "1234"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - dam
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/railway/worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: *common-env
+      OUTBOX_POLL_INTERVAL_MS: "${OUTBOX_POLL_INTERVAL_MS:-2000}"
+      OUTBOX_BATCH_LIMIT: "${OUTBOX_BATCH_LIMIT:-20}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - dam
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DAM_UPSTREAM: "${DAM_UPSTREAM:-web:3000}"
+      COLLAB_UPSTREAM: "${COLLAB_UPSTREAM:-collab:1234}"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - dam_caddy_data:/data
+      - dam_caddy_config:/config
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - web
+      - collab
+    networks:
+      - dam
+
+volumes:
+  dam_postgres_data:
+  dam_caddy_data:
+  dam_caddy_config:
+
+networks:
+  dam:
+    driver: bridge
