@@ -3,7 +3,10 @@ import {
 	type Prisma,
 	ProjectStatus as PrismaProjectStatus,
 } from "#/generated/prisma/client";
-import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
+import {
+	type Actor,
+	assertPrimaryOwnerActor,
+} from "#/modules/auth/contracts/actor";
 import type {
 	ProjectAdminView,
 	ProjectSeed,
@@ -182,7 +185,7 @@ export async function getPublicProjects(): Promise<ProjectSeed[]> {
 export async function getAdminProjects(
 	actor: Actor,
 ): Promise<ProjectAdminView[]> {
-	assertOwnerActor(actor, "仅站点所有者可查看作品集后台");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可查看作品集后台");
 	try {
 		const cached = await cacheGetJson<ProjectAdminView[]>(
 			ADMIN_PROJECTS_CACHE_KEY,
@@ -355,7 +358,7 @@ export async function createProject(
 	data: unknown,
 	actor: Actor,
 ): Promise<ProjectAdminView> {
-	assertOwnerActor(actor, "仅站点所有者可创建作品集项目");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可创建作品集项目");
 	const input = parseProjectInput(data);
 	const prisma = getPrisma();
 	const existing = await prisma.project.findUnique({
@@ -381,7 +384,7 @@ export async function updateProject(
 	data: unknown,
 	actor: Actor,
 ): Promise<ProjectAdminView> {
-	assertOwnerActor(actor, "仅站点所有者可更新作品集项目");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可更新作品集项目");
 	const input = parseProjectInput(data);
 	const prisma = getPrisma();
 	const existing = await prisma.project.findUnique({ where: { id } });
@@ -416,7 +419,7 @@ export async function deleteProject(
 	id: string,
 	actor: Actor,
 ): Promise<boolean> {
-	assertOwnerActor(actor, "仅站点所有者可删除作品集项目");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可删除作品集项目");
 	const prisma = getPrisma();
 	const deleted = await prisma.project.deleteMany({ where: { id } });
 	if (deleted.count > 0) await invalidateProjectCache();
@@ -427,7 +430,7 @@ export async function reorderProjects(
 	ids: string[],
 	actor: Actor,
 ): Promise<boolean> {
-	assertOwnerActor(actor, "仅站点所有者可调整作品集顺序");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可调整作品集顺序");
 	if (!Array.isArray(ids) || ids.length === 0) return false;
 	const uniqueIds = Array.from(
 		new Set(ids.filter((id) => typeof id === "string" && id)),

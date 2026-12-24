@@ -6,7 +6,12 @@ export const listProjectsAdminFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const actor = await getRequestActor();
-		if (!actor.isOwner) return { allowed: false as const, projects: [] };
+		const { isPrimaryOwnerActor } = await import(
+			"#/modules/auth/contracts/actor"
+		);
+		if (!isPrimaryOwnerActor(actor)) {
+			return { allowed: false as const, projects: [] };
+		}
 		const { getAdminProjects } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
@@ -17,10 +22,10 @@ export const listProjectsAdminFn = createServerFn({ method: "GET" }).handler(
 export const createProjectFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { createProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
@@ -39,10 +44,10 @@ export const updateProjectFn = createServerFn({ method: "POST" })
 		return { id: payload.id.trim(), project: payload.project };
 	})
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { updateProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
@@ -59,10 +64,10 @@ export const deleteProjectFn = createServerFn({ method: "POST" })
 		return id.trim();
 	})
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { deleteProject } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
@@ -81,10 +86,10 @@ export const reorderProjectsFn = createServerFn({ method: "POST" })
 		return ids as string[];
 	})
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { reorderProjects } = await import(
 			"#/modules/projects/application/project.service.server"
 		);
@@ -94,10 +99,10 @@ export const reorderProjectsFn = createServerFn({ method: "POST" })
 export const uploadProjectCoverFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { uploadProjectCoverImage } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);
@@ -109,10 +114,10 @@ export const generateProjectCoverPreviewFn = createServerFn({
 })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { generateProjectCoverPreview } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);
@@ -122,10 +127,10 @@ export const generateProjectCoverPreviewFn = createServerFn({
 export const suggestProjectCoverPromptFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { suggestProjectCoverPrompt } = await import(
 			"#/modules/projects/application/project-cover.service.server"
 		);

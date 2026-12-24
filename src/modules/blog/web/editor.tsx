@@ -35,14 +35,28 @@ import {
 	inviteCollaboratorFn,
 } from "#/modules/blog/web/functions/collaboration.functions";
 import {
+	type CollabConnectionStatus,
+	type CollabPresenceUser,
+	collabUserColor,
 	type EditorHeading,
 	MarkdownEditor,
+	type MarkdownEditorCollabConfig,
 } from "#/modules/blog/web/markdown-editor";
+import type { CollabActiveSession } from "#/modules/collab/contracts/collab";
+import { createCollabSessionFn } from "#/modules/collab/web/functions";
 
 const inputClass =
 	"w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3.5 py-2.5 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)";
 
 type AutoSaveStatus = "idle" | "saving" | "saved" | "error";
+
+type CollabLiveState =
+	| { status: "none" }
+	| { status: "checking" }
+	| { status: "ready"; session: CollabActiveSession }
+	| { status: "disabled" };
+
+const COLLAB_TOKEN_REFRESH_MS = 4 * 60 * 1000;
 
 export interface BlogEditorProps {
 	mode: "create" | "edit";
@@ -93,6 +107,19 @@ export function BlogEditor({
 	const [collabError, setCollabError] = useState<string | null>(null);
 	const [collabQuery, setCollabQuery] = useState("");
 	const [invitingUserId, setInvitingUserId] = useState<string | null>(null);
+	const [collabLive, setCollabLive] = useState<CollabLiveState>(() =>
+		mode === "edit" && initial?.slug
+			? { status: "checking" }
+			: { status: "none" },
+	);
+	const [collabConnection, setCollabConnection] =
+		useState<CollabConnectionStatus>("connecting");
+	const [collabPresence, setCollabPresence] = useState<CollabPresenceUser[]>(
+		[],
+	);
+	const collabTokenRef = useRef<{ token: string; issuedAt: number } | null>(
+		null,
+	);
 
 	const [coverPreviewDataUrl, setCoverPreviewDataUrl] = useState<string | null>(
 		null,
@@ -159,6 +186,7 @@ export function BlogEditor({
 
 	const canAutoSave =
 		canSaveDraft &&
+		collabLive.status !== "ready" &&
 		Boolean(
 			title.trim() &&
 				description.trim() &&
@@ -220,6 +248,45 @@ export function BlogEditor({
 			cancelled = true;
 		};
 	}, [mode, initial?.slug, m]);
+
+	useEffect(() => {
+		if (mode !== "edit" || !initial?.slug) return;
+		let cancelled = false;
+		collabTokenRef.current = null;
+		setCollabLive({ status: "checking" });
+		void createCollabSessionFn({ data: initial.slug })
+			.then((session) => {
+				if (cancelled) return;
+				if (session.enabled) {
+					collabTokenRef.current = {
+						token: session.token,
+						issuedAt: Date.now(),
+					};
+					setCollabLive({ status: "ready", session });
+				} else {
+					setCollabLive({ status: "disabled" });
+				}
+			})
+			.catch(() => {
+				if (!cancelled) setCollabLive({ status: "disabled" });
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, initial?.slug]);
+
+	async function resolveCollabToken(): Promise<string> {
+		const slugValue = initial?.slug;
+		if (!slugValue) throw new Error("缺少文章 slug");
+		const cached = collabTokenRef.current;
+		if (cached && Date.now() - cached.issuedAt < COLLAB_TOKEN_REFRESH_MS) {
+			return cached.token;
+		}
+		const session = await createCollabSessionFn({ data: slugValue });
+		if (!session.enabled) throw new Error("协同服务未配置");
+		collabTokenRef.current = { token: session.token, issuedAt: Date.now() };
+		return session.token;
+	}
 
 	const filteredCandidates = useMemo(() => {
 		if (!collabPanel) return [];
@@ -484,7 +551,7 @@ export function BlogEditor({
 
 	function handleTocClick(index: number) {
 		const root = document.querySelector(".dam-editor .ProseMirror");
-		const nodes = root?.querySelectorAll("h2, h3");
+		const nodes = root?.querySelectorAll("h1, h2, h3");
 		const target = nodes?.[index];
 		if (target instanceof HTMLElement) {
 			target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -500,9 +567,44 @@ export function BlogEditor({
 					? m.editor_autosave_saved()
 					: autoSaveStatus === "error"
 						? m.editor_autosave_error()
-						: !canSaveDraft
-							? m.editor_autosave_local()
-							: null;
+						: collabLive.status === "ready"
+							? m.editor_collab_autosave_off()
+							: !canSaveDraft
+								? m.editor_autosave_local()
+								: null;
+
+	const collabConfig: MarkdownEditorCollabConfig | undefined =
+		collabLive.status === "ready"
+			? {
+					url: collabLive.session.url,
+					documentName: collabLive.session.documentName,
+					initialStateBase64: collabLive.session.stateBase64,
+					token: resolveCollabToken,
+					user: {
+						id: collabLive.session.user.id,
+						name: collabLive.session.user.name,
+						color: collabUserColor(collabLive.session.user.id),
+					},
+					loadingLabel: m.editor_collab_connecting(),
+					onStatusChange: setCollabConnection,
+					onPresenceChange: setCollabPresence,
+				}
+			: undefined;
+
+	const collabConnectionLabel =
+		collabConnection === "connected"
+			? m.editor_collab_connected()
+			: collabConnection === "disconnected"
+				? m.editor_collab_reconnecting()
+				: collabConnection === "error"
+					? m.editor_collab_failed()
+					: m.editor_collab_connecting();
+	const collabConnectionDot =
+		collabConnection === "connected"
+			? "bg-emerald-400"
+			: collabConnection === "error"
+				? "bg-red-400"
+				: "bg-amber-300";
 
 	const hasSettingsIssue = !title.trim() || !slug.trim() || !description.trim();
 
@@ -653,12 +755,24 @@ export function BlogEditor({
 						{m.editor_content_hint()}
 					</p>
 					<div className="mt-5">
-						<MarkdownEditor
-							value={content}
-							onChange={setContent}
-							onHeadingsChange={setHeadings}
-							placeholder={m.editor_preview_empty()}
-						/>
+						{collabLive.status === "checking" ? (
+							<div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-(--ink-soft)">
+								<Loader2
+									size={15}
+									className="animate-spin"
+									aria-hidden="true"
+								/>
+								{m.editor_collab_connecting()}
+							</div>
+						) : (
+							<MarkdownEditor
+								value={content}
+								onChange={setContent}
+								onHeadingsChange={setHeadings}
+								placeholder={m.editor_preview_empty()}
+								collab={collabConfig}
+							/>
+						)}
 					</div>
 				</Card>
 
@@ -683,7 +797,10 @@ export function BlogEditor({
 										onClick={() => handleTocClick(heading.index)}
 										className={cn(
 											"block w-full rounded-lg px-2 py-1.5 text-left text-xs leading-5 text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)",
-											heading.level === 3 && "pl-5",
+											heading.level === 1 &&
+												"font-medium text-(--ink) hover:text-(--sakura)",
+											heading.level === 2 && "pl-4",
+											heading.level === 3 && "pl-7",
 										)}
 									>
 										{heading.text}
@@ -703,6 +820,38 @@ export function BlogEditor({
 						<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
 							{m.editor_collab_hint()}
 						</p>
+						{collabLive.status === "ready" && (
+							<div className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2">
+								<div className="flex items-center gap-2 text-xs text-(--ink-soft)">
+									<span
+										className={cn(
+											"h-1.5 w-1.5 shrink-0 rounded-full",
+											collabConnectionDot,
+										)}
+										aria-hidden="true"
+									/>
+									<span>{collabConnectionLabel}</span>
+								</div>
+								{collabConnection === "connected" && (
+									<p className="mt-1.5 text-[0.68rem] leading-5 text-(--ink-soft)">
+										{m.editor_collab_online({
+											count: String(Math.max(1, collabPresence.length)),
+										})}
+										{collabPresence.length > 0
+											? ` · ${collabPresence
+													.slice(0, 3)
+													.map((user) => user.name)
+													.join(", ")}`
+											: ""}
+									</p>
+								)}
+							</div>
+						)}
+						{collabLive.status === "disabled" && (
+							<p className="mt-3 text-xs leading-5 text-(--ink-soft)">
+								{m.editor_collab_offline()}
+							</p>
+						)}
 						{mode === "create" ? (
 							<p className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-xs text-(--ink-soft)">
 								{m.editor_collab_need_save()}

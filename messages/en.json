@@ -1020,7 +1020,7 @@
 	"editor_autosave_saved": "Auto-saved",
 	"editor_autosave_local": "Auto-save paused, save or publish to apply changes",
 	"editor_autosave_error": "Auto-save failed",
-	"editor_toc_empty": "Add H2 / H3 headings to generate a table of contents.",
+	"editor_toc_empty": "Add H1 / H2 / H3 headings to generate a table of contents.",
 	"editor_collab_title": "Collaborators",
 	"editor_collab_hint": "Invite site users to edit together; they receive an in-app notification and email.",
 	"editor_collab_search": "Search by name or GitHub login",
@@ -1033,5 +1033,16 @@
 	"editor_collab_member": "Collaborator",
 	"editor_collab_need_save": "Save the draft first to invite collaborators",
 	"editor_toc_title": "Contents",
-	"editor_draft_saved_local": "Local draft"
+	"editor_draft_saved_local": "Local draft",
+	"editor_collab_connecting": "Connecting to live collaboration…",
+	"editor_collab_connected": "Live collaboration connected",
+	"editor_collab_reconnecting": "Collaboration disconnected, reconnecting…",
+	"editor_collab_failed": "Collaboration connection failed, refresh the page to retry",
+	"editor_collab_offline": "Collaboration service is not configured or unavailable; using local editing and auto-save.",
+	"editor_collab_online": "{count} online",
+	"editor_collab_autosave_off": "Live collaboration: content syncs in real time; save draft or publish to persist a version",
+	"editor_collab_manage_button": "Collaborators",
+	"editor_collab_dialog_title": "Invite collaborators",
+	"editor_collab_dialog_desc": "Invite site users to collaborate on “{title}”. They will receive an in-app notification and email.",
+	"editor_collab_loading": "Loading collaborators…"
 }

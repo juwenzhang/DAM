@@ -24,10 +24,10 @@ export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 export const updateSiteProfileFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { updateSiteProfile } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
@@ -36,10 +36,10 @@ export const updateSiteProfileFn = createServerFn({ method: "POST" })
 
 export const resetSiteProfileFn = createServerFn({ method: "POST" }).handler(
 	async () => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { resetSiteProfile } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
@@ -53,7 +53,10 @@ export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const actor = await getRequestActor();
-		if (!actor.isOwner) {
+		const { isPrimaryOwnerActor } = await import(
+			"#/modules/auth/contracts/actor"
+		);
+		if (!isPrimaryOwnerActor(actor)) {
 			return {
 				allowed: false as const,
 				about: null,
@@ -77,10 +80,10 @@ export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
 export const updateSiteAboutFn = createServerFn({ method: "POST" })
 	.validator((data: unknown) => data)
 	.handler(async (ctx) => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { updateSiteAbout } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
@@ -89,10 +92,10 @@ export const updateSiteAboutFn = createServerFn({ method: "POST" })
 
 export const resetSiteAboutFn = createServerFn({ method: "POST" }).handler(
 	async () => {
-		const { requireOwnerActor } = await import(
+		const { requirePrimaryOwnerActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const actor = await requireOwnerActor();
+		const actor = await requirePrimaryOwnerActor();
 		const { resetSiteAbout } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);

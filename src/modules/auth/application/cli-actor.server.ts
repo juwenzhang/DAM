@@ -10,6 +10,7 @@ export function createCliOwnerActor(login = "cli"): Actor {
 		login,
 		name: login,
 		isOwner: true,
+		isPrimaryOwner: true,
 		permissions: [],
 	};
 }

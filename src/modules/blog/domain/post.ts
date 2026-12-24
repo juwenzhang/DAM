@@ -31,7 +31,7 @@ export interface PostMeta {
 export interface TocItem {
 	id: string;
 	text: string;
-	level: 2 | 3;
+	level: 1 | 2 | 3;
 }
 
 export interface Post extends PostMeta {

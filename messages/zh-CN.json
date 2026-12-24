@@ -1020,7 +1020,7 @@
 	"editor_autosave_saved": "已自动保存",
 	"editor_autosave_local": "自动保存已暂停，请手动保存或发布更新",
 	"editor_autosave_error": "自动保存失败",
-	"editor_toc_empty": "添加二级 / 三级标题后会自动生成目录。",
+	"editor_toc_empty": "添加一级 / 二级 / 三级标题后会自动生成目录。",
 	"editor_collab_title": "协作者",
 	"editor_collab_hint": "邀请站点用户一起编辑这篇文章，邀请后会发送站内通知与邮件。",
 	"editor_collab_search": "搜索用户昵称或 GitHub 登录名",
@@ -1033,5 +1033,16 @@
 	"editor_collab_member": "协作者",
 	"editor_collab_need_save": "先保存草稿后即可邀请协作者",
 	"editor_toc_title": "目录",
-	"editor_draft_saved_local": "本地草稿"
+	"editor_draft_saved_local": "本地草稿",
+	"editor_collab_connecting": "正在连接协同编辑…",
+	"editor_collab_connected": "协同编辑已连接",
+	"editor_collab_reconnecting": "协同连接断开，正在重连…",
+	"editor_collab_failed": "协同连接失败，请刷新页面重试",
+	"editor_collab_offline": "协同服务未配置或暂不可用，已降级为单机编辑与自动保存。",
+	"editor_collab_online": "{count} 人在线",
+	"editor_collab_autosave_off": "协同编辑中：正文实时同步，请点击保存草稿或发布写入正式版本",
+	"editor_collab_manage_button": "协作者",
+	"editor_collab_dialog_title": "邀请协作者",
+	"editor_collab_dialog_desc": "邀请站点用户成为《{title}》的协作者，对方会收到站内通知与邮件。",
+	"editor_collab_loading": "正在加载协作者…"
 }

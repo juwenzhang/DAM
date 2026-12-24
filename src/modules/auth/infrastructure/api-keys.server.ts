@@ -117,12 +117,11 @@ export async function resolveApiKeyActor(token: string): Promise<Actor | null> {
 		.catch(() => {});
 
 	const user = record.user;
-	const isOwner =
-		user.role === SiteRole.OWNER ||
-		isOwnerIdentity({
-			usernames: [user.githubLogin],
-			emails: user.email ? [user.email] : [],
-		});
+	const isPrimaryOwner = isOwnerIdentity({
+		usernames: [user.githubLogin],
+		emails: user.email ? [user.email] : [],
+	});
+	const isOwner = user.role === SiteRole.OWNER || isPrimaryOwner;
 	const permissions: ApiKeyScope[] = normalizeApiKeyScopes(record.scopes);
 	return {
 		kind: "api-key",
@@ -132,6 +131,7 @@ export async function resolveApiKeyActor(token: string): Promise<Actor | null> {
 		email: user.email ?? undefined,
 		name: user.name,
 		isOwner,
+		isPrimaryOwner,
 		permissions,
 		tokenId: record.id,
 	};

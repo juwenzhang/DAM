@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
-import { type Actor, assertOwnerActor } from "#/modules/auth/contracts/actor";
+import {
+	type Actor,
+	assertPrimaryOwnerActor,
+} from "#/modules/auth/contracts/actor";
 import {
 	imagekitUrl,
 	projectCoverFolder,
@@ -117,7 +120,7 @@ export async function uploadProjectCoverImage(
 	data: unknown,
 	actor: Actor,
 ): Promise<ProjectCoverUploadResult> {
-	assertOwnerActor(actor, "仅站点所有者可上传作品集封面");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可上传作品集封面");
 	if (!data || typeof data !== "object") {
 		throw new Error("无效的作品集封面上传参数");
 	}
@@ -218,7 +221,7 @@ export async function generateProjectCoverPreview(
 	data: unknown,
 	actor: Actor,
 ): Promise<ProjectCoverPreviewResult> {
-	assertOwnerActor(actor, "仅站点所有者可生成作品集封面预览");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可生成作品集封面预览");
 	const { promptInput } = parseProjectCoverData(data);
 	const generated = await generateProjectCoverBuffer(promptInput);
 	return {
@@ -238,7 +241,7 @@ export async function suggestProjectCoverPrompt(
 	data: unknown,
 	actor: Actor,
 ): Promise<{ prompt: string; source: GeneratedCover["promptSource"] }> {
-	assertOwnerActor(actor, "仅站点所有者可生成作品集封面提示词");
+	assertPrimaryOwnerActor(actor, "仅站点主所有者可生成作品集封面提示词");
 	const { promptInput } = parseProjectCoverData(data);
 	const resolved = await resolveProjectCoverPrompt(promptInput, {
 		forceAI: true,
