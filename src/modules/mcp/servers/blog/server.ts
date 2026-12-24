@@ -590,6 +590,12 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 					.describe(
 						"文章所属项目/技术栈背景（可选；不传则按主题判断，不默认绑定 DAM）",
 					),
+				style: z
+					.enum(["blog", "deep"])
+					.optional()
+					.describe(
+						"文章风格：blog=读者友好博客（人话叙事、少表格、推荐日常分享），deep=深度复盘（STAR/Context 四问/SOP，适合复盘与面试）；不传默认 deep",
+					),
 			}),
 			async (args) =>
 				runTool(
@@ -601,6 +607,7 @@ function createBlogMcpServerInner(auth: McpAuthContext): McpServer {
 							date: args.date,
 							slug: args.slug,
 							project: args.project,
+							style: args.style,
 						}),
 				),
 		);

@@ -395,7 +395,7 @@ pnpm dev
 - [如何防止 API 被爆刷：从分层限流到 Redis Lua 的工程实践](https://dam.luhanxin.com/blog/api-rate-limiting-in-practice)
 - [本地开发也能用 https://dam.luhanxin.com：Docker Caddy + hosts + Vite 的 STAR 复盘与 SOP](https://dam.luhanxin.com/blog/local-https-domain-dev-docker-caddy-star)
 
-> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，不绑定具体项目（可传 `project` 背景），Agent 写文章前可先调用获取 frontmatter、STAR 结构、Context 四问、全流程总结与最终叙述逻辑、多方案对比、真实代码与发布流程要求。
+> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，不绑定具体项目（可传 `project` 背景与 `style` 风格）。`style=blog` 面向读者友好博客（问题叙事、人话解释、少表格、精选代码）；`style=deep`（默认）保留 STAR 结构、Context 四问、多方案对比、SOP 与全流程总结，适合深度复盘与面试讲述。
 
 ---
 
