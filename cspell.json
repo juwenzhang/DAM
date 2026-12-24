@@ -10,6 +10,7 @@
     "node_modules/**",
     ".git/**",
     "dist/**",
+    "**/dist/**",
     "dist-ssr/**",
     ".output/**",
     ".vercel/**",
@@ -169,6 +170,11 @@
     "yandexbot",
     "yyyymmddthhmmssz",
     "zcard",
-    "zrange"
+    "zrange",
+    "hocuspocus",
+    "yjs",
+    "isready",
+    "tsdown",
+    "mkcert"
   ]
 }

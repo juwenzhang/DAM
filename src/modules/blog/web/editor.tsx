@@ -1,35 +1,48 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
 	ArrowLeft,
-	Eye,
 	FileUp,
+	List,
 	Loader2,
-	Pencil,
 	RefreshCw,
 	Save,
+	Search,
 	Send,
+	Settings2,
 	Sparkles,
+	UserPlus,
+	Users,
 	Wand2,
+	X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { MarkdownContent } from "#/components/markdown-content";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { formatLocalDate } from "#/lib/date";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
+import type { CollaboratorPanelView } from "#/modules/blog/application/collaborator.service.server";
 import type { PostEditorInput } from "#/modules/blog/application/publish.service.server";
 import {
 	generateCoverPreviewFn,
 	parseMarkdownImportFn,
-	renderMarkdownPreviewFn,
 	savePostFn,
 	suggestCoverPromptFn,
 } from "#/modules/blog/web/functions/admin.functions";
+import {
+	getCollaboratorPanelFn,
+	inviteCollaboratorFn,
+} from "#/modules/blog/web/functions/collaboration.functions";
+import {
+	type EditorHeading,
+	MarkdownEditor,
+} from "#/modules/blog/web/markdown-editor";
 
 const inputClass =
 	"w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3.5 py-2.5 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)";
+
+type AutoSaveStatus = "idle" | "saving" | "saved" | "error";
 
 export interface BlogEditorProps {
 	mode: "create" | "edit";
@@ -47,9 +60,14 @@ export function BlogEditor({
 	const router = useRouter();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+	const savingRef = useRef(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [importing, setImporting] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [headings, setHeadings] = useState<EditorHeading[]>([]);
+	const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>("idle");
+	const [lockedSlug, setLockedSlug] = useState(mode === "edit");
 
 	const [title, setTitle] = useState(initial?.title ?? "");
 	const [slug, setSlug] = useState(initial?.slug ?? "");
@@ -68,11 +86,13 @@ export function BlogEditor({
 		Boolean(initial?.titleEn || initial?.descriptionEn),
 	);
 
-	const [previewHtml, setPreviewHtml] = useState("");
-	const [previewRendering, setPreviewRendering] = useState(false);
-	const [previewError, setPreviewError] = useState<string | null>(null);
-	const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
-	const previewSeqRef = useRef(0);
+	const [collabPanel, setCollabPanel] = useState<CollaboratorPanelView | null>(
+		null,
+	);
+	const [collabLoading, setCollabLoading] = useState(false);
+	const [collabError, setCollabError] = useState<string | null>(null);
+	const [collabQuery, setCollabQuery] = useState("");
+	const [invitingUserId, setInvitingUserId] = useState<string | null>(null);
 
 	const [coverPreviewDataUrl, setCoverPreviewDataUrl] = useState<string | null>(
 		null,
@@ -103,41 +123,63 @@ export function BlogEditor({
 		.map((tag) => tag.trim().toLowerCase())
 		.filter(Boolean);
 
+	const canSaveDraft = mode === "create" || initial?.status === "draft";
+	const slugDisabled = mode === "edit" || lockedSlug;
+
+	const signature = useMemo(
+		() =>
+			JSON.stringify({
+				title,
+				slug,
+				description,
+				date,
+				tagsInput,
+				titleEn,
+				descriptionEn,
+				coverPrompt,
+				coverImage,
+				content,
+			}),
+		[
+			title,
+			slug,
+			description,
+			date,
+			tagsInput,
+			titleEn,
+			descriptionEn,
+			coverPrompt,
+			coverImage,
+			content,
+		],
+	);
+	const signatureRef = useRef(signature);
+	signatureRef.current = signature;
+	const savedSignatureRef = useRef<string | null>(null);
+
+	const canAutoSave =
+		canSaveDraft &&
+		Boolean(
+			title.trim() &&
+				description.trim() &&
+				slug.trim() &&
+				date.trim() &&
+				content.trim(),
+		);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 仅由表单签名变化触发防抖自动保存
 	useEffect(() => {
-		const source = content;
-		const seq = ++previewSeqRef.current;
-		if (!source.trim()) {
-			setPreviewHtml("");
-			setPreviewRendering(false);
-			setPreviewError(null);
+		if (savedSignatureRef.current === null) {
+			savedSignatureRef.current = signature;
 			return;
 		}
+		if (!canAutoSave) return;
+		if (signature === savedSignatureRef.current) return;
 		const timer = window.setTimeout(() => {
-			setPreviewRendering(true);
-			void (async () => {
-				try {
-					const result = await renderMarkdownPreviewFn({
-						data: { content: source },
-					});
-					if (seq !== previewSeqRef.current) return;
-					setPreviewHtml(result.html);
-					setPreviewError(null);
-				} catch (renderError) {
-					if (seq !== previewSeqRef.current) return;
-					setPreviewError(
-						renderError instanceof Error
-							? renderError.message
-							: m.editor_preview_error(),
-					);
-				} finally {
-					if (seq === previewSeqRef.current) {
-						setPreviewRendering(false);
-					}
-				}
-			})();
-		}, 320);
+			void runAutoSave(signature);
+		}, 1800);
 		return () => window.clearTimeout(timer);
-	}, [content, m]);
+	}, [signature, canAutoSave]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 仅由提示词变化触发防抖预览
 	useEffect(() => {
@@ -154,6 +196,41 @@ export function BlogEditor({
 		}, 700);
 		return () => window.clearTimeout(timer);
 	}, [coverPrompt, coverPreviewPrompt]);
+
+	useEffect(() => {
+		if (mode !== "edit" || !initial?.slug) return;
+		let cancelled = false;
+		setCollabLoading(true);
+		setCollabError(null);
+		void getCollaboratorPanelFn({ data: initial.slug })
+			.then((panel) => {
+				if (!cancelled) setCollabPanel(panel);
+			})
+			.catch((panelError) => {
+				if (!cancelled) {
+					setCollabError(
+						panelError instanceof Error ? panelError.message : m.editor_error(),
+					);
+				}
+			})
+			.finally(() => {
+				if (!cancelled) setCollabLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, initial?.slug, m]);
+
+	const filteredCandidates = useMemo(() => {
+		if (!collabPanel) return [];
+		const query = collabQuery.trim().toLowerCase();
+		if (!query) return collabPanel.candidates;
+		return collabPanel.candidates.filter(
+			(candidate) =>
+				candidate.name.toLowerCase().includes(query) ||
+				candidate.githubLogin.toLowerCase().includes(query),
+		);
+	}, [collabPanel, collabQuery]);
 
 	const buildPayload = (status: "draft" | "published"): PostEditorInput => ({
 		slug: slug.trim().toLowerCase(),
@@ -213,6 +290,31 @@ export function BlogEditor({
 			return null;
 		} finally {
 			if (seq === coverSeqRef.current) setGeneratingCover(false);
+		}
+	}
+
+	async function runAutoSave(targetSignature: string) {
+		if (savingRef.current) return;
+		if (typeof navigator !== "undefined" && !navigator.onLine) return;
+		if (!canSaveDraft) return;
+		savingRef.current = true;
+		setAutoSaveStatus("saving");
+		try {
+			const result = await savePostFn({
+				data: buildPayload("draft"),
+			});
+			savedSignatureRef.current = targetSignature;
+			if (mode === "create") setLockedSlug(true);
+			if (signatureRef.current === targetSignature) {
+				setAutoSaveStatus("saved");
+			}
+			if (mode === "create") {
+				setSlug(result.slug);
+			}
+		} catch {
+			setAutoSaveStatus("error");
+		} finally {
+			savingRef.current = false;
 		}
 	}
 
@@ -292,8 +394,10 @@ export function BlogEditor({
 	}
 
 	async function handleSave(status: "draft" | "published") {
+		if (savingRef.current) return;
 		setError(null);
 		setNotice(null);
+		savingRef.current = true;
 		setSaving(status === "draft" ? "draft" : "publish");
 		try {
 			let coverImageDataUrl: string | undefined;
@@ -320,6 +424,8 @@ export function BlogEditor({
 					coverImageDataUrl,
 				},
 			});
+			savedSignatureRef.current = signatureRef.current;
+			setAutoSaveStatus("saved");
 			if (status === "published") {
 				await router.invalidate();
 				navigate({
@@ -329,35 +435,98 @@ export function BlogEditor({
 				return;
 			}
 			setNotice(m.editor_success_draft());
-			if (mode === "create") {
-				await router.invalidate();
-				navigate({
-					to: "/blog/edit/$slug",
-					params: { slug: result.slug },
-				});
-			} else {
-				await router.invalidate();
-			}
+			if (mode === "create") setLockedSlug(true);
+			await router.invalidate();
 		} catch (saveError) {
 			setError(
 				saveError instanceof Error ? saveError.message : m.editor_error(),
 			);
 		} finally {
+			savingRef.current = false;
 			setSaving(null);
 		}
 	}
 
+	async function handleInvite(userId: string) {
+		if (!initial?.slug || invitingUserId) return;
+		setInvitingUserId(userId);
+		setCollabError(null);
+		try {
+			const result = await inviteCollaboratorFn({
+				data: { slug: initial.slug, userId },
+			});
+			setNotice(
+				result.alreadyCollaborator
+					? m.editor_collab_exists()
+					: m.editor_collab_invited(),
+			);
+			setCollabPanel((panel) => {
+				if (!panel) return panel;
+				const candidate = panel.candidates.find((item) => item.id === userId);
+				if (!candidate) return panel;
+				return {
+					...panel,
+					candidates: panel.candidates.filter((item) => item.id !== userId),
+					collaborators: [
+						...panel.collaborators,
+						{ ...candidate, role: "collaborator" },
+					],
+				};
+			});
+		} catch (inviteError) {
+			setCollabError(
+				inviteError instanceof Error ? inviteError.message : m.editor_error(),
+			);
+		} finally {
+			setInvitingUserId(null);
+		}
+	}
+
+	function handleTocClick(index: number) {
+		const root = document.querySelector(".dam-editor .ProseMirror");
+		const nodes = root?.querySelectorAll("h2, h3");
+		const target = nodes?.[index];
+		if (target instanceof HTMLElement) {
+			target.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	}
+
+	const autoSaveLabel =
+		saving !== null
+			? m.editor_saving()
+			: autoSaveStatus === "saving"
+				? m.editor_autosave_saving()
+				: autoSaveStatus === "saved"
+					? m.editor_autosave_saved()
+					: autoSaveStatus === "error"
+						? m.editor_autosave_error()
+						: !canSaveDraft
+							? m.editor_autosave_local()
+							: null;
+
+	const hasSettingsIssue = !title.trim() || !slug.trim() || !description.trim();
+
 	return (
-		<div className="space-y-6">
+		<div className="space-y-5">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<Link
-					to="/blog"
-					preload="intent"
-					className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline hover:text-(--sakura)"
-				>
-					<ArrowLeft size={14} aria-hidden="true" />
-					{m.editor_back_to_blog()}
-				</Link>
+				<div className="flex flex-wrap items-center gap-3">
+					<Link
+						to="/blog"
+						preload="intent"
+						className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline hover:text-(--sakura)"
+					>
+						<ArrowLeft size={14} aria-hidden="true" />
+						{m.editor_back_to_blog()}
+					</Link>
+					<span className="font-mono text-[0.68rem] tracking-[0.18em] text-(--ink-soft) uppercase">
+						{m.editor_kicker()}
+					</span>
+					{mode === "edit" && (
+						<code className="rounded-md border border-(--line) bg-(--chip-bg) px-2 py-0.5 font-mono text-[0.68rem] text-(--sakura)">
+							{initial?.slug ?? slug}
+						</code>
+					)}
+				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					<input
 						ref={fileInputRef}
@@ -384,33 +553,56 @@ export function BlogEditor({
 						)}
 						{m.editor_import()}
 					</Button>
-					<Badge
+					<Button
+						type="button"
 						variant="outline"
-						className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.68rem] text-(--ink-soft)"
+						size="sm"
+						onClick={() => setSettingsOpen(true)}
 					>
-						{m.editor_import_hint()}
-					</Badge>
+						<Settings2 aria-hidden="true" />
+						{m.editor_settings()}
+						{hasSettingsIssue && (
+							<span
+								className="ml-0.5 h-1.5 w-1.5 rounded-full bg-(--sakura)"
+								aria-hidden="true"
+							/>
+						)}
+					</Button>
+					{canSaveDraft && (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={saving !== null || autoSaveStatus === "saving"}
+							onClick={() => void handleSave("draft")}
+						>
+							{saving === "draft" ? (
+								<Loader2 className="animate-spin" aria-hidden="true" />
+							) : (
+								<Save aria-hidden="true" />
+							)}
+							{saving === "draft" ? m.editor_saving() : m.editor_save_draft()}
+						</Button>
+					)}
+					<Button
+						type="button"
+						size="sm"
+						disabled={saving !== null || autoSaveStatus === "saving"}
+						onClick={() => void handleSave("published")}
+					>
+						{saving === "publish" ? (
+							<Loader2 className="animate-spin" aria-hidden="true" />
+						) : (
+							<Send aria-hidden="true" />
+						)}
+						{saving === "publish"
+							? m.editor_saving()
+							: mode === "edit"
+								? m.editor_update()
+								: m.editor_publish()}
+					</Button>
 				</div>
 			</div>
-
-			{mode === "edit" && (
-				<Card className="island-shell hud-corners rounded-2xl p-4">
-					<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-						<span className="text-(--ink-soft)">
-							{m.editor_title_edit()}:{" "}
-							<code className="text-(--sakura)">{slug}</code>
-						</span>
-						<Link
-							to="/blog/$slug"
-							params={{ slug }}
-							preload="intent"
-							className="font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
-						>
-							{m.auth_back_home()} →
-						</Link>
-					</div>
-				</Card>
-			)}
 
 			{error && (
 				<div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
@@ -423,380 +615,526 @@ export function BlogEditor({
 				</div>
 			)}
 
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-				<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
-					<div className="space-y-5">
-						<div>
-							<label
-								htmlFor="post-title"
-								className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-							>
-								{m.editor_field_title()}
-							</label>
-							<input
-								id="post-title"
-								value={title}
-								onChange={(event) => setTitle(event.target.value)}
-								className={inputClass}
-								placeholder="文章标题"
-							/>
-						</div>
-						<div className="grid gap-4 sm:grid-cols-2">
-							<div>
-								<label
-									htmlFor="post-slug"
-									className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-								>
-									{m.editor_field_slug()}
-								</label>
-								<input
-									id="post-slug"
-									value={slug}
-									onChange={(event) => setSlug(event.target.value)}
-									className={cn(inputClass, "font-mono")}
-									placeholder="my-new-post"
-									disabled={mode === "edit"}
-								/>
-							</div>
-							<div>
-								<label
-									htmlFor="post-date"
-									className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-								>
-									{m.editor_field_date()}
-								</label>
-								<input
-									id="post-date"
-									type="date"
-									value={date}
-									onChange={(event) => setDate(event.target.value)}
-									className={inputClass}
-								/>
-							</div>
-						</div>
-						<div>
-							<label
-								htmlFor="post-description"
-								className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-							>
-								{m.editor_field_description()}
-							</label>
-							<textarea
-								id="post-description"
-								value={description}
-								onChange={(event) => setDescription(event.target.value)}
-								rows={3}
-								className={inputClass}
-								placeholder="2-3 句话直接答案，用于列表、SEO 与社交分享"
-							/>
-						</div>
-						<div>
-							<label
-								htmlFor="post-tags"
-								className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-							>
-								{m.editor_field_tags()}
-							</label>
-							<input
-								id="post-tags"
-								value={tagsInput}
-								onChange={(event) => setTagsInput(event.target.value)}
-								className={inputClass}
-								placeholder="tanstack-start, mcp, star"
-							/>
-						</div>
-
-						<button
-							type="button"
-							onClick={() => setShowEnglish((value) => !value)}
-							className="font-mono text-xs text-(--sakura) underline-offset-4 hover:underline"
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+				<Card className="island-shell hud-corners rounded-2xl p-5 md:p-7">
+					<div className="flex flex-wrap items-center gap-2">
+						<Badge
+							variant="outline"
+							className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.68rem] text-(--ink-soft)"
 						>
-							{showEnglish
-								? "收起英文信息"
-								: "展开英文信息（titleEn / descriptionEn）"}
-						</button>
-						{showEnglish && (
-							<div className="space-y-4 rounded-xl border border-(--line) p-4">
-								<div>
-									<label
-										htmlFor="post-title-en"
-										className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-									>
-										{m.editor_field_title_en()}
-									</label>
-									<input
-										id="post-title-en"
-										value={titleEn}
-										onChange={(event) => setTitleEn(event.target.value)}
-										className={inputClass}
-									/>
-								</div>
-								<div>
-									<label
-										htmlFor="post-description-en"
-										className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-									>
-										{m.editor_field_description_en()}
-									</label>
-									<textarea
-										id="post-description-en"
-										value={descriptionEn}
-										onChange={(event) => setDescriptionEn(event.target.value)}
-										rows={2}
-										className={inputClass}
-									/>
-								</div>
-							</div>
+							{initial?.status === "published"
+								? m.editor_status_published()
+								: initial?.status === "pending_review"
+									? m.editor_status_pending_review()
+									: m.editor_status_draft()}
+						</Badge>
+						{autoSaveLabel && (
+							<span
+								className={cn(
+									"font-mono text-[0.68rem]",
+									autoSaveStatus === "error" || autoSaveStatus === "saving"
+										? "text-amber-300"
+										: "text-(--ink-soft)",
+								)}
+							>
+								{autoSaveLabel}
+							</span>
 						)}
+					</div>
+					<input
+						id="post-title"
+						value={title}
+						onChange={(event) => setTitle(event.target.value)}
+						className="mt-3 w-full border-0 border-b border-(--line) bg-transparent pb-3 text-2xl font-semibold tracking-tight text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/50 focus:border-(--sakura) md:text-3xl"
+						placeholder={m.editor_field_title()}
+						aria-label={m.editor_field_title()}
+					/>
+					<p className="mt-2 text-xs text-(--ink-soft)">
+						{m.editor_content_hint()}
+					</p>
+					<div className="mt-5">
+						<MarkdownEditor
+							value={content}
+							onChange={setContent}
+							onHeadingsChange={setHeadings}
+							placeholder={m.editor_preview_empty()}
+						/>
 					</div>
 				</Card>
 
 				<div className="space-y-5">
 					<Card className="island-shell hud-corners rounded-2xl p-5">
 						<div className="flex items-center gap-2">
-							<Sparkles
-								size={16}
-								className="text-(--sakura)"
-								aria-hidden="true"
-							/>
+							<List size={15} className="text-(--sakura)" aria-hidden="true" />
 							<h3 className="text-sm font-semibold text-(--ink)">
-								{m.editor_cover_auto()}
+								{m.editor_toc_title()}
 							</h3>
 						</div>
-						<div className="relative mt-4 overflow-hidden rounded-xl border border-(--line) bg-(--chip-bg)">
-							{coverPreview ? (
-								<img
-									src={coverPreview}
-									alt={m.editor_cover_preview_alt()}
-									className="aspect-[1200/630] w-full object-cover"
-								/>
-							) : (
-								<div className="flex aspect-[1200/630] items-center justify-center px-4 text-center text-xs text-(--ink-soft)">
-									{m.editor_cover_auto()}
-								</div>
-							)}
-							{generatingCover && (
-								<div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/45 px-3 text-center text-xs text-white backdrop-blur-[2px]">
-									<Loader2
-										size={15}
-										className="animate-spin"
-										aria-hidden="true"
-									/>
-									{m.editor_cover_generating()}
-								</div>
-							)}
-						</div>
-						{coverPreviewSource === "fallback" && (
-							<p className="mt-2 text-xs leading-5 text-amber-300">
-								{m.editor_cover_preview_fallback()}
+						{headings.length === 0 ? (
+							<p className="mt-3 text-xs leading-6 text-(--ink-soft)">
+								{m.editor_toc_empty()}
 							</p>
+						) : (
+							<nav className="mt-3 space-y-1" aria-label={m.editor_toc_title()}>
+								{headings.map((heading) => (
+									<button
+										key={heading.id}
+										type="button"
+										onClick={() => handleTocClick(heading.index)}
+										className={cn(
+											"block w-full rounded-lg px-2 py-1.5 text-left text-xs leading-5 text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)",
+											heading.level === 3 && "pl-5",
+										)}
+									>
+										{heading.text}
+									</button>
+								))}
+							</nav>
 						)}
-						{coverError && (
-							<p className="mt-2 text-xs leading-5 text-red-300">
-								{coverError}
-							</p>
-						)}
-						<div className="mt-4">
-							<label
-								htmlFor="post-cover-prompt"
-								className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
-							>
-								{m.editor_field_cover_prompt()}
-							</label>
-							<textarea
-								id="post-cover-prompt"
-								value={coverPrompt}
-								onChange={(event) => setCoverPrompt(event.target.value)}
-								rows={3}
-								className={inputClass}
-								placeholder="可选：补充画面元素"
-							/>
-							<div className="mt-3 flex flex-wrap gap-2">
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									disabled={suggestingPrompt || saving !== null}
-									onClick={() => void handleSuggestCoverPrompt()}
-								>
-									{suggestingPrompt ? (
-										<Loader2 className="animate-spin" aria-hidden="true" />
-									) : (
-										<Wand2 aria-hidden="true" />
-									)}
-									{suggestingPrompt
-										? m.editor_cover_generating_prompt()
-										: m.editor_cover_generate_prompt()}
-								</Button>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									disabled={
-										generatingCover || suggestingPrompt || saving !== null
-									}
-									onClick={() =>
-										void requestCoverPreview(coverPrompt.trim(), {
-											force: true,
-										})
-									}
-								>
-									{generatingCover ? (
-										<Loader2 className="animate-spin" aria-hidden="true" />
-									) : (
-										<RefreshCw aria-hidden="true" />
-									)}
-									{generatingCover
-										? m.editor_cover_generating()
-										: m.editor_cover_generate_preview()}
-								</Button>
-							</div>
-							<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
-								{m.editor_field_cover_hint()}
-							</p>
-							<p className="mt-1 text-xs leading-6 text-(--ink-soft)">
-								{m.editor_cover_upload_hint()}
-							</p>
-						</div>
 					</Card>
 
 					<Card className="island-shell hud-corners rounded-2xl p-5">
-						<div className="space-y-3">
-							<Button
-								type="button"
-								variant="outline"
-								className="w-full"
-								disabled={saving !== null}
-								onClick={() => void handleSave("draft")}
-							>
-								{saving === "draft" ? (
-									<Loader2 className="animate-spin" aria-hidden="true" />
-								) : (
-									<Save aria-hidden="true" />
-								)}
-								{saving === "draft" ? m.editor_saving() : m.editor_save_draft()}
-							</Button>
-							<Button
-								type="button"
-								className="w-full"
-								disabled={saving !== null}
-								onClick={() => void handleSave("published")}
-							>
-								{saving === "publish" ? (
-									<Loader2 className="animate-spin" aria-hidden="true" />
-								) : (
-									<Send aria-hidden="true" />
-								)}
-								{saving === "publish"
-									? m.editor_saving()
-									: mode === "edit"
-										? m.editor_update()
-										: m.editor_publish()}
-							</Button>
-							<Button asChild variant="ghost" className="w-full">
-								<Link to="/blog" preload="intent">
-									{m.editor_cancel()}
-								</Link>
-							</Button>
+						<div className="flex items-center gap-2">
+							<Users size={15} className="text-(--sakura)" aria-hidden="true" />
+							<h3 className="text-sm font-semibold text-(--ink)">
+								{m.editor_collab_title()}
+							</h3>
 						</div>
+						<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
+							{m.editor_collab_hint()}
+						</p>
+						{mode === "create" ? (
+							<p className="mt-3 rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-xs text-(--ink-soft)">
+								{m.editor_collab_need_save()}
+							</p>
+						) : collabLoading ? (
+							<div className="mt-3 flex items-center gap-2 text-xs text-(--ink-soft)">
+								<Loader2
+									size={13}
+									className="animate-spin"
+									aria-hidden="true"
+								/>
+								{m.editor_saving()}
+							</div>
+						) : collabPanel ? (
+							<div className="mt-3 space-y-4">
+								{collabPanel.collaborators.length > 0 && (
+									<ul className="space-y-2">
+										{collabPanel.collaborators.map((member) => (
+											<li key={member.id} className="flex items-center gap-2.5">
+												{member.avatarUrl ? (
+													<img
+														src={member.avatarUrl}
+														alt=""
+														className="h-6 w-6 rounded-full object-cover"
+														loading="lazy"
+													/>
+												) : (
+													<span className="flex h-6 w-6 items-center justify-center rounded-full bg-(--chip-bg) text-[0.65rem] text-(--ink-soft)">
+														{member.name.slice(0, 1).toUpperCase()}
+													</span>
+												)}
+												<span className="min-w-0 flex-1 truncate text-xs text-(--ink)">
+													{member.name}
+												</span>
+												<Badge
+													variant="outline"
+													className="border-(--chip-line) bg-(--chip-bg) font-mono text-[0.62rem] text-(--ink-soft)"
+												>
+													{member.role === "author"
+														? m.editor_collab_author()
+														: m.editor_collab_member()}
+												</Badge>
+											</li>
+										))}
+									</ul>
+								)}
+								{collabPanel.canInvite ? (
+									<>
+										<div className="relative">
+											<Search
+												size={13}
+												className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-(--ink-soft)"
+												aria-hidden="true"
+											/>
+											<input
+												value={collabQuery}
+												onChange={(event) => setCollabQuery(event.target.value)}
+												placeholder={m.editor_collab_search()}
+												aria-label={m.editor_collab_search()}
+												className={cn(inputClass, "py-2 pl-8 text-xs")}
+											/>
+										</div>
+										{filteredCandidates.length === 0 ? (
+											<p className="text-xs text-(--ink-soft)">
+												{m.editor_collab_empty()}
+											</p>
+										) : (
+											<ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+												{filteredCandidates.map((candidate) => (
+													<li
+														key={candidate.id}
+														className="flex items-center gap-2.5 rounded-lg px-1.5 py-1"
+													>
+														{candidate.avatarUrl ? (
+															<img
+																src={candidate.avatarUrl}
+																alt=""
+																className="h-6 w-6 rounded-full object-cover"
+																loading="lazy"
+															/>
+														) : (
+															<span className="flex h-6 w-6 items-center justify-center rounded-full bg-(--chip-bg) text-[0.65rem] text-(--ink-soft)">
+																{candidate.name.slice(0, 1).toUpperCase()}
+															</span>
+														)}
+														<span className="min-w-0 flex-1">
+															<span className="block truncate text-xs text-(--ink)">
+																{candidate.name}
+															</span>
+															<span className="block truncate font-mono text-[0.62rem] text-(--ink-soft)">
+																@{candidate.githubLogin}
+															</span>
+														</span>
+														<Button
+															type="button"
+															variant="outline"
+															size="sm"
+															className="h-7 px-2 text-[0.68rem]"
+															disabled={invitingUserId !== null}
+															onClick={() => void handleInvite(candidate.id)}
+														>
+															{invitingUserId === candidate.id ? (
+																<Loader2
+																	size={12}
+																	className="animate-spin"
+																	aria-hidden="true"
+																/>
+															) : (
+																<UserPlus size={12} aria-hidden="true" />
+															)}
+															{invitingUserId === candidate.id
+																? m.editor_collab_inviting()
+																: m.editor_collab_invite()}
+														</Button>
+													</li>
+												))}
+											</ul>
+										)}
+									</>
+								) : (
+									<p className="text-xs text-(--ink-soft)">
+										{initial?.status === "draft"
+											? m.editor_collab_need_save()
+											: ""}
+									</p>
+								)}
+							</div>
+						) : null}
+						{collabError && (
+							<p className="mt-2 text-xs leading-5 text-red-300">
+								{collabError}
+							</p>
+						)}
 					</Card>
 				</div>
 			</div>
 
-			<Card className="island-shell hud-corners rounded-2xl p-5 md:p-6">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<div>
-						<label
-							htmlFor="post-content"
-							className="block text-xs font-medium text-(--ink-soft)"
-						>
-							{m.editor_field_content()}
-						</label>
-						<p className="mt-1 text-xs text-(--ink-soft)">
-							{m.editor_field_content_hint()}
-						</p>
-					</div>
-					<div className="flex items-center gap-1 rounded-lg border border-(--line) bg-(--chip-bg) p-1 lg:hidden">
-						<button
-							type="button"
-							onClick={() => setMobilePane("edit")}
-							className={cn(
-								"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
-								mobilePane === "edit"
-									? "bg-(--sakura)/15 text-(--sakura)"
-									: "text-(--ink-soft)",
-							)}
-						>
-							<Pencil size={13} aria-hidden="true" />
-							{m.editor_content_edit_tab()}
-						</button>
-						<button
-							type="button"
-							onClick={() => setMobilePane("preview")}
-							className={cn(
-								"inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors",
-								mobilePane === "preview"
-									? "bg-(--sakura)/15 text-(--sakura)"
-									: "text-(--ink-soft)",
-							)}
-						>
-							<Eye size={13} aria-hidden="true" />
-							{m.editor_content_preview_tab()}
-						</button>
-					</div>
-				</div>
-				<div className="mt-4 grid gap-4 lg:grid-cols-2">
-					<div
-						className={cn(
-							"relative h-136",
-							mobilePane === "preview" && "hidden lg:block",
-						)}
+			{settingsOpen && (
+				<div className="fixed inset-0 z-50 flex justify-end">
+					<button
+						type="button"
+						aria-label={m.editor_settings_close()}
+						className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+						onClick={() => setSettingsOpen(false)}
+					/>
+					<aside
+						role="dialog"
+						aria-modal="true"
+						aria-label={m.editor_settings()}
+						className="relative z-10 h-full w-full max-w-md overflow-y-auto border-l border-(--line) bg-(--bg) p-5 shadow-2xl"
 					>
-						<textarea
-							id="post-content"
-							value={content}
-							onChange={(event) => setContent(event.target.value)}
-							rows={24}
-							spellCheck={false}
-							className={cn(
-								inputClass,
-								"h-full resize-none overflow-y-auto pb-8 font-mono text-[0.82rem] leading-7",
-							)}
-							placeholder="# 标题&#10;&#10;开始写 Markdown 正文…"
-						/>
-						<p className="pointer-events-none absolute right-3 bottom-2 font-mono text-[0.68rem] text-(--ink-soft)">
-							{content.length} chars
-						</p>
-					</div>
-					<div
-						className={cn(
-							"relative h-136 overflow-y-auto overscroll-contain rounded-xl border border-(--line) bg-(--chip-bg) p-4",
-							mobilePane === "edit" && "hidden lg:block",
-						)}
-					>
-						{previewRendering && (
-							<div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-(--line) bg-(--bg)/60 px-2.5 py-1 font-mono text-[0.68rem] text-(--ink-soft)">
-								<Loader2
-									size={12}
-									className="animate-spin"
-									aria-hidden="true"
-								/>
-								{m.editor_preview_rendering()}
+						<div className="flex items-center justify-between gap-3">
+							<h2 className="text-base font-semibold text-(--ink)">
+								{m.editor_settings()}
+							</h2>
+							<button
+								type="button"
+								onClick={() => setSettingsOpen(false)}
+								aria-label={m.editor_settings_close()}
+								className="rounded-lg p-1.5 text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
+							>
+								<X size={16} aria-hidden="true" />
+							</button>
+						</div>
+
+						<div className="mt-5 space-y-5">
+							<Card className="island-shell hud-corners rounded-2xl p-4">
+								<div className="space-y-4">
+									<div>
+										<label
+											htmlFor="post-slug"
+											className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+										>
+											{m.editor_field_slug()}
+										</label>
+										<input
+											id="post-slug"
+											value={slug}
+											onChange={(event) => setSlug(event.target.value)}
+											className={cn(inputClass, "font-mono")}
+											placeholder="my-new-post"
+											disabled={slugDisabled}
+										/>
+									</div>
+									<div>
+										<label
+											htmlFor="post-date"
+											className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+										>
+											{m.editor_field_date()}
+										</label>
+										<input
+											id="post-date"
+											type="date"
+											value={date}
+											onChange={(event) => setDate(event.target.value)}
+											className={inputClass}
+										/>
+									</div>
+									<div>
+										<label
+											htmlFor="post-description"
+											className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+										>
+											{m.editor_field_description()}
+										</label>
+										<textarea
+											id="post-description"
+											value={description}
+											onChange={(event) => setDescription(event.target.value)}
+											rows={3}
+											className={inputClass}
+											placeholder="2-3 句话说明文章要解决的问题与核心思路，用于列表、SEO 与社交分享"
+										/>
+									</div>
+									<div>
+										<label
+											htmlFor="post-tags"
+											className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+										>
+											{m.editor_field_tags()}
+										</label>
+										<input
+											id="post-tags"
+											value={tagsInput}
+											onChange={(event) => setTagsInput(event.target.value)}
+											className={inputClass}
+											placeholder="tanstack-start, mcp, star"
+										/>
+									</div>
+
+									<button
+										type="button"
+										onClick={() => setShowEnglish((value) => !value)}
+										className="font-mono text-xs text-(--sakura) underline-offset-4 hover:underline"
+									>
+										{showEnglish
+											? "收起英文信息"
+											: "展开英文信息（titleEn / descriptionEn）"}
+									</button>
+									{showEnglish && (
+										<div className="space-y-4 rounded-xl border border-(--line) p-4">
+											<div>
+												<label
+													htmlFor="post-title-en"
+													className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+												>
+													{m.editor_field_title_en()}
+												</label>
+												<input
+													id="post-title-en"
+													value={titleEn}
+													onChange={(event) => setTitleEn(event.target.value)}
+													className={inputClass}
+												/>
+											</div>
+											<div>
+												<label
+													htmlFor="post-description-en"
+													className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+												>
+													{m.editor_field_description_en()}
+												</label>
+												<textarea
+													id="post-description-en"
+													value={descriptionEn}
+													onChange={(event) =>
+														setDescriptionEn(event.target.value)
+													}
+													rows={2}
+													className={inputClass}
+												/>
+											</div>
+										</div>
+									)}
+								</div>
+							</Card>
+
+							<Card className="island-shell hud-corners rounded-2xl p-4">
+								<div className="flex items-center gap-2">
+									<Sparkles
+										size={16}
+										className="text-(--sakura)"
+										aria-hidden="true"
+									/>
+									<h3 className="text-sm font-semibold text-(--ink)">
+										{m.editor_cover_auto()}
+									</h3>
+								</div>
+								<div className="relative mt-4 overflow-hidden rounded-xl border border-(--line) bg-(--chip-bg)">
+									{coverPreview ? (
+										<img
+											src={coverPreview}
+											alt={m.editor_cover_preview_alt()}
+											className="aspect-[1200/630] w-full object-cover"
+										/>
+									) : (
+										<div className="flex aspect-[1200/630] items-center justify-center px-4 text-center text-xs text-(--ink-soft)">
+											{m.editor_cover_auto()}
+										</div>
+									)}
+									{generatingCover && (
+										<div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/45 px-3 text-center text-xs text-white backdrop-blur-[2px]">
+											<Loader2
+												size={15}
+												className="animate-spin"
+												aria-hidden="true"
+											/>
+											{m.editor_cover_generating()}
+										</div>
+									)}
+								</div>
+								{coverPreviewSource === "fallback" && (
+									<p className="mt-2 text-xs leading-5 text-amber-300">
+										{m.editor_cover_preview_fallback()}
+									</p>
+								)}
+								{coverError && (
+									<p className="mt-2 text-xs leading-5 text-red-300">
+										{coverError}
+									</p>
+								)}
+								<div className="mt-4">
+									<label
+										htmlFor="post-cover-prompt"
+										className="mb-1.5 block text-xs font-medium text-(--ink-soft)"
+									>
+										{m.editor_field_cover_prompt()}
+									</label>
+									<textarea
+										id="post-cover-prompt"
+										value={coverPrompt}
+										onChange={(event) => setCoverPrompt(event.target.value)}
+										rows={3}
+										className={inputClass}
+										placeholder="可选：补充画面元素"
+									/>
+									<div className="mt-3 flex flex-wrap gap-2">
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={suggestingPrompt || saving !== null}
+											onClick={() => void handleSuggestCoverPrompt()}
+										>
+											{suggestingPrompt ? (
+												<Loader2 className="animate-spin" aria-hidden="true" />
+											) : (
+												<Wand2 aria-hidden="true" />
+											)}
+											{suggestingPrompt
+												? m.editor_cover_generating_prompt()
+												: m.editor_cover_generate_prompt()}
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={
+												generatingCover || suggestingPrompt || saving !== null
+											}
+											onClick={() =>
+												void requestCoverPreview(coverPrompt.trim(), {
+													force: true,
+												})
+											}
+										>
+											{generatingCover ? (
+												<Loader2 className="animate-spin" aria-hidden="true" />
+											) : (
+												<RefreshCw aria-hidden="true" />
+											)}
+											{generatingCover
+												? m.editor_cover_generating()
+												: m.editor_cover_generate_preview()}
+										</Button>
+									</div>
+									<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
+										{m.editor_field_cover_hint()}
+									</p>
+									<p className="mt-1 text-xs leading-6 text-(--ink-soft)">
+										{m.editor_cover_upload_hint()}
+									</p>
+								</div>
+							</Card>
+
+							<div className="space-y-3">
+								{canSaveDraft && (
+									<Button
+										type="button"
+										variant="outline"
+										className="w-full"
+										disabled={saving !== null}
+										onClick={() => void handleSave("draft")}
+									>
+										{saving === "draft" ? (
+											<Loader2 className="animate-spin" aria-hidden="true" />
+										) : (
+											<Save aria-hidden="true" />
+										)}
+										{saving === "draft"
+											? m.editor_saving()
+											: m.editor_save_draft()}
+									</Button>
+								)}
+								<Button
+									type="button"
+									className="w-full"
+									disabled={saving !== null}
+									onClick={() => void handleSave("published")}
+								>
+									{saving === "publish" ? (
+										<Loader2 className="animate-spin" aria-hidden="true" />
+									) : (
+										<Send aria-hidden="true" />
+									)}
+									{saving === "publish"
+										? m.editor_saving()
+										: mode === "edit"
+											? m.editor_update()
+											: m.editor_publish()}
+								</Button>
+								<Button asChild variant="ghost" className="w-full">
+									<Link to="/blog" preload="intent">
+										{m.editor_cancel()}
+									</Link>
+								</Button>
 							</div>
-						)}
-						{previewError && (
-							<p className="text-xs text-red-300">{previewError}</p>
-						)}
-						{previewHtml ? (
-							<MarkdownContent html={previewHtml} />
-						) : (
-							<p className="text-sm text-(--ink-soft)">
-								{m.editor_preview_empty()}
-							</p>
-						)}
-					</div>
+						</div>
+					</aside>
 				</div>
-			</Card>
+			)}
 		</div>
 	);
 }

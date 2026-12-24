@@ -66,6 +66,12 @@ const TYPE_META: Record<string, EmailTypeMeta> = {
 		badge: "UPDATED",
 		accent: "#7a6fb0",
 	},
+	POST_COLLABORATOR_INVITED: {
+		eyebrow: "协作邀请",
+		cta: "进入协作编辑",
+		badge: "INVITE",
+		accent: "#b76e79",
+	},
 };
 
 const FALLBACK_META: EmailTypeMeta = {

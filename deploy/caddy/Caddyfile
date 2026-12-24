@@ -1,0 +1,41 @@
+# Local HTTPS reverse proxy for DAM (Docker / Docker Compose)
+#
+# 浏览器 https://dam.luhanxin.com(:443)
+#   -> /etc/hosts 指向 127.0.0.1
+#   -> Caddy 443 端口 TLS 终止（内部 CA 签发证书）
+#   -> 默认反代宿主机 Vite（host.docker.internal:3000）；
+#      docker compose 内通过环境变量改为 web:3000，并把 /collab* 转发到 collab:1234
+#
+# 两种本地 HTTPS 模式：
+# 1) docker compose 一键启动：docker compose up --build
+#    -> https://dam.luhanxin.com 与 wss://dam.luhanxin.com/collab
+# 2) 宿主机热更新：pnpm dev:domain + docker compose up -d caddy redis
+#    -> DAM_UPSTREAM=host.docker.internal:3000 COLLAB_UPSTREAM=host.docker.internal:1234
+#
+# 又或者不用 Caddy，Vite 直连 mkcert HTTPS：在 .env.local 设置 VITE_DEV_HTTPS=true 后 pnpm dev。
+#
+# 首次信任 Caddy 根证书（宿主机执行一次）：
+#   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./certs/caddy-root.crt
+#   macOS：sudo security add-trusted-cert -d -r trustRoot \
+#            -k /Library/Keychains/System.keychain ./certs/caddy-root.crt
+#   Linux：sudo cp ./certs/caddy-root.crt /usr/local/share/ca-certificates/dam-caddy-root.crt \
+#            && sudo update-ca-certificates
+{
+	# 不对外暴露 Caddy 管理接口（2019 端口也未映射）
+	admin off
+}
+
+dam.luhanxin.com {
+	# 本地内部 CA 自动签发证书，数据持久化在 /data 卷；80 端口自动 301 到 https
+	tls internal
+
+	# Hocuspocus WebSocket 协作服务；保留路径与查询参数
+	handle /collab* {
+		reverse_proxy {$COLLAB_UPSTREAM:host.docker.internal:1234}
+	}
+
+	# 页面、Server Functions、REST API 与 Vite HMR
+	handle {
+		reverse_proxy {$DAM_UPSTREAM:host.docker.internal:3000}
+	}
+}

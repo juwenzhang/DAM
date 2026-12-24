@@ -37,23 +37,23 @@
 
 ## 🧱 技术栈
 
-| 领域             | 选型                                                                           |
-| ---------------- | ------------------------------------------------------------------------------ |
-| 框架             | TanStack Start + TanStack Router（file-router）+ TanStack Query                |
-| 服务端           | TanStack Start Server Functions + 服务端路由 + REST API v1                     |
-| UI               | React 19 + Tailwind CSS v4 + Shadcn/Radix + Lucide Icons                       |
-| 编译器           | React Compiler                                                                 |
-| 代码质量         | Biome（lint / format）+ TypeScript                                             |
-| 数据库（事实源） | PostgreSQL（Prisma 7）                                                         |
-| 读模型           | MongoDB Atlas（`post_documents` 渲染后的 HTML / TOC / 原文）                   |
-| 缓存             | Redis（Upstash / ioredis）：版本化博客缓存、热词缓存、通知未读缓存、API 限流桶 |
-| 媒体存储         | ImageKit（图片 / 封面 / Markdown 原始文件 / CDN 变换）                         |
-| 搜索             | PostgreSQL `searchText` + 相关度加权排序 + 搜索热词（PG + Redis）              |
-| 通知             | 站内通知表 + Header 铃铛轮询 + Resend 邮件（可降级）+ Outbox 补偿              |
-| 鉴权             | GitHub OAuth（自建签名会话 Cookie）+ 站内 MCP 限时令牌 + API Key               |
-| MCP              | `@modelcontextprotocol/sdk`（Streamable HTTP / JSON-RPC）                      |
-| 国际化           | Paraglide JS（`zh-CN` 默认 + `en`）                                            |
-| 部署             | Vercel + GitHub Actions（每 5 分钟 Cron 补偿 Outbox）                          |
+| 领域             | 选型                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| 框架             | TanStack Start + TanStack Router（file-router）+ TanStack Query                       |
+| 服务端           | TanStack Start Server Functions + 服务端路由 + REST API v1                            |
+| UI               | React 19 + Tailwind CSS v4 + Shadcn/Radix + Lucide Icons                              |
+| 编译器           | React Compiler                                                                        |
+| 代码质量         | Biome（lint / format）+ TypeScript                                                    |
+| 数据库（事实源） | PostgreSQL（Prisma 7）                                                                |
+| 读模型           | MongoDB Atlas（`post_documents` 渲染后的 HTML / TOC / 原文）                          |
+| 缓存             | Redis（Upstash / ioredis）：版本化博客缓存、热词缓存、通知未读缓存、API 限流桶        |
+| 媒体存储         | ImageKit（图片 / 封面 / Markdown 原始文件 / CDN 变换）                                |
+| 搜索             | PostgreSQL `searchText` + 相关度加权排序 + 搜索热词（PG + Redis）                     |
+| 通知             | 站内通知表 + Header 铃铛轮询 + Resend 邮件（可降级）+ Outbox 补偿                     |
+| 鉴权             | GitHub OAuth（自建签名会话 Cookie）+ 站内 MCP 限时令牌 + API Key                      |
+| MCP              | `@modelcontextprotocol/sdk`（Streamable HTTP / JSON-RPC）                             |
+| 国际化           | Paraglide JS（`zh-CN` 默认 + `en`）                                                   |
+| 部署             | Vercel（Web / API）+ GitHub Actions（Outbox 补偿）；可选 Railway 常驻 Collab / Worker |
 
 ---
 
@@ -305,9 +305,17 @@ pnpm dev
 - 代码 / JSON / CSS 使用 Biome；Markdown / MDX 使用 Prettier；中英文混排文档使用 cspell 检查拼写。
 - 配置文件：`biome.json`、`.prettierrc.json`、`cspell.json`、`commitlint.config.mjs`、`lint-staged.config.mjs`、`.editorconfig`、`.npmrc`、`.nrmrc`。
 
-### 本地 HTTPS 域名开发（可选）
+### 本地一键开发与 HTTPS（Docker Compose）
 
-仓库提供 `caddy/Caddyfile` 与 `pnpm dev:domain`，可通过 Docker Caddy + hosts 在本地使用 `https://dam.luhanxin.com` 调试 OAuth 与 Secure Cookie，详见 `caddy/Caddyfile` 注释。
+根目录 `docker-compose.yml` 可一键启动 PostgreSQL、Redis、Web、Hocuspocus Collab、Outbox Worker 与 Caddy，本地使用 `https://dam.luhanxin.com` 与 `wss://dam.luhanxin.com/collab`：
+
+```bash
+pnpm local:up    # 首次构建并启动整套本地栈
+pnpm local:ca    # 信任 Caddy 内部 CA（首次一次）
+pnpm local:down  # 停止
+```
+
+也支持宿主机热更新（`pnpm dev:domain` + `docker compose up -d postgres redis caddy`）与 Vite 直连 mkcert HTTPS（`.env.local` 设置 `VITE_DEV_HTTPS=true` 后 `pnpm dev:https`）。详见 `docs/guides/local-docker.md` 与 `deploy/caddy/Caddyfile`。
 
 ### 环境变量分组
 
@@ -336,7 +344,10 @@ pnpm dev
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
 | `pnpm dev`                                             | 启动本地开发服务器（端口 3000）                                         |
 | `pnpm dev:domain`                                      | 监听 0.0.0.0，配合 Caddy 本地域名 HTTPS 开发                            |
-| `pnpm build`                                           | `prisma generate && vite build`，同时生成路由树                         |
+| `pnpm dev:https`                                       | Vite + mkcert 直连 HTTPS（需 `VITE_DEV_HTTPS=true`）                    |
+| `pnpm local:up` / `local:down` / `local:ca`            | 本地 docker compose 一键启动 / 停止 / 信任 Caddy 根证书                 |
+| `pnpm build`                                           | `prisma generate && build:services && vite build`                       |
+| `pnpm build:services`                                  | tsdown 打包 `@dam/worker` 与 `@dam/collab`                              |
 | `pnpm preview`                                         | 预览生产构建                                                            |
 | `pnpm exec tsc --noEmit`                               | TypeScript 类型检查                                                     |
 | `pnpm check` / `pnpm lint` / `pnpm format`             | Biome 检查 / lint / 格式化                                              |
@@ -347,6 +358,8 @@ pnpm dev
 | `pnpm db:backfill`                                     | 历史数据幂等回填（用户关联、作者/协作者、searchText、Mongo visibility） |
 | `pnpm db:seed-site`                                    | 幂等初始化站点个人资料 / 关于页 / 作品集内容                            |
 | `pnpm outbox:process`                                  | 本地 / 脚本执行 Outbox 补偿 worker                                      |
+| `pnpm outbox:worker`                                   | 构建并运行 `@dam/worker`（Railway / 本地 Outbox 常驻轮询）              |
+| `pnpm collab:server`                                   | 构建并运行 `@dam/collab`（Hocuspocus / Yjs WebSocket 协作服务）         |
 | `pnpm blog:publish <file.md> [--draft]`                | 通过服务端发布流程导入 Markdown                                         |
 | `pnpm assets:upload-imagekit [-- --material-icons]`    | 上传 `public/` 素材到 ImageKit                                          |
 | `pnpm generate-covers` / `generate-bg` / `generate-og` | 本地生成博客封面 / 背景 / OG 图                                         |
@@ -395,7 +408,7 @@ pnpm dev
 - [如何防止 API 被爆刷：从分层限流到 Redis Lua 的工程实践](https://dam.luhanxin.com/blog/api-rate-limiting-in-practice)
 - [本地开发也能用 https://dam.luhanxin.com：Docker Caddy + hosts + Vite 的 STAR 复盘与 SOP](https://dam.luhanxin.com/blog/local-https-domain-dev-docker-caddy-star)
 
-> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，不绑定具体项目（可传 `project` 背景与 `style` 风格）。`style=blog` 面向读者友好博客（问题叙事、人话解释、少表格、精选代码）；`style=deep`（默认）保留 STAR 结构、Context 四问、多方案对比、SOP 与全流程总结，适合深度复盘与面试讲述。
+> 博客写作规范已固化为 Blog MCP 工具 `get_writing_prompt`，不绑定具体项目（可传 `project` 背景与 `style` 风格）。`style=blog` 面向读者友好博客（问题叙事、人话解释、只做方案对比与结论、少表格、精选代码）；`style=deep`（默认）保留 STAR 结构、Context 四问、多方案对比、原理与结论、全流程总结，适合深度复盘与面试讲述。两者都不写行动建议、下一步或检查清单。
 
 ---
 
@@ -431,7 +444,7 @@ pnpm dev
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID` 与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台创建并发布，详见 `docs/guides/resend-email.md`；
 6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。
 
-> 当前项目未引入 MQ / 常驻 Worker；通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。关于邮件通知、发布副作用、热词与 GitHub 同步的异步化与 MQ 演进方案，可参考博客文章《DAM 哪些功能应该上 MQ》。
+> 当前项目未引入 MQ；已提供 pnpm workspace 独立服务（`packages/collab` Hocuspocus + `packages/worker` Outbox 轮询，tsdown 打包），部署与鉴权见 `docs/guides/railway-services.md`，本地一键栈见 `docs/guides/local-docker.md`。未部署 Railway 时仍由 GitHub Actions 每 5 分钟补偿 `/api/internal/outbox`。通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。
 
 ---
 
