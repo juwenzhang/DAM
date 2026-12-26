@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Pencil } from "lucide-react";
 import {
 	useCallback,
 	useEffect,
@@ -8,8 +9,11 @@ import {
 	useState,
 } from "react";
 import { StatStrip } from "#/components/layout/StatStrip";
+import { Button } from "#/components/ui/button";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
+import { useViewer } from "#/modules/auth/web/use-viewer";
+import type { ExperienceEntry } from "#/modules/experience/domain/experience";
 import { buildExperienceEntries } from "#/modules/experience/seed/experience.seed";
 import {
 	ExperienceFilter,
@@ -32,8 +36,11 @@ interface ExperienceLayout {
 	groups: { anchorId: string; entryIds: string[] }[];
 }
 
-function buildExperienceLayout(projects: ProjectSeed[]): ExperienceLayout {
-	const entries = buildExperienceEntries(projects);
+function buildExperienceLayout(
+	projects: ProjectSeed[],
+	experiences: ExperienceEntry[],
+): ExperienceLayout {
+	const entries = buildExperienceEntries(projects, experiences);
 	const flags = entries.map((entry, index) => {
 		return (
 			index === 0 ||
@@ -154,8 +161,13 @@ export const Route = createFileRoute("/about/experience")({
 
 function ExperiencePage() {
 	const m = useM();
-	const { projects } = useSiteContent();
-	const layout = useMemo(() => buildExperienceLayout(projects), [projects]);
+	const { data: viewer } = useViewer();
+	const canEdit = Boolean(viewer?.signedIn && viewer.isPrimaryOwner);
+	const { projects, experiences } = useSiteContent();
+	const layout = useMemo(
+		() => buildExperienceLayout(projects, experiences),
+		[projects, experiences],
+	);
 	const [filter, setFilter] = useState<ExperienceFilterKey>("all");
 	const [activeGroupId, setActiveGroupId] = useState<number | null>(null);
 	const activeGroupRef = useRef<number | null>(null);
@@ -364,6 +376,20 @@ function ExperiencePage() {
 
 	return (
 		<div>
+			{canEdit && (
+				<div className="mt-6 flex justify-end">
+					<Button asChild variant="outline" size="sm">
+						<Link
+							to="/settings/manage"
+							search={{ tab: "experience" }}
+							preload="intent"
+						>
+							<Pencil size={13} aria-hidden="true" />
+							{m.experience_manage_button()}
+						</Link>
+					</Button>
+				</div>
+			)}
 			<StatStrip items={stats} delay={140} />
 			<div className="rise-in mt-8" style={{ animationDelay: "180ms" }}>
 				<ExperienceFilter

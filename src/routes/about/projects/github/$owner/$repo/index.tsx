@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 import { Ornament } from "#/components/decor";
 import { RepoOverviewSkeleton } from "#/components/layout/RouteStates";
+import { MarkdownContent } from "#/components/markdown-content";
 import { Badge } from "#/components/ui/badge";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, pageHead } from "#/lib/seo";
@@ -21,19 +22,25 @@ import {
 } from "#/modules/github/web/functions";
 import { ActivityChart } from "#/modules/projects/web/components/activity-chart";
 import { formatDateTime } from "#/modules/projects/web/components/project-components";
+import { getProjectDetailFn } from "#/modules/projects/web/functions";
 import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
-export const Route = createFileRoute("/projects/github/$owner/$repo/")({
+export const Route = createFileRoute("/about/projects/github/$owner/$repo/")({
 	loader: async ({ params }) => {
-		const [commits, activity] = await Promise.all([
+		const lang = getLocale() === "en" ? "en" : "zh";
+		const [commits, activity, detail] = await Promise.all([
 			getProjectCommits({
 				data: { owner: params.owner, repo: params.repo, page: 1 },
 			}),
 			getProjectActivity({
 				data: { owner: params.owner, repo: params.repo, page: 1 },
 			}),
+			getProjectDetailFn({
+				data: { owner: params.owner, repo: params.repo, lang },
+			}),
 		]);
-		return { commits, activity };
+		return { commits, activity, detailHtml: detail.html };
 	},
 	head: ({ params }) => {
 		const title = params.repo;
@@ -41,15 +48,15 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 		return pageHead({
 			title: m.repo_overview_meta_title({ repo: title }),
 			description: m.repo_overview_meta_description({ repo: title, fullName }),
-			path: `/projects/github/${params.owner}/${params.repo}`,
+			path: `/about/projects/github/${params.owner}/${params.repo}`,
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
-					{ name: m.nav_projects(), path: "/projects" },
-					{ name: "GitHub", path: "/projects/github" },
+					{ name: m.nav_projects(), path: "/about/projects" },
+					{ name: "GitHub", path: "/about/projects/github" },
 					{
 						name: title,
-						path: `/projects/github/${params.owner}/${params.repo}`,
+						path: `/about/projects/github/${params.owner}/${params.repo}`,
 					},
 				]),
 			],
@@ -61,11 +68,29 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 
 function RepoOverview() {
 	const m = useM();
-	const { commits, activity } = Route.useLoaderData();
+	const { commits, activity, detailHtml } = Route.useLoaderData();
 	const { owner, repo: repoName } = Route.useParams();
 
 	return (
 		<>
+			{detailHtml && (
+				<>
+					<section aria-label={m.repo_detail_title()} className="mt-6">
+						<h2 className="display-title text-2xl font-bold text-(--ink)">
+							{m.repo_detail_title()}
+						</h2>
+						<p className="mt-1 font-mono text-[0.7rem] tracking-[0.14em] text-(--ink-soft) uppercase">
+							{m.repo_detail_sub()}
+						</p>
+						<div className="island-shell hud-corners mt-4 rounded-2xl p-6 md:p-8">
+							<MarkdownContent html={detailHtml} />
+						</div>
+					</section>
+
+					<Ornament />
+				</>
+			)}
+
 			<section aria-label={m.repo_activity_aria()} className="mt-6">
 				<h2 className="display-title text-2xl font-bold text-(--ink)">
 					{m.repo_activity_title()}

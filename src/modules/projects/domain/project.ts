@@ -27,8 +27,14 @@ export interface ProjectSeed {
 	/** GitHub description 为空时的兜底文案 */
 	description?: string;
 	descriptionEn?: string;
+	/** 项目详情 Markdown（后台编辑，概览页渲染） */
+	detailMarkdown?: string;
+	detailMarkdownEn?: string;
 	/** 项目封面图（ImageKit CDN），点击封面跳转仓库 */
 	coverImage?: string;
+	/** 项目经历时间节点（YYYY-MM）；endDate 为 null 表示至今 */
+	startDate?: string;
+	endDate?: string | null;
 	status?: ProjectStatus;
 	techStack: string[];
 	techStackEn?: string[];

@@ -29,6 +29,20 @@ const inputClass =
 
 const EXPIRY_OPTIONS = [30, 90, 180, 365] as const;
 
+function errorMessage(cause: unknown, fallback: string): string {
+	if (cause instanceof Error && cause.message) return cause.message;
+	if (
+		typeof cause === "object" &&
+		cause !== null &&
+		"message" in cause &&
+		typeof cause.message === "string" &&
+		cause.message
+	) {
+		return cause.message;
+	}
+	return fallback;
+}
+
 function formatDate(iso: string | null): string {
 	if (!iso) return "—";
 	return `${iso.slice(0, 16).replace("T", " ")} UTC`;
@@ -107,7 +121,8 @@ export function ApiKeysPanel() {
 			setName("");
 			await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "创建失败");
+			console.error("[api-key] 创建失败：", cause);
+			setError(errorMessage(cause, "创建失败"));
 		} finally {
 			setCreating(false);
 		}
@@ -120,7 +135,7 @@ export function ApiKeysPanel() {
 			await revokeApiKeyFn({ data: { id } });
 			await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "撤销失败");
+			setError(errorMessage(cause, "撤销失败"));
 		} finally {
 			setRevokingId(null);
 		}
@@ -150,9 +165,7 @@ export function ApiKeysPanel() {
 			<Card className="island-shell hud-corners rounded-2xl border-red-400/40 p-6 text-sm">
 				<p className="font-semibold text-red-200">API Key 列表加载失败</p>
 				<p className="mt-2 wrap-break-word leading-7 text-(--ink-soft)">
-					{queryError instanceof Error
-						? queryError.message
-						: "服务端暂时无法读取 API Key 数据。"}
+					{errorMessage(queryError, "服务端暂时无法读取 API Key 数据。")}
 				</p>
 				<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
 					若持续失败，请确认服务端数据库已执行{" "}
@@ -182,12 +195,6 @@ export function ApiKeysPanel() {
 
 	return (
 		<div className="space-y-6">
-			{error && (
-				<div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-					{error}
-				</div>
-			)}
-
 			{createdToken && (
 				<Card className="island-shell hud-corners rounded-2xl border-(--sakura)/50 p-5 md:p-6">
 					<p className="text-sm font-semibold text-(--ink)">
@@ -316,6 +323,12 @@ export function ApiKeysPanel() {
 						</div>
 					)}
 				</div>
+
+				{error && (
+					<div className="mt-4 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm wrap-break-word text-red-200">
+						{error}
+					</div>
+				)}
 
 				<div className="mt-4 flex justify-end">
 					<Button

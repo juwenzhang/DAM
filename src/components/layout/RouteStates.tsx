@@ -431,7 +431,7 @@ interface NotFoundPanelProps {
 	kicker?: string;
 	title: string;
 	description: string;
-	backTo: "/" | "/blog" | "/projects" | "/projects/github";
+	backTo: "/" | "/blog" | "/about/projects" | "/about/projects/github";
 	backLabel: string;
 }
 
@@ -493,7 +493,7 @@ export function ProjectNotFound() {
 			kicker={m.signal_lost_kicker()}
 			title={m.project_not_found_title()}
 			description={m.project_not_found_body()}
-			backTo="/projects/github"
+			backTo="/about/projects/github"
 			backLabel={m.project_not_found_back()}
 		/>
 	);

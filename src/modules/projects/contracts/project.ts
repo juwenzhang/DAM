@@ -16,7 +16,11 @@ export interface ProjectAdminView {
 	title: string;
 	description: string;
 	descriptionEn: string;
+	detailMarkdown: string;
+	detailMarkdownEn: string;
 	coverImage: string;
+	startDate: string;
+	endDate: string | null;
 	status: ProjectStatus;
 	techStack: string[];
 	techStackEn: string[];

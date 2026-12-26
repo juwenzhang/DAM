@@ -20,8 +20,6 @@ const rawSiteUrl =
 export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
 export const SITE_NAME = "DAM";
 export const SITE_LOCALE = "zh_CN";
-export const SITE_DESCRIPTION =
-	"luhanxin（juwenzhang）的个人数字枢纽：技术博客、开源作品集、工作与实习经历，专注前端 / 全栈开发。";
 export const DEFAULT_OG_IMAGE = imagekitUrl("dam-site/og.webp");
 
 export function absoluteUrl(path: string): string {
@@ -176,6 +174,9 @@ export function jsonLdPerson(profile: SiteProfileData = PROFILE): JsonLd {
 }
 
 export function jsonLdWebsite(profile: SiteProfileData = PROFILE): JsonLd {
+	const locale = getLocale();
+	const focus =
+		locale === "en" ? profile.focusEn || profile.focus : profile.focus;
 	return {
 		"@context": "https://schema.org",
 		"@type": "WebSite",
@@ -183,7 +184,11 @@ export function jsonLdWebsite(profile: SiteProfileData = PROFILE): JsonLd {
 		name: SITE_NAME,
 		alternateName: `${profile.name} Personal Dev Hub`,
 		url: SITE_URL,
-		description: m.site_description(),
+		description: m.site_description({
+			name: profile.name,
+			handle: profile.handle,
+			focus,
+		}),
 		inLanguage: getLocale(),
 		author: {
 			"@type": "Person",

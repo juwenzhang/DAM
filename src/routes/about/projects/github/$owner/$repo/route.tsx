@@ -30,7 +30,7 @@ import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 
-export const Route = createFileRoute("/projects/github/$owner/$repo")({
+export const Route = createFileRoute("/about/projects/github/$owner/$repo")({
 	loader: async ({ params }) => {
 		const [repos, readmeMeta] = await Promise.all([
 			getProjectRepos(),
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 			return pageHead({
 				title: m.project_repo_not_found_title(),
 				description: m.project_not_found_body(),
-				path: `/projects/github/${params.owner}/${params.repo}`,
+				path: `/about/projects/github/${params.owner}/${params.repo}`,
 				noIndex: true,
 				canonical: false,
 			});
@@ -67,7 +67,7 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 					title: repo.title,
 					fullName: repo.fullName,
 				}),
-			path: `/projects/github/${params.owner}/${params.repo}`,
+			path: `/about/projects/github/${params.owner}/${params.repo}`,
 			// canonical 由各子路由分别输出，避免父布局与子路由出现多个 canonical
 			canonical: false,
 			jsonLd: [
@@ -83,7 +83,7 @@ export const Route = createFileRoute("/projects/github/$owner/$repo")({
 						keywords: stack,
 						createdAt: repo.createdAt || undefined,
 						pushedAt: repo.pushedAt || undefined,
-						path: `/projects/github/${params.owner}/${params.repo}`,
+						path: `/about/projects/github/${params.owner}/${params.repo}`,
 					},
 					profile,
 				),
@@ -175,7 +175,7 @@ function RepoLayout() {
 	const { owner, repo: repoName } = Route.useParams();
 	const location = useLocation();
 
-	const base = `/projects/github/${owner}/${repoName}`;
+	const base = `/about/projects/github/${owner}/${repoName}`;
 	const path = location.pathname.replace(/\/+$/, "");
 	const isOverview = path === base;
 	const isCode = path === `${base}/code`;
@@ -185,7 +185,7 @@ function RepoLayout() {
 	return (
 		<div className="mt-6">
 			<Link
-				to="/projects/github"
+				to="/about/projects/github"
 				preload="intent"
 				className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline transition-colors hover:text-(--sakura)"
 			>
@@ -200,7 +200,7 @@ function RepoLayout() {
 				aria-label={m.project_detail_nav_aria()}
 			>
 				<Link
-					to="/projects/github/$owner/$repo"
+					to="/about/projects/github/$owner/$repo"
 					params={{ owner, repo: repoName }}
 					preload="intent"
 					className={`${TAB_BASE} ${
@@ -212,7 +212,7 @@ function RepoLayout() {
 					{m.project_tab_overview()}
 				</Link>
 				<Link
-					to="/projects/github/$owner/$repo/code"
+					to="/about/projects/github/$owner/$repo/code"
 					params={{ owner, repo: repoName }}
 					preload="intent"
 					className={`${TAB_BASE} ${
@@ -225,7 +225,7 @@ function RepoLayout() {
 				</Link>
 				{readmeMeta.defaultFile && (
 					<Link
-						to="/projects/github/$owner/$repo/readme"
+						to="/about/projects/github/$owner/$repo/readme"
 						params={{ owner, repo: repoName }}
 						preload="intent"
 						className={`${TAB_BASE} ${
@@ -239,7 +239,7 @@ function RepoLayout() {
 				)}
 				{readmeMeta.zhFile && (
 					<Link
-						to="/projects/github/$owner/$repo/readme-zh"
+						to="/about/projects/github/$owner/$repo/readme-zh"
 						params={{ owner, repo: repoName }}
 						preload="intent"
 						className={`${TAB_BASE} ${

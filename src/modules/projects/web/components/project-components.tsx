@@ -115,7 +115,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 			<div className="flex h-full flex-col p-6 md:p-7">
 				{project.coverImage && (
 					<Link
-						to="/projects/github/$owner/$repo"
+						to="/about/projects/github/$owner/$repo"
 						params={{ owner: project.owner, repo: project.repo }}
 						preload="intent"
 						aria-label={`${project.title} cover`}
@@ -147,7 +147,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 				</div>
 
 				<Link
-					to="/projects/github/$owner/$repo"
+					to="/about/projects/github/$owner/$repo"
 					params={{ owner: project.owner, repo: project.repo }}
 					preload="intent"
 					className="mt-4 no-underline"
@@ -184,7 +184,7 @@ export function ProjectCard({ project }: { project: ProjectRepo }) {
 						{project.forks}
 					</span>
 					<Link
-						to="/projects/github/$owner/$repo"
+						to="/about/projects/github/$owner/$repo"
 						params={{ owner: project.owner, repo: project.repo }}
 						preload="intent"
 						className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-(--sakura) no-underline transition-colors hover:text-(--blush)"

@@ -46,6 +46,8 @@ import {
 } from "#/modules/blog/web/functions/read.functions";
 import { createShareLinkFn } from "#/modules/blog/web/functions/share.functions";
 import { McpArticleHint } from "#/modules/mcp/web/mcp-hint";
+import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
+import { useSiteProfile } from "#/modules/site/web/profile-context";
 import { ArticleToc } from "./toc";
 
 export interface ShareBannerInfo {
@@ -80,7 +82,16 @@ export function CollaboratorRow({
 	interactive?: boolean;
 }) {
 	const m = useM();
-	const list = resolvePostCollaborators({ collaborators });
+	const profile = useSiteProfile();
+	const list = resolvePostCollaborators(
+		{ collaborators },
+		{
+			login: profile.handle,
+			name: profile.name,
+			avatarUrl: imagekitUrl("dam-site/avatar.webp"),
+			role: "author",
+		},
+	);
 	if (list.length === 0) return null;
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">

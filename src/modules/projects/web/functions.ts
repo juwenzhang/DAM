@@ -136,3 +136,45 @@ export const suggestProjectCoverPromptFn = createServerFn({ method: "POST" })
 		);
 		return suggestProjectCoverPrompt(ctx.data, actor);
 	});
+
+const SAFE_PROJECT_OWNER = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+const SAFE_PROJECT_REPO = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** 读取后台维护的项目详情 Markdown 并渲染为安全 HTML（概览页使用） */
+export const getProjectDetailFn = createServerFn({ method: "GET" })
+	.validator((data: unknown) => {
+		const payload =
+			typeof data === "object" && data !== null
+				? (data as Record<string, unknown>)
+				: {};
+		const owner = typeof payload.owner === "string" ? payload.owner.trim() : "";
+		const repo = typeof payload.repo === "string" ? payload.repo.trim() : "";
+		if (!SAFE_PROJECT_OWNER.test(owner) || !SAFE_PROJECT_REPO.test(repo)) {
+			throw new Error("无效的项目参数");
+		}
+		return {
+			owner,
+			repo,
+			lang: payload.lang === "en" ? ("en" as const) : ("zh" as const),
+		};
+	})
+	.handler(async (ctx): Promise<{ html: string }> => {
+		const { getPublicProjects } = await import(
+			"#/modules/projects/application/project.service.server"
+		);
+		const { renderMarkdownForActor } = await import(
+			"#/modules/blog/application/markdown.service.server"
+		);
+		const { ANONYMOUS_ACTOR } = await import("#/modules/auth/contracts/actor");
+		const projects = await getPublicProjects();
+		const project = projects.find(
+			(item) => item.owner === ctx.data.owner && item.repo === ctx.data.repo,
+		);
+		if (!project) return { html: "" };
+		const zh = project.detailMarkdown?.trim() ?? "";
+		const en = project.detailMarkdownEn?.trim() ?? "";
+		const markdown = ctx.data.lang === "en" ? en || zh : zh || en;
+		if (!markdown) return { html: "" };
+		const rendered = await renderMarkdownForActor(markdown, ANONYMOUS_ACTOR);
+		return { html: rendered.html };
+	});

@@ -8,7 +8,10 @@ import {
 } from "#/modules/auth/contracts/actor";
 import type { Viewer } from "#/modules/auth/contracts/viewer";
 import { getViewerMcpCapabilities } from "#/modules/mcp/application/capabilities.server";
-import { ensureSiteUser } from "#/modules/users/infrastructure/users.server";
+import {
+	ensureSiteUser,
+	findSiteUser,
+} from "#/modules/users/infrastructure/users.server";
 
 /** 把登录态 Viewer 映射为统一 Actor（站点用户 ID + MCP 权限） */
 export function actorFromViewer(
@@ -41,13 +44,22 @@ export async function getRequestActor(): Promise<Actor> {
 	const viewer = await getViewer();
 	if (!viewer.signedIn) return ANONYMOUS_ACTOR;
 	const [siteUser, capabilities] = await Promise.all([
-		ensureSiteUser(viewer).catch(() => null),
+		ensureSiteUser(viewer).catch((error) => {
+			console.warn(
+				"[auth] 同步站点用户失败，回退为按 GitHub 身份查询：",
+				error instanceof Error ? error.message : error,
+			);
+			return null;
+		}),
 		getViewerMcpCapabilities(viewer).catch(() => null),
 	]);
+	const resolvedUser = siteUser
+		? { id: siteUser.id, role: siteUser.role }
+		: await findSiteUser(viewer);
 	return actorFromViewer(viewer, {
-		userId: siteUser?.id,
+		userId: resolvedUser?.id,
 		permissions: capabilities?.permissions ?? [],
-		isOwner: viewer.isOwner || siteUser?.role === SiteRole.OWNER,
+		isOwner: viewer.isOwner || resolvedUser?.role === SiteRole.OWNER,
 	});
 }
 

@@ -41,21 +41,21 @@ function getProfileStats(
 		{
 			key: "repos",
 			label: m.home_stat_repos(),
-			value: "130",
+			value: "—",
 			icon: "folder-github",
 			dynamic: true,
 		},
 		{
 			key: "followers",
 			label: m.home_stat_followers(),
-			value: "45",
+			value: "—",
 			icon: "folder-views",
 			dynamic: true,
 		},
 	] as const;
 }
 
-/** GitHub 实时统计条：拉取失败时回退静态值 */
+/** GitHub 实时统计条：拉取失败时显示占位符，不展示硬编码假数据 */
 export function GithubStatsStrip() {
 	const locale = useLocale();
 	const m = useM();

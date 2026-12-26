@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	Check,
 	Copy,
@@ -16,7 +17,8 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { type Messages, useLocale, useM } from "#/lib/locale";
-import { EXPERIENCE_ENTRIES } from "#/modules/experience/seed/experience.seed";
+import { absoluteUrl } from "#/lib/seo";
+import { getGithubProfile } from "#/modules/github/web/profile.functions";
 import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 
@@ -278,33 +280,39 @@ async function waitForResumeAssets() {
 
 function getPageUrl(locale: string): string {
 	if (typeof window !== "undefined") return window.location.href;
-	return `https://dam.luhanxin.com${locale === "en" ? "/en/about" : "/about"}`;
+	return absoluteUrl(locale === "en" ? "/en/about" : "/about");
 }
 
 export function ShareResumeButton({ postCount }: { postCount: number }) {
 	const m = useM();
 	const locale = useLocale();
-	const { profile, projects, about } = useSiteContent();
+	const { profile, projects, experiences, about } = useSiteContent();
 	const [open, setOpen] = useState(false);
 	const [busy, setBusy] = useState<"card" | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 
 	const school = locale === "en" ? profile.schoolEn : profile.school;
 	const focus = locale === "en" ? profile.focusEn : profile.focus;
-	const workCount = EXPERIENCE_ENTRIES.filter(
+	const githubProfileQuery = useQuery({
+		queryKey: ["github", "profile"],
+		queryFn: () => getGithubProfile(),
+		staleTime: 1000 * 60 * 30,
+		retry: 1,
+	});
+	const reposStat = githubProfileQuery.data
+		? `${githubProfileQuery.data.publicRepos}`
+		: about.reposValue || "—";
+	const workCount = experiences.filter(
 		(entry) => entry.category === "work",
 	).length;
 	const stats: ResumeCardData["stats"] = [
 		{ label: m.about_stat_work(), value: `${workCount}` },
 		{ label: m.about_stat_projects(), value: `${projects.length}` },
-		{
-			label: m.about_stat_repos(),
-			value: about.reposValue || m.about_stat_repos_value(),
-		},
+		{ label: m.about_stat_repos(), value: reposStat },
 		{ label: m.about_stat_posts(), value: `${postCount}` },
 	];
 	const pagePath = locale === "en" ? "/en/about" : "/about";
-	const displayUrl = `dam.luhanxin.com${pagePath}`;
+	const displayUrl = absoluteUrl(pagePath).replace(/^https?:\/\//, "");
 	const role =
 		(locale === "en"
 			? about.role.en || about.role.zh

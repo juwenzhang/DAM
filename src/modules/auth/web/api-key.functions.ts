@@ -39,7 +39,15 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
 		const { createApiKeyForActor } = await import(
 			"#/modules/auth/application/api-key.service.server"
 		);
-		return createApiKeyForActor(await getRequestActor(), ctx.data);
+		try {
+			return await createApiKeyForActor(await getRequestActor(), ctx.data);
+		} catch (error) {
+			console.error(
+				"[api-key] 创建 API Key 失败：",
+				error instanceof Error ? error.message : error,
+			);
+			throw error;
+		}
 	});
 
 export const revokeApiKeyFn = createServerFn({ method: "POST" })

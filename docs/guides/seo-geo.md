@@ -61,17 +61,17 @@ export const Route = createFileRoute("/example")({
 
 ### 1.4 JSON-LD 映射
 
-| 页面                                     | JSON-LD                                                 |
-| ---------------------------------------- | ------------------------------------------------------- |
-| `/` 首页                                 | `WebSite` + `Person`                                    |
-| `/blog`                                  | `BreadcrumbList` + `ItemList`                           |
-| `/blog/$slug`                            | `BlogPosting` + `BreadcrumbList`                        |
-| `/projects/github`                       | `BreadcrumbList` + `ItemList`                           |
-| `/projects/material-icons`               | `BreadcrumbList` + `CollectionPage`                     |
-| `/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList`   |
-| `/about/experience`（关于页经历 Tab）    | `CollectionPage` + `BreadcrumbList`                     |
-| `/about`                                 | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
-| 404 / 不存在页                           | 无（`noindex`）                                         |
+| 页面                                           | JSON-LD                                                 |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| `/` 首页                                       | `WebSite` + `Person`                                    |
+| `/blog`                                        | `BreadcrumbList` + `ItemList`                           |
+| `/blog/$slug`                                  | `BlogPosting` + `BreadcrumbList`                        |
+| `/about/projects/github`                       | `BreadcrumbList` + `ItemList`                           |
+| `/about/projects/material-icons`               | `BreadcrumbList` + `CollectionPage`                     |
+| `/about/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList`   |
+| `/about/experience`（关于页经历 Tab）          | `CollectionPage` + `BreadcrumbList`                     |
+| `/about`                                       | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
+| 404 / 不存在页                                 | 无（`noindex`）                                         |
 
 JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭合。
 
@@ -137,9 +137,9 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 | `HomeSkeleton`                                       | `/`                                                    |
 | `BlogListSkeleton`                                   | `/blog`                                                |
 | `BlogDetailSkeleton`                                 | `/blog/$slug`                                          |
-| `ProjectsSkeleton`                                   | `/projects/github`                                     |
-| `RepoLayoutSkeleton`                                 | `/projects/github/$owner/$repo` 父布局                 |
-| `RepoOverviewSkeleton`                               | `/projects/github/$owner/$repo/` 概览子路由            |
+| `ProjectsSkeleton`                                   | `/about/projects/github`                               |
+| `RepoLayoutSkeleton`                                 | `/about/projects/github/$owner/$repo` 父布局           |
+| `RepoOverviewSkeleton`                               | `/about/projects/github/$owner/$repo/` 概览子路由      |
 | `ReadmeSkeleton`                                     | `readme` / `readme-zh`                                 |
 | `CodeSkeleton`                                       | `code`                                                 |
 | `RouteError`                                         | 全局错误兜底（`reset()` + `router.invalidate()` 重试） |

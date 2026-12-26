@@ -68,7 +68,11 @@ function mapProjectRow(row: {
 	title: string | null;
 	description: string | null;
 	descriptionEn: string | null;
+	detailMarkdown: string | null;
+	detailMarkdownEn: string | null;
 	coverImage: string | null;
+	startDate: string | null;
+	endDate: string | null;
 	status: PrismaProjectStatus;
 	techStack: Prisma.JsonValue;
 	techStackEn: Prisma.JsonValue;
@@ -86,7 +90,11 @@ function mapProjectRow(row: {
 		title: row.title ?? "",
 		description: row.description ?? "",
 		descriptionEn: row.descriptionEn ?? "",
+		detailMarkdown: row.detailMarkdown ?? "",
+		detailMarkdownEn: row.detailMarkdownEn ?? "",
 		coverImage: row.coverImage ?? "",
+		startDate: row.startDate ?? "",
+		endDate: row.endDate ?? null,
 		status: mapDbStatus(row.status),
 		techStack: asStringArray(row.techStack),
 		techStackEn: asStringArray(row.techStackEn),
@@ -106,7 +114,11 @@ function toProjectSeed(view: ProjectAdminView): ProjectSeed {
 		title: view.title || undefined,
 		description: view.description || undefined,
 		descriptionEn: view.descriptionEn || undefined,
+		detailMarkdown: view.detailMarkdown || undefined,
+		detailMarkdownEn: view.detailMarkdownEn || undefined,
 		coverImage: view.coverImage || undefined,
+		startDate: view.startDate || undefined,
+		endDate: view.endDate,
 		status: view.status,
 		techStack: view.techStack,
 		techStackEn: view.techStackEn.length > 0 ? view.techStackEn : undefined,
@@ -123,7 +135,11 @@ function seedAdminProjects(): ProjectAdminView[] {
 		title: seed.title ?? "",
 		description: seed.description ?? "",
 		descriptionEn: seed.descriptionEn ?? "",
+		detailMarkdown: seed.detailMarkdown ?? "",
+		detailMarkdownEn: seed.detailMarkdownEn ?? "",
 		coverImage: seed.coverImage ?? "",
+		startDate: seed.startDate ?? "",
+		endDate: seed.endDate ?? null,
 		status: seed.status ?? "building",
 		techStack: seed.techStack,
 		techStackEn: seed.techStackEn ?? [],
@@ -218,6 +234,15 @@ const projectStarSchema = z.object({
 	result: z.string().trim().max(2000).optional().default(""),
 });
 
+const projectMonthSchema = z
+	.string()
+	.trim()
+	.max(7)
+	.refine(
+		(value) => !value || /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
+		"时间格式必须为 YYYY-MM",
+	);
+
 const projectInputSchema = z.object({
 	owner: z
 		.string()
@@ -236,6 +261,8 @@ const projectInputSchema = z.object({
 	title: z.string().trim().max(160).optional().default(""),
 	description: z.string().trim().max(2000).optional().default(""),
 	descriptionEn: z.string().trim().max(2000).optional().default(""),
+	detailMarkdown: z.string().trim().max(50000).optional().default(""),
+	detailMarkdownEn: z.string().trim().max(50000).optional().default(""),
 	coverImage: z
 		.string()
 		.trim()
@@ -246,6 +273,8 @@ const projectInputSchema = z.object({
 		)
 		.optional()
 		.default(""),
+	startDate: projectMonthSchema.optional().default(""),
+	endDate: projectMonthSchema.optional().default(""),
 	status: z
 		.enum(["building", "maintaining", "archived"])
 		.optional()
@@ -344,7 +373,11 @@ function projectDbData(input: ProjectInput) {
 		title: input.title || null,
 		description: input.description || null,
 		descriptionEn: input.descriptionEn || null,
+		detailMarkdown: input.detailMarkdown || null,
+		detailMarkdownEn: input.detailMarkdownEn || null,
 		coverImage: input.coverImage || null,
+		startDate: input.startDate || null,
+		endDate: input.endDate || null,
 		status: toDbStatus(input.status),
 		techStack: input.techStack as unknown as Prisma.InputJsonValue,
 		techStackEn: input.techStackEn as unknown as Prisma.InputJsonValue,
@@ -452,23 +485,42 @@ export async function reorderProjects(
 export async function seedProjectsFromDefaults(): Promise<number> {
 	const prisma = getPrisma();
 	const existingProjects = await prisma.project.findMany({
-		select: { owner: true, repo: true },
+		select: { id: true, owner: true, repo: true, startDate: true },
 	});
-	const existingKeys = new Set(
-		existingProjects.map((item) => `${item.owner}/${item.repo}`),
+	const existingByKey = new Map(
+		existingProjects.map((item) => [`${item.owner}/${item.repo}`, item]),
 	);
 	let projectsCreated = 0;
+	let datesUpdated = false;
 	for (let index = 0; index < PROJECT_SEEDS.length; index += 1) {
 		const seed = PROJECT_SEEDS[index];
 		const key = `${seed.owner}/${seed.repo}`;
-		if (existingKeys.has(key)) continue;
+		const existing = existingByKey.get(key);
+		if (existing) {
+			// 只回填旧数据缺失的起止时间，不覆盖后台已编辑的内容
+			if (!existing.startDate && seed.startDate) {
+				await prisma.project.update({
+					where: { id: existing.id },
+					data: {
+						startDate: seed.startDate,
+						endDate: seed.endDate ?? null,
+					},
+				});
+				datesUpdated = true;
+			}
+			continue;
+		}
 		const input = parseProjectInput({
 			owner: seed.owner,
 			repo: seed.repo,
 			title: seed.title ?? "",
 			description: seed.description ?? "",
 			descriptionEn: seed.descriptionEn ?? "",
+			detailMarkdown: seed.detailMarkdown ?? "",
+			detailMarkdownEn: seed.detailMarkdownEn ?? "",
 			coverImage: seed.coverImage ?? "",
+			startDate: seed.startDate ?? "",
+			endDate: seed.endDate ?? "",
 			status: seed.status ?? "building",
 			techStack: seed.techStack,
 			techStackEn: seed.techStackEn ?? [],
@@ -481,7 +533,7 @@ export async function seedProjectsFromDefaults(): Promise<number> {
 		});
 		projectsCreated += 1;
 	}
-	if (projectsCreated > 0) {
+	if (projectsCreated > 0 || datesUpdated) {
 		await invalidateProjectCache();
 	}
 	return projectsCreated;

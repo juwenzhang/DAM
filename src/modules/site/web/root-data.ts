@@ -1,3 +1,5 @@
+import type { ExperienceEntry } from "#/modules/experience/domain/experience";
+import { EXPERIENCE_SEED_ENTRIES } from "#/modules/experience/seed/experience.seed";
 import type { ProjectSeed } from "#/modules/projects/domain/project";
 import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
 import type { SiteAboutContent } from "#/modules/site/domain/about";
@@ -16,6 +18,7 @@ export function siteContentFromMatches(
 	return {
 		profile: rootData?.profile ?? PROFILE,
 		projects: rootData?.projects ?? PROJECT_SEEDS,
+		experiences: rootData?.experiences ?? EXPERIENCE_SEED_ENTRIES,
 		about: rootData?.about ?? ABOUT_CONTENT_SEED,
 	};
 }
@@ -36,4 +39,10 @@ export function aboutFromMatches(
 	matches: ReadonlyArray<{ loaderData?: unknown }> | undefined,
 ): SiteAboutContent {
 	return siteContentFromMatches(matches).about;
+}
+
+export function experiencesFromMatches(
+	matches: ReadonlyArray<{ loaderData?: unknown }> | undefined,
+): ExperienceEntry[] {
+	return siteContentFromMatches(matches).experiences;
 }

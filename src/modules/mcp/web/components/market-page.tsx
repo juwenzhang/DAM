@@ -70,7 +70,7 @@ export function McpMarketPage() {
 	const suites = [
 		{
 			key: "blog",
-			to: "/projects/mcp/blog" as const,
+			to: "/about/projects/mcp/blog" as const,
 			Icon: BookOpen,
 			title: m.mcp_market_blog_title(),
 			tagline: m.mcp_market_blog_tagline(),
@@ -83,7 +83,7 @@ export function McpMarketPage() {
 		},
 		{
 			key: "github",
-			to: "/projects/mcp/github" as const,
+			to: "/about/projects/mcp/github" as const,
 			Icon: Github,
 			title: m.mcp_market_github_title(),
 			tagline: m.mcp_market_github_tagline(),
@@ -96,7 +96,7 @@ export function McpMarketPage() {
 		},
 		{
 			key: "database",
-			to: "/projects/mcp/database" as const,
+			to: "/about/projects/mcp/database" as const,
 			Icon: Database,
 			title: m.mcp_market_database_title(),
 			tagline: m.mcp_market_database_tagline(),
@@ -109,7 +109,7 @@ export function McpMarketPage() {
 		},
 		{
 			key: "mq",
-			to: "/projects/mcp/mq" as const,
+			to: "/about/projects/mcp/mq" as const,
 			Icon: RadioTower,
 			title: m.mcp_market_mq_title(),
 			tagline: m.mcp_market_mq_tagline(),
@@ -122,7 +122,7 @@ export function McpMarketPage() {
 		},
 		{
 			key: "vector",
-			to: "/projects/mcp/vector" as const,
+			to: "/about/projects/mcp/vector" as const,
 			Icon: Boxes,
 			title: m.mcp_market_vector_title(),
 			tagline: m.mcp_market_vector_tagline(),
@@ -135,7 +135,7 @@ export function McpMarketPage() {
 		},
 		{
 			key: "register-config",
-			to: "/projects/mcp/register-config" as const,
+			to: "/about/projects/mcp/register-config" as const,
 			Icon: Network,
 			title: m.mcp_market_register_config_title(),
 			tagline: m.mcp_market_register_config_tagline(),
@@ -351,7 +351,7 @@ export function McpMarketPage() {
 							</p>
 						</div>
 						<Button asChild variant="outline" size="sm">
-							<Link to="/projects/mcp/github" preload="intent">
+							<Link to="/about/projects/mcp/github" preload="intent">
 								{m.mcp_market_quickstart_more()}
 								<ArrowRight aria-hidden="true" />
 							</Link>

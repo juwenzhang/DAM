@@ -5,6 +5,7 @@ import {
 	actorDisplayName,
 	assertPrimaryOwnerActor,
 } from "#/modules/auth/contracts/actor";
+import { seedExperiencesFromDefaults } from "#/modules/experience/application/experience.service.server";
 import { seedProjectsFromDefaults } from "#/modules/projects/application/project.service.server";
 import type {
 	AboutFaqItem,
@@ -90,6 +91,14 @@ async function invalidateSiteContentCache(): Promise<void> {
 		deleteCacheKey(PROFILE_CACHE_KEY),
 		deleteCacheKey(ABOUT_CACHE_KEY),
 	]);
+	try {
+		const { clearGithubIdentityCache } = await import(
+			"#/modules/github/application/github-identity.server"
+		);
+		clearGithubIdentityCache();
+	} catch {
+		// 清理 GitHub 身份缓存失败不影响主流程
+	}
 }
 
 /** 读取站点个人信息：Redis → PostgreSQL → seed fallback */
@@ -446,6 +455,7 @@ export async function resetSiteProfile(actor: Actor): Promise<SiteProfileData> {
 export async function seedSiteContentFromDefaults(): Promise<{
 	profileCreated: boolean;
 	projectsCreated: number;
+	experiencesCreated: number;
 }> {
 	const prisma = getPrisma();
 	let profileCreated = false;
@@ -479,5 +489,6 @@ export async function seedSiteContentFromDefaults(): Promise<{
 	}
 
 	const projectsCreated = await seedProjectsFromDefaults();
-	return { profileCreated, projectsCreated };
+	const experiencesCreated = await seedExperiencesFromDefaults();
+	return { profileCreated, projectsCreated, experiencesCreated };
 }

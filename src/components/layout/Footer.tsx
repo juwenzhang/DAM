@@ -6,7 +6,7 @@ import { useSiteProfile } from "#/modules/site/web/profile-context";
 function getFooterLinks(m: Messages) {
 	return [
 		{ href: "/blog", label: m.nav_blog() },
-		{ href: "/projects", label: m.nav_projects() },
+		{ href: "/about/projects", label: m.nav_projects() },
 		{ href: "/about", label: m.nav_about() },
 	] as const;
 }

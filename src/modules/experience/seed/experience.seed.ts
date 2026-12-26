@@ -163,7 +163,7 @@ const CAMPUS_ENTRIES: ExperienceEntry[] = [
 		],
 		techStack: ["TypeScript", "React", "Vue", "Node.js"],
 		relatedProjectIds: [],
-		links: [],
+		links: [{ label: "Cqupt", url: "https://www.cqupt.edu.cn/" }],
 	},
 ];
 
@@ -200,47 +200,20 @@ const GITHUB_ENTRIES: ExperienceEntry[] = [
 	},
 ];
 
-/** 作品集仓库时间节点：取自各仓库 GitHub created_at / pushed_at（DAM 为本地开发起始） */
-const PROJECT_TIMELINES: Record<
-	string,
-	{ startDate: string; endDate: string | null }
-> = {
-	"juwenzhang/DAM": { startDate: "2026-12", endDate: null },
-	"juwenzhang/lhx-kit": { startDate: "2026-05", endDate: "2026-12" },
-	"juwenzhang/rag-workbench": { startDate: "2026-10", endDate: "2026-10" },
-	"juwenzhang/community_platform": {
-		startDate: "2026-03",
-		endDate: "2026-08",
-	},
-	"juwenzhang/searchlight": { startDate: "2026-06", endDate: "2026-06" },
-	"juwenzhang/lyric-render": { startDate: "2026-02", endDate: "2026-02" },
-	"juwenzhang/error-monitor-sdk": {
-		startDate: "2025-12",
-		endDate: "2025-12",
-	},
-	"juwenzhang/react_music_ts": { startDate: "2025-03", endDate: "2025-04" },
-	"juwenzhang/blog_content_manager": {
-		startDate: "2025-02",
-		endDate: "2025-03",
-	},
-	"juwenzhang/byte_react_airbnb": {
-		startDate: "2025-02",
-		endDate: "2025-03",
-	},
-	"juwenzhang/juzhihong_hub": { startDate: "2025-03", endDate: "2025-03" },
-	"lhx-space/infra-docs": { startDate: "2026-08", endDate: "2026-11" },
-	"lhx-space/infra-sso": { startDate: "2026-08", endDate: "2026-08" },
-	"lhx-space/agent-engine": { startDate: "2026-08", endDate: "2026-10" },
-	"lhx-space/lhx-spec-hub": { startDate: "2026-08", endDate: "2026-08" },
-};
+/** 手工维护的经历 seed：工作 / 校园 / GitHub；项目经历由 Project 表派生 */
+export const EXPERIENCE_SEED_ENTRIES: ExperienceEntry[] = [
+	...WORK_ENTRIES,
+	...CAMPUS_ENTRIES,
+	...GITHUB_ENTRIES,
+];
 
 function buildProjectEntries(projects: ProjectSeed[]): ExperienceEntry[] {
 	return projects
 		.map<ExperienceEntry>((seed) => {
 			const key = `${seed.owner}/${seed.repo}`;
-			const timeline = PROJECT_TIMELINES[key] ?? {
-				startDate: "",
-				endDate: null,
+			const timeline = {
+				startDate: seed.startDate ?? "",
+				endDate: seed.endDate ?? null,
 			};
 			const title = seed.title ?? seed.repo;
 			const summary = seed.description ?? `${title} 开源项目`;
@@ -271,16 +244,12 @@ function buildProjectEntries(projects: ProjectSeed[]): ExperienceEntry[] {
 		.sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
-/** 组合静态经历（工作/校园/GitHub）与动态作品集项目，按时间倒序 */
+/** 组合经历（工作/校园/GitHub）与作品集项目派生经历，按时间倒序 */
 export function buildExperienceEntries(
 	projects: ProjectSeed[] = PROJECT_SEEDS,
+	baseEntries: ExperienceEntry[] = EXPERIENCE_SEED_ENTRIES,
 ): ExperienceEntry[] {
-	return [
-		...WORK_ENTRIES,
-		...CAMPUS_ENTRIES,
-		...GITHUB_ENTRIES,
-		...buildProjectEntries(projects),
-	].sort((a, b) => {
+	return [...baseEntries, ...buildProjectEntries(projects)].sort((a, b) => {
 		const startCmp = b.startDate.localeCompare(a.startDate);
 		if (startCmp !== 0) return startCmp;
 		const aEnd = a.endDate ?? "9999-12";
@@ -289,6 +258,6 @@ export function buildExperienceEntries(
 	});
 }
 
-/** 静态 seed fallback（兼容旧引用；页面应优先使用 buildExperienceEntries + DB 项目） */
+/** 静态 seed fallback（仅数据库异常时使用；页面优先读取数据库经历） */
 export const EXPERIENCE_ENTRIES: ExperienceEntry[] =
 	buildExperienceEntries(PROJECT_SEEDS);

@@ -6,7 +6,9 @@ import { getProjectReadme } from "#/modules/github/web/functions";
 import { ReadmeArticle } from "#/modules/projects/web/components/project-components";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/projects/github/$owner/$repo/readme")({
+export const Route = createFileRoute(
+	"/about/projects/github/$owner/$repo/readme",
+)({
 	head: ({ params }) =>
 		pageHead({
 			title: m.readme_meta_title({ repo: params.repo }),
@@ -14,19 +16,19 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/readme")({
 				owner: params.owner,
 				repo: params.repo,
 			}),
-			path: `/projects/github/${params.owner}/${params.repo}/readme`,
+			path: `/about/projects/github/${params.owner}/${params.repo}/readme`,
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
-					{ name: m.nav_projects(), path: "/projects" },
-					{ name: "GitHub", path: "/projects/github" },
+					{ name: m.nav_projects(), path: "/about/projects" },
+					{ name: "GitHub", path: "/about/projects/github" },
 					{
 						name: params.repo,
-						path: `/projects/github/${params.owner}/${params.repo}`,
+						path: `/about/projects/github/${params.owner}/${params.repo}`,
 					},
 					{
 						name: "README",
-						path: `/projects/github/${params.owner}/${params.repo}/readme`,
+						path: `/about/projects/github/${params.owner}/${params.repo}/readme`,
 					},
 				]),
 			],

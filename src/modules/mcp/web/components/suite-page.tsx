@@ -34,7 +34,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 	const suites = [
 		{
 			key: "blog" as const,
-			to: "/projects/mcp/blog" as const,
+			to: "/about/projects/mcp/blog" as const,
 			label: m.mcp_market_blog_title(),
 			tagline: m.mcp_market_blog_tagline(),
 			badge: m.mcp_market_blog_badge(),
@@ -42,7 +42,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 		},
 		{
 			key: "github" as const,
-			to: "/projects/mcp/github" as const,
+			to: "/about/projects/mcp/github" as const,
 			label: m.mcp_market_github_title(),
 			tagline: m.mcp_market_github_tagline(),
 			badge: m.mcp_market_live_badge(),
@@ -50,7 +50,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 		},
 		{
 			key: "database" as const,
-			to: "/projects/mcp/database" as const,
+			to: "/about/projects/mcp/database" as const,
 			label: m.mcp_market_database_title(),
 			tagline: m.mcp_market_database_tagline(),
 			badge: m.mcp_market_remote_badge(),
@@ -58,7 +58,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 		},
 		{
 			key: "mq" as const,
-			to: "/projects/mcp/mq" as const,
+			to: "/about/projects/mcp/mq" as const,
 			label: m.mcp_market_mq_title(),
 			tagline: m.mcp_market_mq_tagline(),
 			badge: m.mcp_market_remote_badge(),
@@ -66,7 +66,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 		},
 		{
 			key: "vector" as const,
-			to: "/projects/mcp/vector" as const,
+			to: "/about/projects/mcp/vector" as const,
 			label: m.mcp_market_vector_title(),
 			tagline: m.mcp_market_vector_tagline(),
 			badge: m.mcp_market_remote_badge(),
@@ -74,7 +74,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 		},
 		{
 			key: "register-config" as const,
-			to: "/projects/mcp/register-config" as const,
+			to: "/about/projects/mcp/register-config" as const,
 			label: m.mcp_market_register_config_title(),
 			tagline: m.mcp_market_register_config_tagline(),
 			badge: m.mcp_market_remote_badge(),
@@ -88,7 +88,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 	return (
 		<div className="mt-6">
 			<Link
-				to="/projects/mcp"
+				to="/about/projects/mcp"
 				preload="intent"
 				className="inline-flex items-center gap-1.5 font-mono text-xs text-(--ink-soft) no-underline transition-colors hover:text-(--sakura)"
 			>

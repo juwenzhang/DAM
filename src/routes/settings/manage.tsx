@@ -5,6 +5,7 @@ import {
 	useRouter,
 } from "@tanstack/react-router";
 import {
+	Briefcase,
 	Check,
 	Eye,
 	FileText,
@@ -51,6 +52,9 @@ import {
 	renewShareTokenFn,
 	revokeShareTokenFn,
 } from "#/modules/blog/web/functions/share.functions";
+import type { ExperienceAdminView } from "#/modules/experience/domain/experience";
+import { AdminExperiencePanel } from "#/modules/experience/web/admin-experience-panel";
+import { listExperiencesAdminFn } from "#/modules/experience/web/functions";
 import { AdminProjectsPanel } from "#/modules/projects/web/admin-projects-panel";
 import { listProjectsAdminFn } from "#/modules/projects/web/functions";
 import type { SiteProfileData } from "#/modules/site/domain/profile";
@@ -63,7 +67,13 @@ import { m } from "#/paraglide/messages";
 
 type StatusFilter = "all" | "published" | "draft" | "pending_review";
 
-type ManageTab = "posts" | "shares" | "profile" | "projects" | "users";
+type ManageTab =
+	| "posts"
+	| "shares"
+	| "profile"
+	| "projects"
+	| "experience"
+	| "users";
 
 export const Route = createFileRoute("/settings/manage")({
 	validateSearch: (
@@ -84,6 +94,7 @@ export const Route = createFileRoute("/settings/manage")({
 			search.tab === "shares" ||
 			search.tab === "profile" ||
 			search.tab === "projects" ||
+			search.tab === "experience" ||
 			search.tab === "users"
 		) {
 			result.tab = search.tab;
@@ -111,15 +122,18 @@ export const Route = createFileRoute("/settings/manage")({
 				shareTokens: [] as ShareTokenAdminView[],
 				profile: null as SiteProfileData | null,
 				adminProjects: [],
+				adminExperiences: [] as ExperienceAdminView[],
 				users: [] as SiteUserAdminView[],
 			};
 		}
-		const [sharesData, siteData, projectsData, usersData] = await Promise.all([
-			listShareTokensFn(),
-			isPrimaryOwner ? getSiteBootstrapFn() : Promise.resolve(null),
-			isPrimaryOwner ? listProjectsAdminFn() : Promise.resolve(null),
-			listSiteUsersFn(),
-		]);
+		const [sharesData, siteData, projectsData, experiencesData, usersData] =
+			await Promise.all([
+				listShareTokensFn(),
+				isPrimaryOwner ? getSiteBootstrapFn() : Promise.resolve(null),
+				isPrimaryOwner ? listProjectsAdminFn() : Promise.resolve(null),
+				isPrimaryOwner ? listExperiencesAdminFn() : Promise.resolve(null),
+				listSiteUsersFn(),
+			]);
 		return {
 			allowed: true as const,
 			isPrimaryOwner,
@@ -129,6 +143,9 @@ export const Route = createFileRoute("/settings/manage")({
 				: [],
 			profile: siteData?.profile ?? null,
 			adminProjects: projectsData?.allowed ? projectsData.projects : [],
+			adminExperiences: experiencesData?.allowed
+				? experiencesData.experiences
+				: [],
 			users: usersData.allowed ? usersData.users : [],
 		};
 	},
@@ -194,6 +211,9 @@ function ManagePostsPage() {
 	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
 	const isPrimaryOwner = loaderData.allowed ? loaderData.isPrimaryOwner : false;
+	const adminExperiences = loaderData.allowed
+		? loaderData.adminExperiences
+		: [];
 	const requestedTab: ManageTab =
 		search.tab === "shares"
 			? "shares"
@@ -201,12 +221,16 @@ function ManagePostsPage() {
 				? "profile"
 				: search.tab === "projects"
 					? "projects"
-					: search.tab === "users"
-						? "users"
-						: "posts";
+					: search.tab === "experience"
+						? "experience"
+						: search.tab === "users"
+							? "users"
+							: "posts";
 	const tab: ManageTab =
 		!isPrimaryOwner &&
-		(requestedTab === "profile" || requestedTab === "projects")
+		(requestedTab === "profile" ||
+			requestedTab === "projects" ||
+			requestedTab === "experience")
 			? "posts"
 			: requestedTab;
 	const [query, setQuery] = useState("");
@@ -468,6 +492,12 @@ function ManagePostsPage() {
 										icon: FolderGit2,
 										count: adminProjects.length,
 									},
+									{
+										key: "experience" as const,
+										label: m.blog_manage_tab_experience(),
+										icon: Briefcase,
+										count: adminExperiences.length,
+									},
 								]
 							: []),
 						{
@@ -699,6 +729,10 @@ function ManagePostsPage() {
 			) : tab === "projects" ? (
 				<div className="mt-10">
 					<AdminProjectsPanel initial={adminProjects} />
+				</div>
+			) : tab === "experience" ? (
+				<div className="mt-10">
+					<AdminExperiencePanel initial={adminExperiences} />
 				</div>
 			) : tab === "users" ? (
 				<div className="mt-10">

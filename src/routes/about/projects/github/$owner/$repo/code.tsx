@@ -12,7 +12,9 @@ import {
 import { formatDateTime } from "#/modules/projects/web/components/project-components";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/projects/github/$owner/$repo/code")({
+export const Route = createFileRoute(
+	"/about/projects/github/$owner/$repo/code",
+)({
 	validateSearch: (search: Record<string, unknown>): { path?: string } => {
 		const path =
 			typeof search.path === "string" && search.path.length > 0
@@ -32,19 +34,19 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/code")({
 				owner: params.owner,
 				repo: params.repo,
 			}),
-			path: `/projects/github/${params.owner}/${params.repo}/code`,
+			path: `/about/projects/github/${params.owner}/${params.repo}/code`,
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
-					{ name: m.nav_projects(), path: "/projects" },
-					{ name: "GitHub", path: "/projects/github" },
+					{ name: m.nav_projects(), path: "/about/projects" },
+					{ name: "GitHub", path: "/about/projects/github" },
 					{
 						name: params.repo,
-						path: `/projects/github/${params.owner}/${params.repo}`,
+						path: `/about/projects/github/${params.owner}/${params.repo}`,
 					},
 					{
 						name: m.code_breadcrumb(),
-						path: `/projects/github/${params.owner}/${params.repo}/code`,
+						path: `/about/projects/github/${params.owner}/${params.repo}/code`,
 					},
 				]),
 			],
@@ -176,7 +178,7 @@ function CodePage() {
 
 	const goTo = (path: string) => {
 		navigate({
-			to: "/projects/github/$owner/$repo/code",
+			to: "/about/projects/github/$owner/$repo/code",
 			params: { owner, repo: repoName },
 			search: path ? { path } : {},
 		});

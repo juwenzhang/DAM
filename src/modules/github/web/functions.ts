@@ -16,9 +16,6 @@ import { m } from "#/paraglide/messages";
  * 失败时返回兜底数据/空数组，不导致页面崩溃。
  */
 
-const GITHUB_OWNER = "juwenzhang";
-const GITHUB_ORG = "lhx-space";
-
 /** 个人 / 默认 GitHub 客户端 */
 const octokit = new Octokit({
 	auth: process.env.GITHUB_TOKEN || undefined,
@@ -36,12 +33,22 @@ const orgOctokit = new Octokit({
 /** 无认证公开客户端：免费 API（限额较低），用于组织仓库回退/默认。 */
 const publicOctokit = new Octokit();
 
-function clientForOwner(owner?: string): Octokit {
+async function resolveGithubIdentity(): Promise<{
+	login: string;
+	orgs: string[];
+}> {
+	const { getGithubIdentity } = await import(
+		"#/modules/github/application/github-identity.server"
+	);
+	return getGithubIdentity();
+}
+
+function clientForOwner(owner?: string, orgs: readonly string[] = []): Octokit {
 	// MCP 请求上下文：只使用客户端自带的用户 Token（或匿名公开客户端），绝不回退到站点 Token
 	const requestAuth = getGithubRequestAuth();
 	if (requestAuth) return requestAuth.client;
 
-	if (owner === GITHUB_ORG) {
+	if (owner && orgs.some((org) => org.toLowerCase() === owner.toLowerCase())) {
 		return GITHUB_ORG_TOKEN ? orgOctokit : publicOctokit;
 	}
 	return octokit;
@@ -86,7 +93,8 @@ async function safeCall<T>(
 	}
 
 	try {
-		return await call(clientForOwner(owner));
+		const identity = await resolveGithubIdentity();
+		return await call(clientForOwner(owner, identity.orgs));
 	} catch {
 		try {
 			return await call(publicOctokit);
@@ -110,6 +118,9 @@ export interface ProjectRepo {
 	title: string;
 	description: string;
 	descriptionEn?: string;
+	/** 后台维护的项目详情 Markdown（在概览页渲染，优先于 GitHub README 展示） */
+	detailMarkdown: string;
+	detailMarkdownEn: string;
 	coverImage?: string;
 	url: string;
 	homepage: string | null;
@@ -161,6 +172,8 @@ function seedFallback(seed: ProjectSeed): ProjectRepo {
 		title: seed.title ?? seed.repo,
 		description: seed.description ?? "",
 		descriptionEn: seed.descriptionEn,
+		detailMarkdown: seed.detailMarkdown ?? "",
+		detailMarkdownEn: seed.detailMarkdownEn ?? "",
 		coverImage: seed.coverImage,
 		url: `https://github.com/${fullName}`,
 		homepage: null,
@@ -184,6 +197,11 @@ const REPO_CACHE_TTL = 5 * 60 * 1000;
 /** 项目资料更新后清理进程内 GitHub 仓库缓存 */
 export function clearProjectRepoCache(): void {
 	repoCache = null;
+	void import("#/modules/github/application/github-identity.server")
+		.then(({ clearGithubIdentityCache }) => clearGithubIdentityCache())
+		.catch(() => {
+			// 身份缓存清理失败不影响主流程
+		});
 }
 
 export const getProjectRepos = createServerFn({ method: "GET" }).handler(
@@ -537,6 +555,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 async function listAllRepos(): Promise<RepoBrief[]> {
+	const identity = await resolveGithubIdentity();
 	const collected = new Map<string, RepoBrief>();
 
 	const collect = (
@@ -551,23 +570,7 @@ async function listAllRepos(): Promise<RepoBrief[]> {
 		}
 	};
 
-	// 个人仓库：认证失败时回退公开客户端
-	for (let page = 1; page <= 5; page++) {
-		const data = await safeCall<Array<Record<string, unknown>>>(
-			async (client) => {
-				const res = await client.rest.repos.listForUser({
-					username: GITHUB_OWNER,
-					per_page: 100,
-					page,
-					type: "owner",
-					sort: "updated",
-				});
-				return res.data as unknown as Array<Record<string, unknown>>;
-			},
-			[],
-			GITHUB_OWNER,
-		);
-		if (data.length === 0) break;
+	const collectRawRepos = (data: Array<Record<string, unknown>>) => {
 		for (const raw of data) {
 			if (raw.fork) continue;
 			const owner = raw.owner as { login?: string } | undefined;
@@ -582,10 +585,30 @@ async function listAllRepos(): Promise<RepoBrief[]> {
 				typeof raw.forks_count === "number" ? raw.forks_count : 0,
 			);
 		}
+	};
+
+	// 个人仓库：login 来自站点个人资料；认证失败时回退公开客户端
+	for (let page = 1; page <= 5; page++) {
+		const data = await safeCall<Array<Record<string, unknown>>>(
+			async (client) => {
+				const res = await client.rest.repos.listForUser({
+					username: identity.login,
+					per_page: 100,
+					page,
+					type: "owner",
+					sort: "updated",
+				});
+				return res.data as unknown as Array<Record<string, unknown>>;
+			},
+			[],
+			identity.login,
+		);
+		if (data.length === 0) break;
+		collectRawRepos(data);
 		if (data.length < 100) break;
 	}
 
-	// 组织仓库：认证客户端可能被组织策略拒绝（403），失败则回退公开客户端。
+	// 组织仓库：组织列表来自公开作品集 owner；认证客户端可能被组织策略拒绝（403），失败则回退公开客户端。
 	// MCP 请求上下文只使用当前请求的用户 Token 客户端（失败时回退公开客户端，不用站点 Token）。
 	const requestAuth = getGithubRequestAuth();
 	const orgClients: Octokit[] = requestAuth
@@ -595,37 +618,27 @@ async function listAllRepos(): Promise<RepoBrief[]> {
 		: GITHUB_ORG_TOKEN
 			? [orgOctokit, publicOctokit]
 			: [publicOctokit];
-	for (const client of orgClients) {
-		let succeeded = false;
-		try {
-			for (let page = 1; page <= 3; page++) {
-				const res = await client.rest.repos.listForOrg({
-					org: GITHUB_ORG,
-					per_page: 100,
-					page,
-					sort: "updated",
-				});
-				succeeded = true;
-				const data = res.data as unknown as Array<Record<string, unknown>>;
-				for (const raw of data) {
-					if (raw.fork) continue;
-					const owner = raw.owner as { login?: string } | undefined;
-					const fullName = raw.full_name as string | undefined;
-					const name = raw.name as string | undefined;
-					if (!owner?.login || !fullName || !name) continue;
-					collect(
-						fullName,
-						owner.login,
-						name,
-						typeof raw.stargazers_count === "number" ? raw.stargazers_count : 0,
-						typeof raw.forks_count === "number" ? raw.forks_count : 0,
+	for (const org of identity.orgs) {
+		for (const client of orgClients) {
+			let succeeded = false;
+			try {
+				for (let page = 1; page <= 3; page++) {
+					const res = await client.rest.repos.listForOrg({
+						org,
+						per_page: 100,
+						page,
+						sort: "updated",
+					});
+					succeeded = true;
+					collectRawRepos(
+						res.data as unknown as Array<Record<string, unknown>>,
 					);
+					if (res.data.length < 100) break;
 				}
-				if (data.length < 100) break;
+				if (succeeded) break;
+			} catch {
+				// 尝试下一个 client（公开回退）
 			}
-			if (succeeded) break;
-		} catch {
-			// 尝试下一个 client（公开回退）
 		}
 	}
 
