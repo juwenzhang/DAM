@@ -37,20 +37,32 @@ async function buildSitemap(): Promise<string> {
 	const entries: SitemapEntry[] = [
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
 		{ path: "/blog", changefreq: "weekly", priority: "0.9" },
-		{ path: "/projects/github", changefreq: "weekly", priority: "0.9" },
-		{ path: "/projects/mcp", changefreq: "weekly", priority: "0.8" },
-		{ path: "/projects/mcp/blog", changefreq: "weekly", priority: "0.8" },
-		{ path: "/projects/mcp/github", changefreq: "weekly", priority: "0.8" },
-		{ path: "/projects/mcp/database", changefreq: "weekly", priority: "0.8" },
-		{ path: "/projects/mcp/mq", changefreq: "weekly", priority: "0.8" },
-		{ path: "/projects/mcp/vector", changefreq: "weekly", priority: "0.8" },
+		{ path: "/about/projects/github", changefreq: "weekly", priority: "0.9" },
+		{ path: "/about/projects/mcp", changefreq: "weekly", priority: "0.8" },
+		{ path: "/about/projects/mcp/blog", changefreq: "weekly", priority: "0.8" },
 		{
-			path: "/projects/mcp/register-config",
+			path: "/about/projects/mcp/github",
 			changefreq: "weekly",
 			priority: "0.8",
 		},
 		{
-			path: "/projects/material-icons",
+			path: "/about/projects/mcp/database",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
+		{ path: "/about/projects/mcp/mq", changefreq: "weekly", priority: "0.8" },
+		{
+			path: "/about/projects/mcp/vector",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
+		{
+			path: "/about/projects/mcp/register-config",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
+		{
+			path: "/about/projects/material-icons",
 			changefreq: "monthly",
 			priority: "0.7",
 		},
@@ -69,7 +81,7 @@ async function buildSitemap(): Promise<string> {
 		...projects
 			.filter((seed) => seed.featured !== false)
 			.map((seed) => ({
-				path: `/projects/github/${seed.owner}/${seed.repo}`,
+				path: `/about/projects/github/${seed.owner}/${seed.repo}`,
 				changefreq: "weekly",
 				priority: "0.7",
 			})),

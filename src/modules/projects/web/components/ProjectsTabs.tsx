@@ -4,23 +4,23 @@ import { useM } from "#/lib/locale";
 
 /**
  * 作品集下的 tab 配置：后续新增工具只需在这里加一项，
- * 并在 src/routes/projects/ 下新增对应子路由。
+ * 并在 src/routes/about/projects/ 下新增对应子路由。
  */
 const PROJECT_TABS = [
 	{
-		to: "/projects/github",
+		to: "/about/projects/github",
 		label: "GitHub",
 		hintKey: "github",
 		icon: Github,
 	},
 	{
-		to: "/projects/material-icons",
+		to: "/about/projects/material-icons",
 		label: "Material Icons",
 		hintKey: "material",
 		icon: LayoutGrid,
 	},
 	{
-		to: "/projects/mcp",
+		to: "/about/projects/mcp",
 		label: "MCP Market",
 		hintKey: "mcp",
 		icon: Bot,

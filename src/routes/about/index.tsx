@@ -85,7 +85,7 @@ function getFeaturedProjects(
 		.filter((project): project is ProjectSeed => Boolean(project));
 }
 
-type SectionHref = "/blog" | "/about/experience" | "/projects/github";
+type SectionHref = "/blog" | "/about/experience" | "/about/projects/github";
 
 function getWorkTypeLabel(type: ExperienceType | undefined, t: Messages) {
 	switch (type) {
@@ -482,7 +482,7 @@ function AboutPage() {
 								</Link>
 							</Button>
 							<Button asChild variant="outline" size="sm">
-								<Link to="/projects/github" preload="intent">
+								<Link to="/about/projects/github" preload="intent">
 									<FolderGit2 aria-hidden="true" />
 									{m.about_cta_projects()}
 								</Link>
@@ -567,7 +567,7 @@ function AboutPage() {
 					kicker={m.about_project_kicker()}
 					title={m.about_project_heading()}
 					action={{
-						to: "/projects/github",
+						to: "/about/projects/github",
 						label: m.about_project_view_all(),
 					}}
 				/>

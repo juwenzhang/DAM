@@ -32,7 +32,6 @@ function getNavItems(m: Messages) {
 	return [
 		{ href: "/", label: m.nav_home() },
 		{ href: "/blog", label: m.nav_blog() },
-		{ href: "/projects", label: m.nav_projects() },
 		{ href: "/about", label: m.nav_about() },
 		// 后续阶段再启用: { href: '/stats', label: m.nav_stats() },
 	] as const;
@@ -65,6 +64,36 @@ function ContactMenu({ className }: { className?: string }) {
 		value: string;
 	} | null>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
+	const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	const clearCloseTimer = () => {
+		if (closeTimerRef.current !== null) {
+			clearTimeout(closeTimerRef.current);
+			closeTimerRef.current = null;
+		}
+	};
+
+	const openMenu = () => {
+		clearCloseTimer();
+		setMenuOpen(true);
+	};
+
+	const scheduleClose = () => {
+		clearCloseTimer();
+		closeTimerRef.current = setTimeout(() => {
+			closeTimerRef.current = null;
+			setMenuOpen(false);
+		}, 180);
+	};
+
+	useEffect(
+		() => () => {
+			if (closeTimerRef.current !== null) {
+				clearTimeout(closeTimerRef.current);
+			}
+		},
+		[],
+	);
 
 	useEffect(() => {
 		if (!menuOpen) return;
@@ -85,6 +114,7 @@ function ContactMenu({ className }: { className?: string }) {
 	}, [menuOpen]);
 
 	const openContact = (kind: ContactKind, value: string) => {
+		clearCloseTimer();
 		setMenuOpen(false);
 		setContact({ kind, value });
 	};
@@ -98,7 +128,12 @@ function ContactMenu({ className }: { className?: string }) {
 					aria-expanded={menuOpen}
 					aria-label={m.header_contact_menu()}
 					title={m.header_contact_menu()}
-					onClick={() => setMenuOpen((open) => !open)}
+					onMouseEnter={openMenu}
+					onMouseLeave={scheduleClose}
+					onClick={() => {
+						clearCloseTimer();
+						setMenuOpen((open) => !open);
+					}}
 					className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
 					<Mail size={15} aria-hidden="true" />
@@ -116,74 +151,80 @@ function ContactMenu({ className }: { className?: string }) {
 					<div
 						role="menu"
 						aria-label={m.header_contact_menu()}
-						className="island-shell hud-corners absolute top-full right-0 z-50 mt-2 w-56 rounded-xl p-1.5 shadow-lg"
+						className="absolute top-full right-0 z-50 w-56 pt-4"
+						onMouseEnter={openMenu}
+						onMouseLeave={scheduleClose}
 					>
-						<a
-							role="menuitem"
-							href={profile.twitter}
-							target="_blank"
-							rel="noopener noreferrer"
-							title={`X: @${profile.twitter.split("/").pop()}`}
-							onClick={() => setMenuOpen(false)}
-							className={contactItemClass}
-						>
-							<Twitter size={15} aria-hidden="true" />
-							<span>{m.social_twitter_label()}</span>
-						</a>
-						<a
-							role="menuitem"
-							href={profile.github}
-							target="_blank"
-							rel="noopener noreferrer"
-							title={`GitHub: ${profile.handle}`}
-							onClick={() => setMenuOpen(false)}
-							className={contactItemClass}
-						>
-							<Github size={16} aria-hidden="true" />
-							<span>{m.social_github_label()}</span>
-						</a>
-						<a
-							role="menuitem"
-							href={profile.juejin}
-							target="_blank"
-							rel="noopener noreferrer"
-							title={m.social_juejin_title()}
-							onClick={() => setMenuOpen(false)}
-							className={contactItemClass}
-						>
-							<MaskIcon src={socialIconUrl("juejin.svg")} />
-							<span>{m.social_juejin_label()}</span>
-						</a>
-						{profile.qq && (
-							<button
+						<div className="island-shell hud-corners rounded-xl p-1.5 shadow-lg">
+							<a
 								role="menuitem"
-								type="button"
-								aria-label={m.social_qq_label({ value: profile.qq })}
-								onClick={() => openContact("qq", profile.qq)}
+								href={profile.twitter}
+								target="_blank"
+								rel="noopener noreferrer"
+								title={`X: @${profile.twitter.split("/").pop()}`}
+								onClick={() => setMenuOpen(false)}
 								className={contactItemClass}
 							>
-								<MaskIcon src={socialIconUrl("qq.svg")} />
-								<span>{m.social_qq_name()}</span>
-								<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
-									{profile.qq}
-								</span>
-							</button>
-						)}
-						{profile.wechat && (
-							<button
+								<Twitter size={15} aria-hidden="true" />
+								<span>{m.social_twitter_label()}</span>
+							</a>
+							<a
 								role="menuitem"
-								type="button"
-								aria-label={m.social_wechat_label({ value: profile.wechat })}
-								onClick={() => openContact("wechat", profile.wechat)}
+								href={profile.github}
+								target="_blank"
+								rel="noopener noreferrer"
+								title={`GitHub: ${profile.handle}`}
+								onClick={() => setMenuOpen(false)}
 								className={contactItemClass}
 							>
-								<MaskIcon src={socialIconUrl("wechat.svg")} />
-								<span>{m.social_wechat_name()}</span>
-								<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
-									{profile.wechat}
-								</span>
-							</button>
-						)}
+								<Github size={16} aria-hidden="true" />
+								<span>{m.social_github_label()}</span>
+							</a>
+							<a
+								role="menuitem"
+								href={profile.juejin}
+								target="_blank"
+								rel="noopener noreferrer"
+								title={m.social_juejin_title()}
+								onClick={() => setMenuOpen(false)}
+								className={contactItemClass}
+							>
+								<MaskIcon src={socialIconUrl("juejin.svg")} />
+								<span>{m.social_juejin_label()}</span>
+							</a>
+							{profile.qq && (
+								<button
+									role="menuitem"
+									type="button"
+									aria-label={m.social_qq_label({ value: profile.qq })}
+									onClick={() => openContact("qq", profile.qq)}
+									className={contactItemClass}
+								>
+									<MaskIcon src={socialIconUrl("qq.svg")} />
+									<span>{m.social_qq_name()}</span>
+									<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
+										{profile.qq}
+									</span>
+								</button>
+							)}
+							{profile.wechat && (
+								<button
+									role="menuitem"
+									type="button"
+									aria-label={m.social_wechat_label({
+										value: profile.wechat,
+									})}
+									onClick={() => openContact("wechat", profile.wechat)}
+									className={contactItemClass}
+								>
+									<MaskIcon src={socialIconUrl("wechat.svg")} />
+									<span>{m.social_wechat_name()}</span>
+									<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
+										{profile.wechat}
+									</span>
+								</button>
+							)}
+						</div>
 					</div>
 				)}
 			</div>

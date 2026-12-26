@@ -33,7 +33,7 @@ function getModules(m: Messages) {
 			code: "01",
 		},
 		{
-			href: "/projects",
+			href: "/about/projects",
 			label: m.home_module_projects_label(),
 			desc: m.home_module_projects_desc(),
 			icon: "folder-project",

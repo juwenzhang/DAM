@@ -30,23 +30,63 @@ export async function ensureSiteUser(viewer: Viewer): Promise<User | null> {
 	const name = viewer.name || githubLogin;
 	const existing = await prisma.user.findUnique({
 		where: { githubId: viewer.userId },
-		select: { role: true },
+		select: { id: true, role: true, githubLogin: true },
 	});
+	const existingRole = existing?.role ?? null;
 	const role =
-		existing?.role === SiteRole.OWNER || viewer.isOwner
+		existingRole === SiteRole.OWNER || viewer.isOwner
 			? SiteRole.OWNER
 			: SiteRole.USER;
-	return prisma.user.upsert({
-		where: { githubId: viewer.userId },
-		create: {
+
+	if (existing) {
+		// GitHub 登录名可能被其他历史账号占用：保留原登录名，避免唯一索引冲突导致登录用户无法关联站点账号
+		let nextLogin = githubLogin;
+		if (githubLogin !== existing.githubLogin) {
+			const loginOwner = await prisma.user.findUnique({
+				where: { githubLogin },
+				select: { id: true },
+			});
+			if (loginOwner && loginOwner.id !== existing.id) {
+				nextLogin = existing.githubLogin;
+			}
+		}
+		return prisma.user.update({
+			where: { id: existing.id },
+			data: {
+				githubLogin: nextLogin,
+				name,
+				email: viewer.email,
+				avatarUrl: resolveAvatarUrl(viewer.imageUrl, role),
+				role,
+			},
+		});
+	}
+
+	// 同一 GitHub 登录名可能对应历史用户：复用该行并补齐 githubId
+	const loginOwner = await prisma.user.findUnique({
+		where: { githubLogin },
+		select: { id: true, role: true },
+	});
+	if (loginOwner) {
+		const loginOwnerRole =
+			loginOwner.role === SiteRole.OWNER || viewer.isOwner
+				? SiteRole.OWNER
+				: SiteRole.USER;
+		return prisma.user.update({
+			where: { id: loginOwner.id },
+			data: {
+				githubId: viewer.userId,
+				name,
+				email: viewer.email,
+				avatarUrl: resolveAvatarUrl(viewer.imageUrl, loginOwnerRole),
+				role: loginOwnerRole,
+			},
+		});
+	}
+
+	return prisma.user.create({
+		data: {
 			githubId: viewer.userId,
-			githubLogin,
-			name,
-			email: viewer.email,
-			avatarUrl: resolveAvatarUrl(viewer.imageUrl, role),
-			role,
-		},
-		update: {
 			githubLogin,
 			name,
 			email: viewer.email,
@@ -56,18 +96,24 @@ export async function ensureSiteUser(viewer: Viewer): Promise<User | null> {
 	});
 }
 
-export async function findSiteUserId(viewer: Viewer): Promise<string | null> {
+export async function findSiteUser(viewer: Viewer): Promise<{
+	id: string;
+	role: SiteRole;
+} | null> {
 	if (!viewer.signedIn || !viewer.userId) return null;
 	try {
 		const prisma = getPrisma();
-		const user = await prisma.user.findUnique({
+		return prisma.user.findUnique({
 			where: { githubId: viewer.userId },
-			select: { id: true },
+			select: { id: true, role: true },
 		});
-		return user?.id ?? null;
 	} catch {
 		return null;
 	}
+}
+
+export async function findSiteUserId(viewer: Viewer): Promise<string | null> {
+	return (await findSiteUser(viewer))?.id ?? null;
 }
 
 export async function upsertSiteUserFromSession(session: {

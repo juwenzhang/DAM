@@ -32,7 +32,7 @@ function getSortLabel(sortBy: SortBy, t: Messages): string {
 	}
 }
 
-export const Route = createFileRoute("/projects/github/")({
+export const Route = createFileRoute("/about/projects/github/")({
 	head: ({ loaderData }) => {
 		const locale = getLocale();
 		const repos = loaderData?.repos ?? [];
@@ -48,18 +48,18 @@ export const Route = createFileRoute("/projects/github/")({
 				count: `${repoCount}`,
 				names: names ? `, ${names}` : "",
 			}),
-			path: "/projects/github",
+			path: "/about/projects/github",
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
-					{ name: m.nav_projects(), path: "/projects" },
-					{ name: "GitHub", path: "/projects/github" },
+					{ name: m.nav_projects(), path: "/about/projects" },
+					{ name: "GitHub", path: "/about/projects/github" },
 				]),
 				jsonLdItemList(
 					m.projects_item_list_name(),
 					repos.map((repo) => ({
 						name: repo.title,
-						path: `/projects/github/${repo.owner}/${repo.repo}`,
+						path: `/about/projects/github/${repo.owner}/${repo.repo}`,
 						description: localizedProjectDescription(repo, locale),
 					})),
 				),

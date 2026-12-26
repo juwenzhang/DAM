@@ -45,10 +45,10 @@ async function buildLlmsTxt(): Promise<string> {
 		"## 核心页面",
 		`- [首页](${SITE_URL}/): 个人介绍、技术栈、GitHub 实时统计与最新日志`,
 		`- [博客](${SITE_URL}/blog): 技术笔记与实验日志列表`,
-		`- [作品集](${SITE_URL}/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
-		`- [MCP Market](${SITE_URL}/projects/mcp): 6 套远程 MCP Playground（GitHub、Database、MQ、Vector、Register & Config 与站内 Blog MCP）`,
-		`- [Blog MCP](${SITE_URL}/projects/mcp/blog): 站内博客写作与内容管理远程 MCP，支持令牌权限、写操作幂等与文章发布`,
-		`- [Material Icons](${SITE_URL}/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
+		`- [作品集](${SITE_URL}/about/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
+		`- [MCP Market](${SITE_URL}/about/projects/mcp): 6 套远程 MCP Playground（GitHub、Database、MQ、Vector、Register & Config 与站内 Blog MCP）`,
+		`- [Blog MCP](${SITE_URL}/about/projects/mcp/blog): 站内博客写作与内容管理远程 MCP，支持令牌权限、写操作幂等与文章发布`,
+		`- [Material Icons](${SITE_URL}/about/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
 		`- [工作与实习](${SITE_URL}/about/experience): 聚合工作与实习经历，支持按类型筛选`,
 		`- [关于](${SITE_URL}/about): 作者简介、联系方式、技术栈与常见问题`,
 		"",
@@ -73,7 +73,7 @@ async function buildLlmsTxt(): Promise<string> {
 			? `：${seed.description}`
 			: `：技术栈 ${seed.techStack.join(" / ")}`;
 		lines.push(
-			`- [${title}](${SITE_URL}/projects/github/${seed.owner}/${seed.repo})${desc}`,
+			`- [${title}](${SITE_URL}/about/projects/github/${seed.owner}/${seed.repo})${desc}`,
 		);
 	}
 	lines.push("");

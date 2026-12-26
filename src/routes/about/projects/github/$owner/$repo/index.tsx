@@ -23,7 +23,7 @@ import { ActivityChart } from "#/modules/projects/web/components/activity-chart"
 import { formatDateTime } from "#/modules/projects/web/components/project-components";
 import { m } from "#/paraglide/messages";
 
-export const Route = createFileRoute("/projects/github/$owner/$repo/")({
+export const Route = createFileRoute("/about/projects/github/$owner/$repo/")({
 	loader: async ({ params }) => {
 		const [commits, activity] = await Promise.all([
 			getProjectCommits({
@@ -41,15 +41,15 @@ export const Route = createFileRoute("/projects/github/$owner/$repo/")({
 		return pageHead({
 			title: m.repo_overview_meta_title({ repo: title }),
 			description: m.repo_overview_meta_description({ repo: title, fullName }),
-			path: `/projects/github/${params.owner}/${params.repo}`,
+			path: `/about/projects/github/${params.owner}/${params.repo}`,
 			jsonLd: [
 				jsonLdBreadcrumb([
 					{ name: m.nav_home(), path: "/" },
-					{ name: m.nav_projects(), path: "/projects" },
-					{ name: "GitHub", path: "/projects/github" },
+					{ name: m.nav_projects(), path: "/about/projects" },
+					{ name: "GitHub", path: "/about/projects/github" },
 					{
 						name: title,
-						path: `/projects/github/${params.owner}/${params.repo}`,
+						path: `/about/projects/github/${params.owner}/${params.repo}`,
 					},
 				]),
 			],

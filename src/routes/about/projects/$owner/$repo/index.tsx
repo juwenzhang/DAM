@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/projects/$owner/$repo/")({
+export const Route = createFileRoute("/about/projects/$owner/$repo/")({
 	beforeLoad: ({ params }) => {
 		throw redirect({
-			to: "/projects/github/$owner/$repo",
+			to: "/about/projects/github/$owner/$repo",
 			params: { owner: params.owner, repo: params.repo },
 			replace: true,
 		});
