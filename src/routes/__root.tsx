@@ -15,6 +15,7 @@ import { ThemeModeSwitcher } from "#/components/layout/ThemeModeSwitcher";
 import { useLocale } from "#/lib/locale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "#/lib/seo";
 import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
+import { PROFILE } from "#/modules/site/seed/profile.seed";
 import { getSiteBootstrapFn } from "#/modules/site/web/functions";
 import { SiteContentProvider } from "#/modules/site/web/profile-context";
 import { m } from "#/paraglide/messages";
@@ -34,10 +35,17 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		}
 	},
 
-	head: () => {
+	head: ({ loaderData }) => {
 		const locale = getLocale();
-		const title = m.site_title();
-		const description = m.site_description();
+		const profile = loaderData?.profile ?? PROFILE;
+		const focus =
+			locale === "en" ? profile.focusEn || profile.focus : profile.focus;
+		const title = m.site_title({ name: profile.name });
+		const description = m.site_description({
+			name: profile.name,
+			handle: profile.handle,
+			focus,
+		});
 		const ogLocale = locale === "en" ? "en_US" : "zh_CN";
 
 		return {
@@ -50,7 +58,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ name: "theme-color", content: "#221819" },
 				{ title },
 				{ name: "description", content: description },
-				{ name: "author", content: "luhanxin" },
+				{ name: "author", content: profile.name },
 				{ name: "robots", content: "index, follow" },
 				// 默认社交分享标签，子路由会用各自的 title / description / url 覆盖
 				{ property: "og:type", content: "website" },

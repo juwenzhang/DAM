@@ -14,7 +14,7 @@ const { getPrisma } = await import("../src/server/db/prisma.server");
 
 const result = await seedSiteContentFromDefaults();
 console.log(
-	`site content seeded: profileCreated=${result.profileCreated} projectsCreated=${result.projectsCreated}`,
+	`site content seeded: profileCreated=${result.profileCreated} projectsCreated=${result.projectsCreated} experiencesCreated=${result.experiencesCreated}`,
 );
 await getPrisma().$disconnect();
 process.exit(0);

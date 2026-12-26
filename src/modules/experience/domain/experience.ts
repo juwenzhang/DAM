@@ -80,3 +80,11 @@ export function localizeExperienceEntry(
 		})),
 	};
 }
+
+/** 后台编辑视图：在经历条目基础上附带可见性与排序等管理字段 */
+export interface ExperienceAdminView extends ExperienceEntry {
+	visible: boolean;
+	sortOrder: number;
+	createdAt: string;
+	updatedAt: string;
+}

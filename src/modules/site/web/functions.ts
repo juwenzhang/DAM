@@ -12,12 +12,16 @@ export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 		const { getSiteAbout, getSiteProfile } = await import(
 			"#/modules/site/application/site-content.service.server"
 		);
-		const [profile, projects, about] = await Promise.all([
+		const { getPublicExperiences } = await import(
+			"#/modules/experience/application/experience.service.server"
+		);
+		const [profile, projects, experiences, about] = await Promise.all([
 			getSiteProfile(),
 			getPublicProjects(),
+			getPublicExperiences(),
 			getSiteAbout(),
 		]);
-		return { profile, projects, about };
+		return { profile, projects, experiences, about };
 	},
 );
 

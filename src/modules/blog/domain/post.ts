@@ -63,8 +63,9 @@ export const FALLBACK_COLLABORATOR: PostCollaboratorView = {
 
 export function resolvePostCollaborators(
 	post: Pick<PostMeta, "collaborators">,
+	fallback: PostCollaboratorView = FALLBACK_COLLABORATOR,
 ): PostCollaboratorView[] {
 	return post.collaborators && post.collaborators.length > 0
 		? post.collaborators
-		: [FALLBACK_COLLABORATOR];
+		: [fallback];
 }

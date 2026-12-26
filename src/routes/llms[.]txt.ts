@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SITE_URL } from "#/lib/seo";
+import { SITE_NAME, SITE_URL } from "#/lib/seo";
 import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
 import { listBlogPosts } from "#/modules/blog/application/post-query.service.server";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
-import { getSiteProfile } from "#/modules/site/application/site-content.service.server";
+import {
+	getSiteAbout,
+	getSiteProfile,
+} from "#/modules/site/application/site-content.service.server";
 
 interface LlmsPost {
 	slug: string;
@@ -23,24 +26,38 @@ async function readPosts(): Promise<LlmsPost[]> {
 }
 
 async function buildLlmsTxt(): Promise<string> {
-	const [posts, profile, projects] = await Promise.all([
+	const [posts, profile, projects, about] = await Promise.all([
 		readPosts(),
 		getSiteProfile(),
 		getPublicProjects(),
+		getSiteAbout(),
 	]);
 
+	const role = about.role.zh || about.role.en;
+	const identity = [
+		profile.school ? `${profile.school}学生` : "",
+		role || profile.focus,
+	]
+		.filter(Boolean)
+		.join("，");
+	const topics = [
+		...about.interests.map((item) => item.zh || item.en).filter(Boolean),
+		...profile.techStack,
+	]
+		.slice(0, 8)
+		.join("、");
 	const description = `${profile.name}（${profile.handle}）的个人数字枢纽：技术博客、开源作品集、工作与实习经历，专注${profile.focus}。`;
 	const lines: string[] = [
-		`# DAM — ${profile.name} 的个人开发枢纽`,
+		`# ${SITE_NAME} — ${profile.name} 的个人开发枢纽`,
 		"",
 		`> ${description}`,
 		"",
 		"## 站点简介",
-		`- 站点名称：DAM（Personal Dev Hub）`,
+		`- 站点名称：${SITE_NAME}（Personal Dev Hub）`,
 		`- 作者：${profile.name}（${profile.handle}）`,
-		`- 身份：${profile.school}学生，${profile.focus}开发者`,
-		`- 内容语言：简体中文（zh-CN）`,
-		`- 主题：前端工程、React / TanStack、Rust、全栈开发、个人项目与工作实习经历`,
+		`- 身份：${identity}`,
+		"- 内容语言：简体中文（zh-CN）/ English（en）",
+		`- 主题：${topics || profile.focus}`,
 		"",
 		"## 核心页面",
 		`- [首页](${SITE_URL}/): 个人介绍、技术栈、GitHub 实时统计与最新日志`,

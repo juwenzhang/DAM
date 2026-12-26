@@ -162,6 +162,20 @@ enum ProjectStatus {
   ARCHIVED    @map("archived")
 }
 
+enum ExperienceCategory {
+  WORK    @map("work")
+  CAMPUS  @map("campus")
+  PROJECT @map("project")
+  GITHUB  @map("github")
+}
+
+enum ExperienceType {
+  FULL_TIME  @map("full-time")
+  INTERNSHIP @map("internship")
+  PART_TIME  @map("part-time")
+  CONTRACT   @map("contract")
+}
+
 model SiteProfile {
   id           Int      @id @default(1)
   name         String
@@ -188,26 +202,66 @@ model SiteProfile {
 }
 
 model Project {
-  id            String        @id @default(uuid()) @db.Uuid
-  owner         String
-  repo          String
-  title         String?
-  description   String?
-  descriptionEn String?       @map("description_en")
-  coverImage    String?       @map("cover_image")
-  status        ProjectStatus @default(BUILDING)
-  techStack     Json          @default("[]") @map("tech_stack")
-  techStackEn   Json          @default("[]") @map("tech_stack_en")
-  star          Json          @default("{\"situation\":\"\",\"task\":\"\",\"action\":\"\",\"result\":\"\"}")
-  featured      Boolean       @default(true)
-  visible       Boolean       @default(true)
-  sortOrder     Int           @default(0) @map("sort_order")
-  createdAt     DateTime      @default(now()) @map("created_at")
-  updatedAt     DateTime      @updatedAt @map("updated_at")
+  id               String        @id @default(uuid()) @db.Uuid
+  owner            String
+  repo             String
+  title            String?
+  description      String?
+  descriptionEn    String?       @map("description_en")
+  detailMarkdown   String?       @map("detail_markdown")
+  detailMarkdownEn String?       @map("detail_markdown_en")
+  coverImage       String?       @map("cover_image")
+  startDate        String?       @map("start_date")
+  endDate          String?       @map("end_date")
+  status           ProjectStatus @default(BUILDING)
+  techStack        Json          @default("[]") @map("tech_stack")
+  techStackEn      Json          @default("[]") @map("tech_stack_en")
+  star             Json          @default("{\"situation\":\"\",\"task\":\"\",\"action\":\"\",\"result\":\"\"}")
+  featured         Boolean       @default(true)
+  visible          Boolean       @default(true)
+  sortOrder        Int           @default(0) @map("sort_order")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
 
   @@unique([owner, repo])
   @@index([visible, sortOrder])
   @@map("projects")
+}
+
+/// 工作 / 实习 / 校园 / GitHub 等经历内容；作品集项目经历由 Project 表按起止时间派生。
+model Experience {
+  id              String             @id @default(uuid()) @db.Uuid
+  seedKey         String?            @unique @map("seed_key")
+  category        ExperienceCategory @default(WORK)
+  type            ExperienceType?
+  company         String
+  companyEn       String             @default("") @map("company_en")
+  companyLogo     String             @default("") @map("company_logo")
+  backgroundImage String             @default("") @map("background_image")
+  coverImage      String             @default("") @map("cover_image")
+  role            String
+  roleEn          String             @default("") @map("role_en")
+  department      String             @default("")
+  departmentEn    String             @default("") @map("department_en")
+  location        String             @default("")
+  locationEn      String             @default("") @map("location_en")
+  startDate       String             @map("start_date")
+  endDate         String?
+  summary         String             @default("")
+  summaryEn       String             @default("") @map("summary_en")
+  highlights      Json               @default("[]")
+  highlightsEn    Json               @default("[]") @map("highlights_en")
+  techStack       Json               @default("[]") @map("tech_stack")
+  relatedProjects Json               @default("[]") @map("related_projects")
+  links           Json               @default("[]")
+  visible         Boolean            @default(true)
+  sortOrder       Int                @default(0) @map("sort_order")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  @@index([visible, sortOrder])
+  @@index([category])
+  @@map("experiences")
 }
 
 // ───────────────────────── 站点用户 / 协作者 / 通知 / 权限申请 ─────────────────────────

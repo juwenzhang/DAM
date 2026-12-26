@@ -22,6 +22,7 @@ import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
+import { getLocale } from "#/paraglide/runtime";
 
 function getModules(m: Messages) {
 	return [
@@ -59,9 +60,16 @@ function getModules(m: Messages) {
 export const Route = createFileRoute("/")({
 	head: ({ matches }) => {
 		const profile = profileFromMatches(matches);
+		const locale = getLocale();
+		const focus =
+			locale === "en" ? profile.focusEn || profile.focus : profile.focus;
 		return pageHead({
-			title: m.site_title(),
-			description: m.site_description(),
+			title: m.site_title({ name: profile.name }),
+			description: m.site_description({
+				name: profile.name,
+				handle: profile.handle,
+				focus,
+			}),
 			path: "/",
 			jsonLd: [jsonLdWebsite(profile), jsonLdPerson(profile)],
 		});

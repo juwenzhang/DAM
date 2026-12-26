@@ -60,20 +60,21 @@ Markdown 文章：
 
 ## 4.1 站点内容（个人资料 / 关于页 / 作品集）数据规则
 
-- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）与 `projects` 是站点文案的事实源；类型与默认文案分别位于 `src/modules/site/domain/`、`src/modules/site/seed/` 与 `src/modules/projects/domain/`、`src/modules/projects/seed/`，仅作为 seed / 类型 / DB 异常 fallback
-- 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站长（Server Functions `requireOwner()`），保存后失效缓存并刷新根布局
-- 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）与 `/settings/manage?tab=projects`（作品集 CRUD、排序、精选 / 显隐；封面支持独立上传与作品集专用提示词 AI 生成，统一裁切为 1200×630 WebP 存入 ImageKit 并登记 `media_assets`；替换封面时清理旧托管文件；封面展示于 `/projects/github` 列表 / 详情、`/about` 精选项目与 `/experience` 项目经历卡片，缺省沿用原样式）
-- 首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染
+- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）、`projects` 与 `experiences` 是站点文案的事实源；类型与默认文案分别位于 `src/modules/site/domain/`、`src/modules/site/seed/`、`src/modules/projects/domain/`、`src/modules/projects/seed/`、`src/modules/experience/domain/`、`src/modules/experience/seed/`，仅作为 seed / 类型 / DB 异常 fallback
+- 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`、`site:experience:v1`、`site:experience:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站点主所有者（`requirePrimaryOwnerActor()`），保存后失效缓存并刷新根布局
+- 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）、`/settings/manage?tab=projects`（作品集 CRUD、项目时间线、排序、精选 / 显隐、双语项目详情 Markdown（概览页渲染）；封面支持独立上传与作品集专用提示词 AI 生成，统一裁切为 1200×630 WebP 存入 ImageKit 并登记 `media_assets`；替换封面时清理旧托管文件；封面展示于 `/about/projects/github` 列表 / 详情、`/about` 精选项目与 `/about/experience` 项目经历卡片，缺省沿用原样式）与 `/settings/manage?tab=experience`（工作 / 实习、校园、GitHub 经历动态 CRUD、排序、显隐、双语字段、亮点、技术栈、链接与图片 URL）
+- 公开关于页 / 作品集 / 经历页对主所有者显示管理入口；首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染
 
 ## 5. 工作与实习经历数据规则
 
-- 数据优先放仓库内 JSON/TS 文件
-- 字段：id、category、type、company、companyLogo、role、department、location、startDate、endDate、summary、highlights、techStack、relatedProjectIds、links
-- category 支持 work / campus / project / github（经历页：work 在左栏，campus / project / github 在右栏）
+- PostgreSQL `experiences` 为事实源；`src/modules/experience/seed/experience.seed.ts` 仅作为 seed / DB 异常 fallback
+- 字段：id、seedKey、category、type、company / companyEn、companyLogo、backgroundImage、coverImage、role / roleEn、department / departmentEn、location / locationEn、startDate、endDate、summary / summaryEn、highlights / highlightsEn、techStack、relatedProjects、links、visible、sortOrder
+- category 支持 work / campus / project / github（经历页：work 在左栏，campus / project / github 在右栏）；后台可维护 work / campus / github，project 类经历由 `projects` 表按起止时间自动派生
 - type 支持 full-time / internship / part-time / contract（用于工作经历类型徽标）
-- endDate 为 null 表示“至今”
-- 统一使用 /experience 展示工作与实习经历，支持类型筛选；旧 /work、/internship 保留 307 重定向到 /experience
-- 公司 Logo 走 ImageKit
+- endDate 为 null 表示“至今”；日期格式为 `YYYY-MM`
+- 后台入口 `/settings/manage?tab=experience`（仅站点主所有者）；经历页与关于页对主所有者展示管理入口
+- 统一使用 `/about/experience` 展示工作与实习经历，支持分类筛选；旧 /work、/internship、/experience 保留 307 重定向到 /about/experience
+- 公司 Logo / 背景图走 ImageKit（后台填写 URL）
 
 ## 6. 文档导航（按需读取，不要默认全读）
 

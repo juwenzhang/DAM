@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
@@ -37,7 +38,7 @@ import {
 	formatDateRange,
 	localizeExperienceEntry,
 } from "#/modules/experience/domain/experience";
-import { EXPERIENCE_ENTRIES } from "#/modules/experience/seed/experience.seed";
+import { getGithubProfile } from "#/modules/github/web/profile.functions";
 import type {
 	ProjectSeed,
 	ProjectStatus,
@@ -54,14 +55,27 @@ import {
 } from "#/modules/site/web/profile-context";
 import {
 	aboutFromMatches,
+	experiencesFromMatches,
 	profileFromMatches,
 } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";
+
+function socialUrlLabel(url: string): string {
+	try {
+		const parsed = new URL(url);
+		const host = parsed.hostname.replace(/^www\./i, "");
+		const segment = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+		return segment ? `${host}/${segment}` : host;
+	} catch {
+		return url;
+	}
+}
+
 import { getLocale } from "#/paraglide/runtime";
 
-const ABOUT_WORK_ENTRIES = EXPERIENCE_ENTRIES.filter(
-	(entry) => entry.category === "work",
-);
+function getWorkEntries(experiences: ExperienceEntry[]): ExperienceEntry[] {
+	return experiences.filter((entry) => entry.category === "work");
+}
 
 const SKILL_ICONS: Record<AboutSkillIcon, typeof Layers> = {
 	layers: Layers,
@@ -117,7 +131,7 @@ function getAboutFaq(
 	t: Messages,
 	locale: string,
 	profile: SiteProfileData,
-	workEntries: ExperienceEntry[] = ABOUT_WORK_ENTRIES,
+	workEntries: ExperienceEntry[] = [],
 	about?: SiteAboutContent,
 ) {
 	if (about && about.faq.length > 0) {
@@ -171,7 +185,13 @@ export const Route = createFileRoute("/about/")({
 		const locale = getLocale();
 		const profile = profileFromMatches(matches);
 		const about = aboutFromMatches(matches);
-		const faq = getAboutFaq(m, locale, profile, undefined, about);
+		const faq = getAboutFaq(
+			m,
+			locale,
+			profile,
+			getWorkEntries(experiencesFromMatches(matches)),
+			about,
+		);
 		return pageHead({
 			title: m.about_meta_title(),
 			description: m.about_meta_description(),
@@ -350,15 +370,16 @@ function AboutPage() {
 	const m = useM();
 	const locale = useLocale();
 	const { posts } = aboutRouteApi.useLoaderData();
-	const { profile, projects } = useSiteContent();
+	const { profile, projects, experiences } = useSiteContent();
 	const about = useSiteAbout();
+	const workEntries = getWorkEntries(experiences);
 	const featuredProjects = getFeaturedProjects(
 		projects,
 		about.featuredProjects,
 	);
 	const school = locale === "en" ? profile.schoolEn : profile.school;
 	const focus = locale === "en" ? profile.focusEn : profile.focus;
-	const faq = getAboutFaq(m, locale, profile, ABOUT_WORK_ENTRIES, about);
+	const faq = getAboutFaq(m, locale, profile, workEntries, about);
 	const marqueePosts = [
 		...posts.map((post) => ({
 			post,
@@ -376,12 +397,18 @@ function AboutPage() {
 		.map((interest) => pickLocalized(interest, locale))
 		.filter(Boolean);
 
-	const campusEntry = EXPERIENCE_ENTRIES.find(
-		(entry) => entry.category === "campus",
-	);
-	const githubEntry = EXPERIENCE_ENTRIES.find(
-		(entry) => entry.category === "github",
-	);
+	const githubProfileQuery = useQuery({
+		queryKey: ["github", "profile"],
+		queryFn: () => getGithubProfile(),
+		staleTime: 1000 * 60 * 30,
+		retry: 1,
+	});
+	const reposStat = githubProfileQuery.data
+		? `${githubProfileQuery.data.publicRepos}`
+		: about.reposValue || "—";
+
+	const campusEntry = experiences.find((entry) => entry.category === "campus");
+	const githubEntry = experiences.find((entry) => entry.category === "github");
 	const campus = campusEntry
 		? localizeExperienceEntry(campusEntry, locale)
 		: null;
@@ -392,7 +419,7 @@ function AboutPage() {
 	const stats = [
 		{
 			label: m.about_stat_work(),
-			value: `${ABOUT_WORK_ENTRIES.length}`,
+			value: `${workEntries.length}`,
 			icon: "folder-client",
 		},
 		{
@@ -402,7 +429,7 @@ function AboutPage() {
 		},
 		{
 			label: m.about_stat_repos(),
-			value: about.reposValue || m.about_stat_repos_value(),
+			value: reposStat,
 			icon: "folder-github",
 		},
 		{
@@ -553,7 +580,7 @@ function AboutPage() {
 					}}
 				/>
 				<ol className="mt-5 space-y-4">
-					{ABOUT_WORK_ENTRIES.map((entry) => (
+					{workEntries.map((entry) => (
 						<li key={entry.id}>
 							<WorkEntryCard entry={entry} />
 						</li>
@@ -981,7 +1008,7 @@ function AboutPage() {
 									className="inline-flex items-center gap-2 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
 								>
 									<Github size={13} aria-hidden="true" />
-									github.com/{profile.handle}
+									{socialUrlLabel(profile.github)}
 								</a>
 							</li>
 							<li>
@@ -1003,7 +1030,7 @@ function AboutPage() {
 									className="inline-flex items-center gap-2 font-mono text-xs text-(--sakura) no-underline hover:text-(--blush)"
 								>
 									<Twitter size={13} aria-hidden="true" />
-									x.com/luhanxin5
+									{socialUrlLabel(profile.twitter)}
 								</a>
 							</li>
 						</ul>

@@ -45,7 +45,11 @@ interface ProjectFormState {
 	title: string;
 	description: string;
 	descriptionEn: string;
+	detailMarkdown: string;
+	detailMarkdownEn: string;
 	coverImage: string;
+	startDate: string;
+	endDate: string;
 	status: ProjectStatus;
 	techStack: string;
 	techStackEn: string;
@@ -63,7 +67,11 @@ const EMPTY_FORM: ProjectFormState = {
 	title: "",
 	description: "",
 	descriptionEn: "",
+	detailMarkdown: "",
+	detailMarkdownEn: "",
 	coverImage: "",
+	startDate: "",
+	endDate: "",
 	status: "building",
 	techStack: "",
 	techStackEn: "",
@@ -83,7 +91,11 @@ function formFromProject(project: ProjectAdminView): ProjectFormState {
 		title: project.title,
 		description: project.description,
 		descriptionEn: project.descriptionEn,
+		detailMarkdown: project.detailMarkdown,
+		detailMarkdownEn: project.detailMarkdownEn,
 		coverImage: project.coverImage,
+		startDate: project.startDate,
+		endDate: project.endDate ?? "",
 		status: project.status,
 		techStack: project.techStack.join(", "),
 		techStackEn: project.techStackEn.join(", "),
@@ -122,7 +134,11 @@ function payloadFromForm(form: ProjectFormState) {
 		title: form.title,
 		description: form.description,
 		descriptionEn: form.descriptionEn,
+		detailMarkdown: form.detailMarkdown,
+		detailMarkdownEn: form.detailMarkdownEn,
 		coverImage: form.coverImage,
+		startDate: form.startDate,
+		endDate: form.endDate,
 		status: form.status,
 		techStack: splitList(form.techStack),
 		techStackEn: splitList(form.techStackEn),
@@ -491,6 +507,11 @@ export function AdminProjectsPanel({
 										<span className="font-mono text-[0.64rem] text-(--ink-soft)">
 											#{project.sortOrder + 1}
 										</span>
+										{project.startDate && (
+											<span className="font-mono text-[0.64rem] text-(--ink-soft)">
+												{project.startDate} — {project.endDate ?? "至今"}
+											</span>
+										)}
 									</div>
 									<h2 className="display-title mt-2 text-base font-bold text-(--ink)">
 										{project.title || project.repo}
@@ -629,6 +650,30 @@ export function AdminProjectsPanel({
 								</option>
 								<option value="archived">{m.projects_status_archived()}</option>
 							</select>
+						</label>
+						<label className="block">
+							<span className="island-kicker mb-1.5 block">
+								项目开始时间（YYYY-MM，用于经历时间线）
+							</span>
+							<input
+								value={form.startDate}
+								onChange={(event) =>
+									updateForm("startDate", event.target.value)
+								}
+								placeholder="2026-12"
+								className={inputClass}
+							/>
+						</label>
+						<label className="block">
+							<span className="island-kicker mb-1.5 block">
+								项目结束时间（YYYY-MM，留空表示至今）
+							</span>
+							<input
+								value={form.endDate}
+								onChange={(event) => updateForm("endDate", event.target.value)}
+								placeholder="2026-12"
+								className={inputClass}
+							/>
 						</label>
 						<div className="space-y-3 rounded-xl border border-(--line) p-3.5 md:col-span-2">
 							<div className="flex flex-wrap items-center justify-between gap-2">
@@ -837,6 +882,39 @@ export function AdminProjectsPanel({
 								className={inputClass}
 							/>
 						</label>
+						<label className="block md:col-span-2">
+							<span className="island-kicker mb-1.5 block">
+								{m.site_projects_detail_markdown()}
+							</span>
+							<textarea
+								rows={6}
+								value={form.detailMarkdown}
+								onChange={(event) =>
+									updateForm("detailMarkdown", event.target.value)
+								}
+								placeholder={"## 项目背景\n\n- 亮点一\n- 亮点二"}
+								className={inputClass}
+							/>
+						</label>
+						<label className="block md:col-span-2">
+							<span className="island-kicker mb-1.5 block">
+								{m.site_projects_detail_markdown_en()}
+							</span>
+							<textarea
+								rows={6}
+								value={form.detailMarkdownEn}
+								onChange={(event) =>
+									updateForm("detailMarkdownEn", event.target.value)
+								}
+								placeholder={
+									"## Background\n\n- Highlight one\n- Highlight two"
+								}
+								className={inputClass}
+							/>
+						</label>
+						<p className="text-xs leading-6 text-(--ink-soft) md:col-span-2">
+							{m.site_projects_detail_markdown_hint()}
+						</p>
 						<label className="block">
 							<span className="island-kicker mb-1.5 block">
 								{m.site_projects_tech_stack()}

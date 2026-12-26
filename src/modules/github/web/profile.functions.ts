@@ -7,7 +7,13 @@ import { createServerFn } from "@tanstack/react-start";
  * 外部接口失败时返回 null，UI 降级为空状态/静态兜底，绝不整页崩溃。
  */
 
-const GITHUB_USER = "juwenzhang";
+async function resolveGithubLogin(): Promise<string> {
+	const { getGithubIdentity } = await import(
+		"#/modules/github/application/github-identity.server"
+	);
+	const { login } = await getGithubIdentity();
+	return login;
+}
 
 export interface GithubProfile {
 	login: string;
@@ -40,9 +46,10 @@ export interface GithubActivity {
 export const getGithubProfile = createServerFn({ method: "GET" }).handler(
 	async (): Promise<GithubProfile | null> => {
 		try {
+			const login = await resolveGithubLogin();
 			const octokit = new Octokit();
 			const { data } = await octokit.rest.users.getByUsername({
-				username: GITHUB_USER,
+				username: login,
 			});
 			return {
 				login: data.login,
@@ -66,8 +73,9 @@ export const getGithubContributions = createServerFn({ method: "GET" })
 	})
 	.handler(async (ctx): Promise<ContributionDay[] | null> => {
 		try {
+			const login = await resolveGithubLogin();
 			const res = await fetch(
-				`https://github-contributions-api.jogruber.de/v4/${GITHUB_USER}?y=${ctx.data}`,
+				`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(login)}?y=${ctx.data}`,
 			);
 			if (!res.ok) return null;
 			const payload = (await res.json()) as Record<string, unknown>;
@@ -87,10 +95,11 @@ export const getGithubContributions = createServerFn({ method: "GET" })
 export const getGithubActivity = createServerFn({ method: "GET" }).handler(
 	async (): Promise<GithubActivity | null> => {
 		try {
+			const login = await resolveGithubLogin();
 			const octokit = new Octokit();
 			const { data: events } =
 				await octokit.rest.activity.listPublicEventsForUser({
-					username: GITHUB_USER,
+					username: login,
 					per_page: 50,
 				});
 
