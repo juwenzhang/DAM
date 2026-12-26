@@ -133,6 +133,7 @@
 		"metas",
 		"mkcert",
 		"mntr",
+		"msvalidate",
 		"mqtts",
 		"mssql",
 		"mysql2",

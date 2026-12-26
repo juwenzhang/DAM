@@ -59,6 +59,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				{ title },
 				{ name: "description", content: description },
 				{ name: "author", content: profile.name },
+				// Bing Webmaster Tools 站点所有权验证
+				{
+					name: "msvalidate.01",
+					content: "962C7DBBB30BBA6C05933A278B006946",
+				},
 				{ name: "robots", content: "index, follow" },
 				// 默认社交分享标签，子路由会用各自的 title / description / url 覆盖
 				{ property: "og:type", content: "website" },

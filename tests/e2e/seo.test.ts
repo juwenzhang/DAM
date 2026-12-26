@@ -83,6 +83,10 @@ test.describe("页面 Head 与结构化数据", () => {
 			"content",
 			/index, follow/,
 		);
+		await expect(page.locator('meta[name="msvalidate.01"]')).toHaveAttribute(
+			"content",
+			"962C7DBBB30BBA6C05933A278B006946",
+		);
 
 		const jsonLd = await page
 			.locator('script[type="application/ld+json"]')
