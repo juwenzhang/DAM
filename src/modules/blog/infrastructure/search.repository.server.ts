@@ -94,7 +94,7 @@ export function scorePostRelevance(
 	return score;
 }
 
-export async function searchPublicPosts(
+async function searchPublicPostsUnsafe(
 	params: BlogSearchParams = {},
 ): Promise<BlogSearchResult> {
 	const prisma = getPrisma();
@@ -198,6 +198,34 @@ export async function searchPublicPosts(
 		hotTerms,
 		query: { q, tag, collaborator },
 	};
+}
+
+/** 公开文章搜索：异常时返回空结果，避免数据库不可用时整页崩溃 */
+export async function searchPublicPosts(
+	params: BlogSearchParams = {},
+): Promise<BlogSearchResult> {
+	const query = {
+		q: params.q?.trim() ?? "",
+		tag: params.tag?.trim().toLowerCase() ?? "",
+		collaborator: params.collaborator?.trim().toLowerCase() ?? "",
+	};
+	try {
+		return await searchPublicPostsUnsafe(params);
+	} catch (error) {
+		console.warn(
+			"[blog] 搜索文章失败，返回空结果：",
+			error instanceof Error ? error.message : error,
+		);
+		return {
+			posts: [],
+			total: 0,
+			totalPublished: 0,
+			tags: [],
+			collaborators: [],
+			hotTerms: [],
+			query,
+		};
+	}
 }
 
 export type { PostCollaboratorView };

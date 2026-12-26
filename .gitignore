@@ -14,3 +14,9 @@ src/generated
 __unconfig*
 todos.json
 certs
+.rstest/
+coverage/
+test-results/
+playwright-report/
+tests/e2e/__screenshots__/__actual__/
+tests/e2e/__screenshots__/__diff__/

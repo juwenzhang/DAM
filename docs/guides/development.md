@@ -19,6 +19,8 @@ pnpm dev
 - `pnpm preview --port 4173`：预览生产构建（验证 SSR / 404 / SEO 输出）
 - `pnpm exec tsc --noEmit`：TypeScript 类型检查（CI 中需先执行 `pnpm build` 生成 Paraglide 产物）
 - `pnpm check` / `pnpm lint` / `pnpm format`：Biome 检查 / 格式
+- `pnpm test`：Rstest 单元 + 集成测试（无需数据库 / Redis）
+- `pnpm test:e2e`：Playwright E2E 与视觉回归测试（需先 `pnpm build`）；完整说明见 `docs/guides/testing.md`
 - `pnpm generate-bg`：本地重新合成全站背景图（输出需手动上传 ImageKit 后才会被站点引用）
 - `pnpm assets:upload-imagekit [-- --material-icons]`：把 `public/` 本地资源按 `dam-*` 目录上传到 ImageKit
 - `pnpm blog:publish <file.md> [--draft]`：通过服务端发布流程把 Markdown 发布 / 保存草稿到 ImageKit + PostgreSQL + MongoDB + Redis
