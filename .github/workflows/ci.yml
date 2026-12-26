@@ -51,6 +51,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Unit and integration tests
+        run: pnpm test
+
       - name: Type check
         run: pnpm exec tsc --noEmit
 
@@ -59,3 +62,48 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint
+
+  e2e:
+    name: E2E and Visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: node:24-bookworm-slim
+    env:
+      HUSKY: "0"
+    steps:
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates fonts-noto-cjk
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.33.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium-headless-shell
+
+      - name: Build
+        run: pnpm exec vite build
+
+      - name: Run E2E and visual tests
+        run: pnpm test:e2e
+
+      - name: Upload E2E failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-artifacts
+          path: |
+            .rstest/playwright-traces
+            tests/e2e/__screenshots__/__actual__
+            tests/e2e/__screenshots__/__diff__
+          if-no-files-found: ignore
+          retention-days: 7

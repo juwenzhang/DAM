@@ -86,6 +86,7 @@ Markdown 文章：
   - ep: docs/adr/ep-1-use-file-router.md
   - ep: docs/adr/ep-2-seo-geo-route-states.md
 - 开发指南：docs/guides/development.md
+- 测试体系（Rstest 单元 / 集成 / Playwright E2E / 视觉回归 / CI）：docs/guides/testing.md
 - 内容发布流程：docs/guides/content-workflow.md
 - Vercel Integrations 接入教程（环境变量申请）：docs/guides/vercel-integrations.md
 - 文件上传选型与 ImageKit 学习指南：docs/guides/imagekit-upload.md
