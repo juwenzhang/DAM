@@ -40,7 +40,7 @@ function getModules(m: Messages) {
 			code: "02",
 		},
 		{
-			href: "/experience",
+			href: "/about/experience",
 			label: m.home_module_experience_label(),
 			desc: m.home_module_experience_desc(),
 			icon: "folder-event",

@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
-import { Route as AboutRouteImport } from './routes/about'
+import { Route as AboutRouteRouteImport } from './routes/about/route'
 import { Route as ApiDocsRouteImport } from './routes/api-docs'
 import { Route as BlogRouteRouteImport } from './routes/blog/route'
 import { Route as ExperienceRouteImport } from './routes/experience'
@@ -23,6 +23,8 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as AboutExperienceRouteImport } from './routes/about/experience'
 import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
 import { Route as AccountMcpRouteRouteImport } from './routes/account/mcp/route'
 import { Route as AccountPostsRouteImport } from './routes/account/posts'
@@ -36,6 +38,7 @@ import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as SettingsManageRouteImport } from './routes/settings/manage'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
+import { Route as AccountMcpApiKeysRouteImport } from './routes/account/mcp/api-keys'
 import { Route as AccountMcpPermissionsRouteImport } from './routes/account/mcp/permissions'
 import { Route as AccountMcpTokensRouteImport } from './routes/account/mcp/tokens'
 import { Route as ApimcpBlogRouteImport } from './routes/api/(mcp)/blog'
@@ -91,7 +94,7 @@ const SplatRoute = SplatRouteImport.update({
   path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutRoute = AboutRouteImport.update({
+const AboutRouteRoute = AboutRouteRouteImport.update({
   id: '/about',
   path: '/about',
   getParentRoute: () => rootRouteImport,
@@ -150,6 +153,16 @@ const WorkRoute = WorkRouteImport.update({
   id: '/work',
   path: '/work',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AboutIndexRoute = AboutIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AboutRouteRoute,
+} as any)
+const AboutExperienceRoute = AboutExperienceRouteImport.update({
+  id: '/experience',
+  path: '/experience',
+  getParentRoute: () => AboutRouteRoute,
 } as any)
 const AccountApiKeysRoute = AccountApiKeysRouteImport.update({
   id: '/account/api-keys',
@@ -214,6 +227,11 @@ const ShareTokenRoute = ShareTokenRouteImport.update({
 const AccountMcpIndexRoute = AccountMcpIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AccountMcpRouteRoute,
+} as any)
+const AccountMcpApiKeysRoute = AccountMcpApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
   getParentRoute: () => AccountMcpRouteRoute,
 } as any)
 const AccountMcpPermissionsRoute = AccountMcpPermissionsRouteImport.update({
@@ -447,10 +465,10 @@ const ProjectsGithubOwnerRepoReadmeZhRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRouteRouteWithChildren
   '/blog': typeof BlogRouteRouteWithChildren
   '/projects': typeof ProjectsRouteRouteWithChildren
   '/$': typeof SplatRoute
-  '/about': typeof AboutRoute
   '/api-docs': typeof ApiDocsRoute
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
@@ -461,6 +479,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
+  '/about/experience': typeof AboutExperienceRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -470,9 +489,11 @@ export interface FileRoutesByFullPath {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
+  '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
   '/api/blog': typeof ApimcpBlogRoute
@@ -521,7 +542,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/about': typeof AboutRoute
   '/api-docs': typeof ApiDocsRoute
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
@@ -531,6 +551,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
+  '/about/experience': typeof AboutExperienceRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -540,8 +561,10 @@ export interface FileRoutesByTo {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/about': typeof AboutIndexRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
   '/api/blog': typeof ApimcpBlogRoute
@@ -589,10 +612,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRouteRouteWithChildren
   '/blog': typeof BlogRouteRouteWithChildren
   '/projects': typeof ProjectsRouteRouteWithChildren
   '/$': typeof SplatRoute
-  '/about': typeof AboutRoute
   '/api-docs': typeof ApiDocsRoute
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
@@ -603,6 +626,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
+  '/about/experience': typeof AboutExperienceRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -612,9 +636,11 @@ export interface FileRoutesById {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/projects/$owner/$repo': typeof ProjectsOwnerRepoRouteRouteWithChildren
+  '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
   '/api/(mcp)/blog': typeof ApimcpBlogRoute
@@ -664,10 +690,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/blog'
     | '/projects'
     | '/$'
-    | '/about'
     | '/api-docs'
     | '/experience'
     | '/internship'
@@ -678,6 +704,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/about/experience'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -687,9 +714,11 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/about/'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
+    | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
     | '/api/blog'
@@ -738,7 +767,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
-    | '/about'
     | '/api-docs'
     | '/experience'
     | '/internship'
@@ -748,6 +776,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/sitemap.xml'
     | '/work'
+    | '/about/experience'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -757,8 +786,10 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/about'
     | '/blog'
     | '/projects'
+    | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
     | '/api/blog'
@@ -805,10 +836,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/about'
     | '/blog'
     | '/projects'
     | '/$'
-    | '/about'
     | '/api-docs'
     | '/experience'
     | '/internship'
@@ -819,6 +850,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/account/mcp'
+    | '/about/experience'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -828,9 +860,11 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/about/'
     | '/blog/'
     | '/projects/'
     | '/projects/$owner/$repo'
+    | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
     | '/api/(mcp)/blog'
@@ -879,10 +913,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRouteRoute: typeof AboutRouteRouteWithChildren
   BlogRouteRoute: typeof BlogRouteRouteWithChildren
   ProjectsRouteRoute: typeof ProjectsRouteRouteWithChildren
   SplatRoute: typeof SplatRoute
-  AboutRoute: typeof AboutRoute
   ApiDocsRoute: typeof ApiDocsRoute
   ExperienceRoute: typeof ExperienceRoute
   InternshipRoute: typeof InternshipRoute
@@ -938,7 +972,7 @@ declare module '@tanstack/react-router' {
       id: '/about'
       path: '/about'
       fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
+      preLoaderRoute: typeof AboutRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api-docs': {
@@ -1017,6 +1051,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/work'
       preLoaderRoute: typeof WorkRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/about/': {
+      id: '/about/'
+      path: '/'
+      fullPath: '/about/'
+      preLoaderRoute: typeof AboutIndexRouteImport
+      parentRoute: typeof AboutRouteRoute
+    }
+    '/about/experience': {
+      id: '/about/experience'
+      path: '/experience'
+      fullPath: '/about/experience'
+      preLoaderRoute: typeof AboutExperienceRouteImport
+      parentRoute: typeof AboutRouteRoute
     }
     '/account/api-keys': {
       id: '/account/api-keys'
@@ -1107,6 +1155,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/account/mcp/'
       preLoaderRoute: typeof AccountMcpIndexRouteImport
+      parentRoute: typeof AccountMcpRouteRoute
+    }
+    '/account/mcp/api-keys': {
+      id: '/account/mcp/api-keys'
+      path: '/api-keys'
+      fullPath: '/account/mcp/api-keys'
+      preLoaderRoute: typeof AccountMcpApiKeysRouteImport
       parentRoute: typeof AccountMcpRouteRoute
     }
     '/account/mcp/permissions': {
@@ -1420,6 +1475,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AboutRouteRouteChildren {
+  AboutExperienceRoute: typeof AboutExperienceRoute
+  AboutIndexRoute: typeof AboutIndexRoute
+}
+
+const AboutRouteRouteChildren: AboutRouteRouteChildren = {
+  AboutExperienceRoute: AboutExperienceRoute,
+  AboutIndexRoute: AboutIndexRoute,
+}
+
+const AboutRouteRouteWithChildren = AboutRouteRoute._addFileChildren(
+  AboutRouteRouteChildren,
+)
+
 interface BlogRouteRouteChildren {
   BlogSlugRoute: typeof BlogSlugRoute
   BlogNewRoute: typeof BlogNewRoute
@@ -1516,12 +1585,14 @@ const ProjectsRouteRouteWithChildren = ProjectsRouteRoute._addFileChildren(
 )
 
 interface AccountMcpRouteRouteChildren {
+  AccountMcpApiKeysRoute: typeof AccountMcpApiKeysRoute
   AccountMcpPermissionsRoute: typeof AccountMcpPermissionsRoute
   AccountMcpTokensRoute: typeof AccountMcpTokensRoute
   AccountMcpIndexRoute: typeof AccountMcpIndexRoute
 }
 
 const AccountMcpRouteRouteChildren: AccountMcpRouteRouteChildren = {
+  AccountMcpApiKeysRoute: AccountMcpApiKeysRoute,
   AccountMcpPermissionsRoute: AccountMcpPermissionsRoute,
   AccountMcpTokensRoute: AccountMcpTokensRoute,
   AccountMcpIndexRoute: AccountMcpIndexRoute,
@@ -1582,10 +1653,10 @@ const ApiV1UsersRouteWithChildren = ApiV1UsersRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRouteRoute: AboutRouteRouteWithChildren,
   BlogRouteRoute: BlogRouteRouteWithChildren,
   ProjectsRouteRoute: ProjectsRouteRouteWithChildren,
   SplatRoute: SplatRoute,
-  AboutRoute: AboutRoute,
   ApiDocsRoute: ApiDocsRoute,
   ExperienceRoute: ExperienceRoute,
   InternshipRoute: InternshipRoute,

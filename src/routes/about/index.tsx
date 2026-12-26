@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
 	BookOpen,
@@ -15,8 +15,6 @@ import {
 	Wrench,
 } from "lucide-react";
 import { Ornament } from "#/components/decor";
-import { PageHeader } from "#/components/layout/PageHeader";
-import { PageSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -33,7 +31,6 @@ import {
 	localizedPostDescription,
 	localizedPostTitle,
 } from "#/modules/blog/domain/post";
-import { getPosts } from "#/modules/blog/web/functions/read.functions";
 import {
 	type ExperienceEntry,
 	type ExperienceType,
@@ -59,7 +56,6 @@ import {
 	aboutFromMatches,
 	profileFromMatches,
 } from "#/modules/site/web/root-data";
-import { ShareResumeButton } from "#/modules/site/web/share-resume";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
 
@@ -89,7 +85,7 @@ function getFeaturedProjects(
 		.filter((project): project is ProjectSeed => Boolean(project));
 }
 
-type SectionHref = "/blog" | "/experience" | "/projects/github";
+type SectionHref = "/blog" | "/about/experience" | "/projects/github";
 
 function getWorkTypeLabel(type: ExperienceType | undefined, t: Messages) {
 	switch (type) {
@@ -168,11 +164,9 @@ function getAboutFaq(
 	] as const;
 }
 
-export const Route = createFileRoute("/about")({
-	loader: async () => {
-		const posts = await getPosts();
-		return { posts };
-	},
+const aboutRouteApi = getRouteApi("/about");
+
+export const Route = createFileRoute("/about/")({
 	head: ({ matches }) => {
 		const locale = getLocale();
 		const profile = profileFromMatches(matches);
@@ -199,17 +193,8 @@ export const Route = createFileRoute("/about")({
 			],
 		});
 	},
-	pendingComponent: PageSkeleton,
-	component: AboutPageGated,
+	component: AboutPage,
 });
-
-function AboutPageGated() {
-	return (
-		<div className="page-wrap pt-14 pb-24">
-			<AboutPage />
-		</div>
-	);
-}
 
 function SectionHeading({
 	id,
@@ -364,7 +349,7 @@ function WorkEntryCard({ entry }: { entry: ExperienceEntry }) {
 function AboutPage() {
 	const m = useM();
 	const locale = useLocale();
-	const { posts } = Route.useLoaderData();
+	const { posts } = aboutRouteApi.useLoaderData();
 	const { profile, projects } = useSiteContent();
 	const about = useSiteAbout();
 	const featuredProjects = getFeaturedProjects(
@@ -447,13 +432,6 @@ function AboutPage() {
 
 	return (
 		<div>
-			<PageHeader
-				kicker={m.about_kicker()}
-				title={profile.name}
-				sub={pickLocalized(about.sub, locale) || m.about_sub()}
-				action={<ShareResumeButton postCount={posts.length} />}
-			/>
-
 			<div
 				className="rise-in mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]"
 				style={{ animationDelay: "140ms" }}
@@ -498,7 +476,7 @@ function AboutPage() {
 						</div>
 						<div className="mt-6 flex flex-wrap gap-3">
 							<Button asChild size="sm">
-								<Link to="/experience" preload="intent">
+								<Link to="/about/experience" preload="intent">
 									<Briefcase aria-hidden="true" />
 									{m.about_cta_experience()}
 								</Link>
@@ -569,7 +547,10 @@ function AboutPage() {
 					id="about-work"
 					kicker={m.about_work_kicker()}
 					title={m.about_work_heading()}
-					action={{ to: "/experience", label: m.about_work_view_all() }}
+					action={{
+						to: "/about/experience",
+						label: m.about_work_view_all(),
+					}}
 				/>
 				<ol className="mt-5 space-y-4">
 					{ABOUT_WORK_ENTRIES.map((entry) => (

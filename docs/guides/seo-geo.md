@@ -69,7 +69,7 @@ export const Route = createFileRoute("/example")({
 | `/projects/github`                       | `BreadcrumbList` + `ItemList`                           |
 | `/projects/material-icons`               | `BreadcrumbList` + `CollectionPage`                     |
 | `/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList`   |
-| `/experience`（工作与实习合并页）        | `CollectionPage` + `BreadcrumbList`                     |
+| `/about/experience`（关于页经历 Tab）    | `CollectionPage` + `BreadcrumbList`                     |
 | `/about`                                 | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
 | 404 / 不存在页                           | 无（`noindex`）                                         |
 

@@ -1,16 +1,17 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import {
+	ChevronDown,
 	FileText,
 	Github,
 	KeyRound,
-	KeySquare,
 	LogIn,
 	LogOut,
+	Mail,
 	Menu,
 	Twitter,
 	X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LocaleSwitcher } from "#/components/LocaleSwitcher";
 import {
 	ContactDialog,
@@ -32,7 +33,6 @@ function getNavItems(m: Messages) {
 		{ href: "/", label: m.nav_home() },
 		{ href: "/blog", label: m.nav_blog() },
 		{ href: "/projects", label: m.nav_projects() },
-		{ href: "/experience", label: m.nav_experience() },
 		{ href: "/about", label: m.nav_about() },
 		// 后续阶段再启用: { href: '/stats', label: m.nav_stats() },
 	] as const;
@@ -52,71 +52,139 @@ function MaskIcon({ src }: { src: string }) {
 	);
 }
 
-/** 社交联系方式：X / GitHub / 掘金 / QQ / 微信 */
-function SocialLinks({ className }: { className?: string }) {
+const contactItemClass =
+	"flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-(--ink) no-underline transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)";
+
+/** 联系方式下拉菜单：X / GitHub / 掘金 / QQ / 微信 */
+function ContactMenu({ className }: { className?: string }) {
 	const m = useM();
 	const profile = useSiteProfile();
+	const [menuOpen, setMenuOpen] = useState(false);
 	const [contact, setContact] = useState<{
 		kind: ContactKind;
 		value: string;
 	} | null>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (!menuOpen) return;
+		const handlePointerDown = (event: PointerEvent) => {
+			if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+				setMenuOpen(false);
+			}
+		};
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setMenuOpen(false);
+		};
+		document.addEventListener("pointerdown", handlePointerDown);
+		document.addEventListener("keydown", handleKeyDown);
+		return () => {
+			document.removeEventListener("pointerdown", handlePointerDown);
+			document.removeEventListener("keydown", handleKeyDown);
+		};
+	}, [menuOpen]);
+
+	const openContact = (kind: ContactKind, value: string) => {
+		setMenuOpen(false);
+		setContact({ kind, value });
+	};
 
 	return (
 		<>
-			<div className={cn("flex items-center gap-1", className)}>
-				<a
-					href={profile.twitter}
-					target="_blank"
-					rel="noopener noreferrer"
-					aria-label="X (Twitter)"
-					title={`X: @${profile.twitter.split("/").pop()}`}
-					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
+			<div ref={rootRef} className={cn("relative", className)}>
+				<button
+					type="button"
+					aria-haspopup="menu"
+					aria-expanded={menuOpen}
+					aria-label={m.header_contact_menu()}
+					title={m.header_contact_menu()}
+					onClick={() => setMenuOpen((open) => !open)}
+					className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-(--ink-soft) transition-colors hover:bg-(--chip-bg) hover:text-(--sakura)"
 				>
-					<Twitter size={17} aria-hidden="true" />
-				</a>
-				<a
-					href={profile.github}
-					target="_blank"
-					rel="noopener noreferrer"
-					aria-label="GitHub"
-					title={`GitHub: ${profile.handle}`}
-					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
-				>
-					<Github size={18} aria-hidden="true" />
-				</a>
-				<a
-					href={profile.juejin}
-					target="_blank"
-					rel="noopener noreferrer"
-					aria-label={m.social_juejin_label()}
-					title={m.social_juejin_title()}
-					className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
-				>
-					<MaskIcon src={socialIconUrl("juejin.svg")} />
-				</a>
-				{profile.qq && (
-					<button
-						type="button"
-						onClick={() => setContact({ kind: "qq", value: profile.qq })}
-						aria-label={m.social_qq_label({ value: profile.qq })}
-						title={m.social_qq_label({ value: profile.qq })}
-						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
+					<Mail size={15} aria-hidden="true" />
+					<span>{m.header_contact_menu()}</span>
+					<ChevronDown
+						size={13}
+						aria-hidden="true"
+						className={cn(
+							"transition-transform duration-200",
+							menuOpen && "rotate-180",
+						)}
+					/>
+				</button>
+				{menuOpen && (
+					<div
+						role="menu"
+						aria-label={m.header_contact_menu()}
+						className="island-shell hud-corners absolute top-full right-0 z-50 mt-2 w-56 rounded-xl p-1.5 shadow-lg"
 					>
-						<MaskIcon src={socialIconUrl("qq.svg")} />
-					</button>
-				)}
-				{profile.wechat && (
-					<button
-						type="button"
-						onClick={() =>
-							setContact({ kind: "wechat", value: profile.wechat })
-						}
-						aria-label={m.social_wechat_label({ value: profile.wechat })}
-						title={m.social_wechat_label({ value: profile.wechat })}
-						className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--sakura)"
-					>
-						<MaskIcon src={socialIconUrl("wechat.svg")} />
-					</button>
+						<a
+							role="menuitem"
+							href={profile.twitter}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={`X: @${profile.twitter.split("/").pop()}`}
+							onClick={() => setMenuOpen(false)}
+							className={contactItemClass}
+						>
+							<Twitter size={15} aria-hidden="true" />
+							<span>{m.social_twitter_label()}</span>
+						</a>
+						<a
+							role="menuitem"
+							href={profile.github}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={`GitHub: ${profile.handle}`}
+							onClick={() => setMenuOpen(false)}
+							className={contactItemClass}
+						>
+							<Github size={16} aria-hidden="true" />
+							<span>{m.social_github_label()}</span>
+						</a>
+						<a
+							role="menuitem"
+							href={profile.juejin}
+							target="_blank"
+							rel="noopener noreferrer"
+							title={m.social_juejin_title()}
+							onClick={() => setMenuOpen(false)}
+							className={contactItemClass}
+						>
+							<MaskIcon src={socialIconUrl("juejin.svg")} />
+							<span>{m.social_juejin_label()}</span>
+						</a>
+						{profile.qq && (
+							<button
+								role="menuitem"
+								type="button"
+								aria-label={m.social_qq_label({ value: profile.qq })}
+								onClick={() => openContact("qq", profile.qq)}
+								className={contactItemClass}
+							>
+								<MaskIcon src={socialIconUrl("qq.svg")} />
+								<span>{m.social_qq_name()}</span>
+								<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
+									{profile.qq}
+								</span>
+							</button>
+						)}
+						{profile.wechat && (
+							<button
+								role="menuitem"
+								type="button"
+								aria-label={m.social_wechat_label({ value: profile.wechat })}
+								onClick={() => openContact("wechat", profile.wechat)}
+								className={contactItemClass}
+							>
+								<MaskIcon src={socialIconUrl("wechat.svg")} />
+								<span>{m.social_wechat_name()}</span>
+								<span className="ml-auto truncate font-mono text-[0.62rem] text-(--ink-soft)">
+									{profile.wechat}
+								</span>
+							</button>
+						)}
+					</div>
 				)}
 			</div>
 			<ContactDialog
@@ -182,22 +250,11 @@ function AuthControls() {
 				asChild
 				variant="ghost"
 				size="icon"
-				aria-label={m.nav_mcp_tokens()}
-				title={m.nav_mcp_tokens()}
+				aria-label={m.nav_api_hub()}
+				title={m.nav_api_hub()}
 			>
 				<Link to="/account/mcp/tokens" preload="intent">
 					<KeyRound size={15} aria-hidden="true" />
-				</Link>
-			</Button>
-			<Button
-				asChild
-				variant="ghost"
-				size="icon"
-				aria-label="API 密钥"
-				title="API 密钥"
-			>
-				<Link to="/account/api-keys" preload="intent">
-					<KeySquare size={15} aria-hidden="true" />
 				</Link>
 			</Button>
 			<form action="/api/auth/logout" method="post">
@@ -277,7 +334,7 @@ export function Header() {
 
 				<div className="flex items-center gap-1.5">
 					<LocaleSwitcher className="hidden sm:inline-flex" />
-					<SocialLinks className="hidden sm:flex" />
+					<ContactMenu className="hidden sm:block" />
 					<AuthControls />
 					<Button
 						variant="ghost"
@@ -312,7 +369,7 @@ export function Header() {
 						))}
 					</ul>
 					<div className="page-wrap mt-3 flex items-center justify-between gap-3 border-t border-(--line) pt-3 sm:hidden">
-						<SocialLinks />
+						<ContactMenu />
 						<LocaleSwitcher />
 					</div>
 					<div className="page-wrap mt-3 flex justify-end md:hidden">
