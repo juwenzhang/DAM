@@ -4,7 +4,7 @@ import {
 	Outlet,
 	useLocation,
 } from "@tanstack/react-router";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound, KeySquare, ShieldCheck } from "lucide-react";
 import { AuthGate } from "#/components/auth/AuthGate";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { useM } from "#/lib/locale";
@@ -21,6 +21,11 @@ function McpLayout() {
 			to: "/account/mcp/tokens",
 			label: m.mcp_tab_tokens(),
 			icon: KeyRound,
+		},
+		{
+			to: "/account/mcp/api-keys",
+			label: m.mcp_tab_api_keys(),
+			icon: KeySquare,
 		},
 		{
 			to: "/account/mcp/permissions",

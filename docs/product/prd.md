@@ -23,7 +23,7 @@
    - MCP GitHub 套件使用用户自带的 GitHub Token（客户端通过 `Authorization: Bearer` 请求头配置），不消耗站点所有者 Token；未携带 Token 时回退到 GitHub 免认证公开接口。
    - Database MCP 支持常见数据库的远程只读探索：PostgreSQL、MySQL、MariaDB、SQL Server、MongoDB、Redis、Elasticsearch、ClickHouse；仅允许公网远程主机，写操作被禁用。
    - MQ MCP 支持 Apache Kafka、RabbitMQ、Apache Pulsar、MQTT 的远程只读探索（拓扑、堆积/状态、订阅与消息采样）；Vector MCP 支持 Qdrant、Milvus、Weaviate、ChromaDB、Neo4j（collection / schema、向量检索、图标签与只读 Cypher）；Register & Config MCP 支持 etcd、ZooKeeper、Nacos、Consul（集群、服务/实例、健康检查、KV 与配置读取）。三套工具均仅允许公网远程主机、全部只读。
-3. 经历 /experience：工作、校园、项目与 GitHub 统一时间线 + 分类筛选；工作卡片左栏，校园 / 项目 / GitHub 右栏（旧 /work、/internship 重定向至此）
+3. 经历 /about/experience（关于页「经历」Tab）：工作、校园、项目与 GitHub 统一时间线 + 分类筛选；工作卡片左栏，校园 / 项目 / GitHub 右栏（旧 /experience、/work、/internship 重定向至此）
 4. 统计看板：GitHub / 编码统计等，可降级
 5. 关于页：联系方式、技术栈、可见 FAQ 区块（配 `FAQPage` 结构化数据）
 6. 路由体验与 SEO / GEO：

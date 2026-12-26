@@ -373,7 +373,7 @@ function ApiDocsRoute() {
 				action={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button asChild size="lg">
-							<Link to="/account/api-keys" preload="intent">
+							<Link to="/account/mcp/api-keys" preload="intent">
 								<KeySquare size={16} aria-hidden="true" />
 								获取 API Key
 							</Link>
@@ -404,7 +404,7 @@ function ApiDocsRoute() {
 						<p>
 							在{" "}
 							<Link
-								to="/account/api-keys"
+								to="/account/mcp/api-keys"
 								preload="intent"
 								className="font-medium text-(--sakura) underline underline-offset-2"
 							>

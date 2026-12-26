@@ -59,7 +59,7 @@ const openApiDocument = {
 				type: "http",
 				scheme: "bearer",
 				bearerFormat: "dam_key_<random>",
-				description: "API Key created at /account/api-keys",
+				description: "API Key created at /account/mcp/api-keys",
 			},
 			apiKeyHeader: {
 				type: "apiKey",

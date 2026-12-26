@@ -1,5 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, KeySquare, Loader2, Plus, Trash2 } from "lucide-react";
+import {
+	Check,
+	Copy,
+	KeySquare,
+	Loader2,
+	Plus,
+	RefreshCw,
+	Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
@@ -44,7 +52,14 @@ function statusClass(status: ApiKeyView["status"]): string {
 
 export function ApiKeysPanel() {
 	const queryClient = useQueryClient();
-	const { data, isPending } = useQuery({
+	const {
+		data,
+		error: queryError,
+		isError,
+		isFetching,
+		isPending,
+		refetch,
+	} = useQuery({
 		queryKey: ["api-keys"],
 		queryFn: () => getApiKeysFn(),
 	});
@@ -63,6 +78,9 @@ export function ApiKeysPanel() {
 
 	const allowedScopes = data?.allowedScopes ?? [];
 	const keys = data?.keys ?? [];
+	const validSelected = selected.filter((scope) =>
+		allowedScopes.includes(scope),
+	);
 
 	const toggleScope = (scope: ApiKeyScope) => {
 		setSelected((prev) =>
@@ -81,7 +99,7 @@ export function ApiKeysPanel() {
 			const result = await createApiKeyFn({
 				data: {
 					name,
-					scopes: selected.filter((scope) => allowedScopes.includes(scope)),
+					scopes: validSelected,
 					expiresInDays,
 				},
 			});
@@ -123,6 +141,41 @@ export function ApiKeysPanel() {
 			<Card className="island-shell hud-corners rounded-2xl p-10 text-center text-sm text-(--ink-soft)">
 				<Loader2 className="mx-auto mb-3 animate-spin" aria-hidden="true" />
 				加载中…
+			</Card>
+		);
+	}
+
+	if (isError) {
+		return (
+			<Card className="island-shell hud-corners rounded-2xl border-red-400/40 p-6 text-sm">
+				<p className="font-semibold text-red-200">API Key 列表加载失败</p>
+				<p className="mt-2 wrap-break-word leading-7 text-(--ink-soft)">
+					{queryError instanceof Error
+						? queryError.message
+						: "服务端暂时无法读取 API Key 数据。"}
+				</p>
+				<p className="mt-2 text-xs leading-6 text-(--ink-soft)">
+					若持续失败，请确认服务端数据库已执行{" "}
+					<code className="rounded bg-(--chip-bg) px-1.5 py-0.5 font-mono">
+						pnpm db:push
+					</code>{" "}
+					创建 <code className="font-mono">api_keys</code> 表。
+				</p>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					className="mt-4"
+					disabled={isFetching}
+					onClick={() => void refetch()}
+				>
+					{isFetching ? (
+						<Loader2 size={14} className="animate-spin" aria-hidden="true" />
+					) : (
+						<RefreshCw size={14} aria-hidden="true" />
+					)}
+					重试
+				</Button>
 			</Card>
 		);
 	}
@@ -268,7 +321,9 @@ export function ApiKeysPanel() {
 					<Button
 						type="button"
 						onClick={() => void handleCreate()}
-						disabled={creating || !name.trim() || selected.length === 0}
+						disabled={
+							creating || !name.trim() || !data || validSelected.length === 0
+						}
 					>
 						{creating ? (
 							<Loader2 size={14} className="animate-spin" aria-hidden="true" />
