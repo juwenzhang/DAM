@@ -28,6 +28,10 @@ export function getAllowedApiKeyScopes(actor: Actor): ApiKeyScope[] {
 			scope === "posts:read" ||
 			scope === "projects:read" ||
 			scope === "site:read" ||
+			scope === "experiences:read" ||
+			scope === "share:write" ||
+			scope === "api-keys:read" ||
+			scope === "api-keys:write" ||
 			scope === "notifications:read" ||
 			scope === "notifications:write" ||
 			actor.permissions.includes(scope),

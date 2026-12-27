@@ -197,6 +197,26 @@ export async function getPublicProjects(): Promise<ProjectSeed[]> {
 	}
 }
 
+/** 按 id 读取公开作品集项目；隐藏项或不存在返回 null */
+export async function getPublicProjectById(
+	id: string,
+): Promise<ProjectSeed | null> {
+	try {
+		const all = await fetchAdminProjects();
+		const found = all.find((item) => item.id === id && item.visible);
+		return found ? toProjectSeed(found) : null;
+	} catch (error) {
+		console.warn(
+			"[site] 读取作品集项目失败，回退静态 seed：",
+			error instanceof Error ? error.message : error,
+		);
+		return (
+			PROJECT_SEEDS.find((seed) => `seed-${seed.owner}-${seed.repo}` === id) ??
+			null
+		);
+	}
+}
+
 /** 站长后台作品集列表（含隐藏项与排序信息） */
 export async function getAdminProjects(
 	actor: Actor,
