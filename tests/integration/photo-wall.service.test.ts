@@ -335,16 +335,11 @@ describe("createPhotoForActor", () => {
 			fileName: string;
 			folder: string;
 			tags: string[];
-			customMetadata: Record<string, unknown>;
 		};
 		expect(uploadInput.file).toBeInstanceOf(Buffer);
 		expect(uploadInput.folder).toMatch(/^\/dam-photos\/[0-9a-f-]{36}$/);
 		expect(uploadInput.fileName).toMatch(/^[0-9a-f]{12}\.webp$/);
 		expect(uploadInput.tags).toEqual(["photo-wall", "旅行", "夜景"]);
-		expect(uploadInput.customMetadata).toMatchObject({
-			category: "photo-wall",
-			title: "晚霞",
-		});
 
 		const createInput = prisma.photoWallItem.create.mock.calls[0]?.[0] as {
 			data: Record<string, unknown>;

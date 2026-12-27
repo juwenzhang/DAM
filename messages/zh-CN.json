@@ -56,6 +56,8 @@
 	"photos_form_image_fixed": "照片已上传；如需更换图片，可以删除后重新发布。",
 	"photos_form_upload_error_type": "仅支持 JPEG / PNG / WebP 图片",
 	"photos_form_upload_error_size": "照片不能超过 8MB",
+	"photos_form_upload_error_process": "照片处理失败，请换一张图片重试",
+	"photos_form_processing": "正在处理照片…",
 	"photos_form_image_required": "请先选择一张照片",
 	"photos_form_title": "标题",
 	"photos_form_title_en": "标题（English）",
