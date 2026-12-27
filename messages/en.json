@@ -56,6 +56,8 @@
 	"photos_form_image_fixed": "Photo already uploaded; delete and re-publish to replace the image.",
 	"photos_form_upload_error_type": "Only JPEG / PNG / WebP images are supported",
 	"photos_form_upload_error_size": "Photo must be 8MB or smaller",
+	"photos_form_upload_error_process": "Could not process this photo. Please try another image.",
+	"photos_form_processing": "Processing photo…",
 	"photos_form_image_required": "Choose a photo first",
 	"photos_form_title": "Title",
 	"photos_form_title_en": "Title (English)",

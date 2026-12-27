@@ -19,6 +19,7 @@ import {
 	photoLocalizedText,
 	splitPhotoTags,
 } from "#/modules/photos/domain/photo";
+import { compressPhotoToDataUrl } from "#/modules/photos/web/compress-photo";
 import { createPhotoFn, updatePhotoFn } from "#/modules/photos/web/functions";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -60,6 +61,7 @@ export function PhotoWallEditor({
 	);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [processing, setProcessing] = useState(false);
 	const accentColor = PHOTO_ACCENT_COLORS[accent];
 	const previewTitle =
 		photoLocalizedText(locale, title, titleEn) || m.photos_untitled();
@@ -90,7 +92,23 @@ export function PhotoWallEditor({
 		}
 	};
 
-	const handleFile = (file: File | undefined) => {
+	const resolveErrorMessage = (cause: unknown, fallback: string) => {
+		let raw = "";
+		if (cause instanceof Error) raw = cause.message;
+		else if (typeof cause === "string") raw = cause;
+		else if (cause && typeof cause === "object" && "message" in cause) {
+			const value = (cause as { message?: unknown }).message;
+			if (typeof value === "string") raw = value;
+		}
+		const message = raw.trim();
+		if (!message) return fallback;
+		if (/request entity too large|payload too large|413/i.test(message)) {
+			return m.photos_form_upload_error_size();
+		}
+		return message;
+	};
+
+	const handleFile = async (file: File | undefined) => {
 		setError(null);
 		if (!file) return;
 		if (!/^image\/(webp|png|jpeg)$/i.test(file.type)) {
@@ -101,29 +119,37 @@ export function PhotoWallEditor({
 			setError(m.photos_form_upload_error_size());
 			return;
 		}
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === "string") {
-				setImageDataUrl(reader.result);
-				setPreviewUrl(reader.result);
-				setFileName(file.name);
-			}
-		};
-		reader.onerror = () => setError(m.photos_form_save_error());
-		reader.readAsDataURL(file);
+		setProcessing(true);
+		setImageDataUrl(null);
+		setPreviewUrl(null);
+		setFileName(null);
+		try {
+			const dataUrl = await compressPhotoToDataUrl(file);
+			setImageDataUrl(dataUrl);
+			setPreviewUrl(dataUrl);
+			setFileName(file.name);
+		} catch (cause) {
+			console.error("[photos] 处理照片失败：", cause);
+			setError(
+				resolveErrorMessage(cause, m.photos_form_upload_error_process()),
+			);
+		} finally {
+			setProcessing(false);
+		}
 	};
 
 	const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-		handleFile(event.target.files?.[0]);
+		void handleFile(event.target.files?.[0]);
 	};
 
 	const handleDrop = (event: DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
-		handleFile(event.dataTransfer.files?.[0]);
+		void handleFile(event.dataTransfer.files?.[0]);
 	};
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		if (saving || processing) return;
 		setError(null);
 		if (mode === "create" && !imageDataUrl) {
 			setError(m.photos_form_image_required());
@@ -160,9 +186,8 @@ export function PhotoWallEditor({
 			}
 			await onSaved();
 		} catch (cause) {
-			setError(
-				cause instanceof Error ? cause.message : m.photos_form_save_error(),
-			);
+			console.error("[photos] 保存照片失败：", cause);
+			setError(resolveErrorMessage(cause, m.photos_form_save_error()));
 		} finally {
 			setSaving(false);
 		}
@@ -422,20 +447,24 @@ export function PhotoWallEditor({
 							type="button"
 							variant="outline"
 							size="sm"
-							disabled={saving}
+							disabled={saving || processing}
 							onClick={onClose}
 						>
 							{m.photos_form_cancel()}
 						</Button>
-						<Button type="submit" size="sm" disabled={saving}>
-							{saving && (
+						<Button type="submit" size="sm" disabled={saving || processing}>
+							{(saving || processing) && (
 								<Loader2
 									size={14}
 									className="animate-spin"
 									aria-hidden="true"
 								/>
 							)}
-							{saving ? m.photos_form_saving() : m.photos_form_save()}
+							{processing
+								? m.photos_form_processing()
+								: saving
+									? m.photos_form_saving()
+									: m.photos_form_save()}
 						</Button>
 					</div>
 				</form>

@@ -281,11 +281,6 @@ export async function createPhotoForActor(
 		fileName: `${version}.webp`,
 		folder,
 		tags: ["photo-wall", ...meta.tags],
-		customMetadata: {
-			category: "photo-wall",
-			title: meta.title || meta.titleEn || "photo",
-			photoId: id,
-		},
 	});
 	const imagePath = uploaded.filePath || photoWallPath(id, version);
 	const prisma = getPrisma();
