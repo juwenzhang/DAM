@@ -24,6 +24,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AboutExperienceRouteImport } from './routes/about/experience'
+import { Route as AboutPhotosRouteImport } from './routes/about/photos'
 import { Route as AboutProjectsRouteRouteImport } from './routes/about/projects/route'
 import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
 import { Route as AccountMcpRouteRouteImport } from './routes/account/mcp/route'
@@ -52,6 +53,8 @@ import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiInternalOutboxRouteImport } from './routes/api/internal/outbox'
+import { Route as ApiV1ApiKeysRouteImport } from './routes/api/v1/api-keys'
+import { Route as ApiV1ExperiencesRouteImport } from './routes/api/v1/experiences'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
 import { Route as ApiV1MediaRouteImport } from './routes/api/v1/media'
 import { Route as ApiV1NotificationsRouteImport } from './routes/api/v1/notifications'
@@ -59,6 +62,7 @@ import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi
 import { Route as ApiV1PostsRouteImport } from './routes/api/v1/posts'
 import { Route as ApiV1ProjectsRouteImport } from './routes/api/v1/projects'
 import { Route as ApiV1ReviewsRouteImport } from './routes/api/v1/reviews'
+import { Route as ApiV1ShareLinksRouteImport } from './routes/api/v1/share-links'
 import { Route as ApiV1SiteRouteImport } from './routes/api/v1/site'
 import { Route as ApiV1UsersRouteImport } from './routes/api/v1/users'
 import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
@@ -71,10 +75,17 @@ import { Route as AboutProjectsMcpGithubRouteImport } from './routes/about/proje
 import { Route as AboutProjectsMcpMqRouteImport } from './routes/about/projects/mcp/mq'
 import { Route as AboutProjectsMcpRegisterConfigRouteImport } from './routes/about/projects/mcp/register-config'
 import { Route as AboutProjectsMcpVectorRouteImport } from './routes/about/projects/mcp/vector'
+import { Route as ApiV1ApiKeysIdRouteImport } from './routes/api/v1/api-keys.$id'
+import { Route as ApiV1ExperiencesIdRouteImport } from './routes/api/v1/experiences.$id'
+import { Route as ApiV1ExperiencesReorderRouteImport } from './routes/api/v1/experiences.reorder'
+import { Route as ApiV1GithubLanguageStatsRouteImport } from './routes/api/v1/github.language-stats'
+import { Route as ApiV1GithubProjectsRouteImport } from './routes/api/v1/github.projects'
 import { Route as ApiV1NotificationsIdRouteImport } from './routes/api/v1/notifications.$id'
 import { Route as ApiV1NotificationsReadAllRouteImport } from './routes/api/v1/notifications.read-all'
 import { Route as ApiV1PostsSlugRouteImport } from './routes/api/v1/posts.$slug'
 import { Route as ApiV1ProjectsIdRouteImport } from './routes/api/v1/projects.$id'
+import { Route as ApiV1ShareLinksIdRouteImport } from './routes/api/v1/share-links.$id'
+import { Route as ApiV1SiteResetRouteImport } from './routes/api/v1/site.reset'
 import { Route as ApiV1UsersIdRouteImport } from './routes/api/v1/users.$id'
 import { Route as AboutProjectsOwnerRepoIndexRouteImport } from './routes/about/projects/$owner/$repo/index'
 import { Route as AboutProjectsOwnerRepoCodeRouteImport } from './routes/about/projects/$owner/$repo/code'
@@ -85,6 +96,12 @@ import { Route as AboutProjectsGithubOwnerRepoIndexRouteImport } from './routes/
 import { Route as AboutProjectsGithubOwnerRepoCodeRouteImport } from './routes/about/projects/github/$owner/$repo/code'
 import { Route as AboutProjectsGithubOwnerRepoReadmeRouteImport } from './routes/about/projects/github/$owner/$repo/readme'
 import { Route as AboutProjectsGithubOwnerRepoReadmeZhRouteImport } from './routes/about/projects/github/$owner/$repo/readme-zh'
+import { Route as ApiV1GithubReposOwnerRepoRouteImport } from './routes/api/v1/github.repos.$owner.$repo'
+import { Route as ApiV1GithubReposOwnerRepoActivityRouteImport } from './routes/api/v1/github.repos.$owner.$repo.activity'
+import { Route as ApiV1GithubReposOwnerRepoCodeRouteImport } from './routes/api/v1/github.repos.$owner.$repo.code'
+import { Route as ApiV1GithubReposOwnerRepoCommitsRouteImport } from './routes/api/v1/github.repos.$owner.$repo.commits'
+import { Route as ApiV1GithubReposOwnerRepoReadmeRouteImport } from './routes/api/v1/github.repos.$owner.$repo.readme'
+import { Route as ApiV1GithubReposOwnerRepoCommitsShaRouteImport } from './routes/api/v1/github.repos.$owner.$repo.commits.$sha'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -159,6 +176,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
 const AboutExperienceRoute = AboutExperienceRouteImport.update({
   id: '/experience',
   path: '/experience',
+  getParentRoute: () => AboutRouteRoute,
+} as any)
+const AboutPhotosRoute = AboutPhotosRouteImport.update({
+  id: '/photos',
+  path: '/photos',
   getParentRoute: () => AboutRouteRoute,
 } as any)
 const AboutProjectsRouteRoute = AboutProjectsRouteRouteImport.update({
@@ -302,6 +324,16 @@ const ApiInternalOutboxRoute = ApiInternalOutboxRouteImport.update({
   path: '/api/internal/outbox',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiV1ApiKeysRoute = ApiV1ApiKeysRouteImport.update({
+  id: '/api/v1/api-keys',
+  path: '/api/v1/api-keys',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ExperiencesRoute = ApiV1ExperiencesRouteImport.update({
+  id: '/api/v1/experiences',
+  path: '/api/v1/experiences',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1MeRoute = ApiV1MeRouteImport.update({
   id: '/api/v1/me',
   path: '/api/v1/me',
@@ -335,6 +367,11 @@ const ApiV1ProjectsRoute = ApiV1ProjectsRouteImport.update({
 const ApiV1ReviewsRoute = ApiV1ReviewsRouteImport.update({
   id: '/api/v1/reviews',
   path: '/api/v1/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ShareLinksRoute = ApiV1ShareLinksRouteImport.update({
+  id: '/api/v1/share-links',
+  path: '/api/v1/share-links',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1SiteRoute = ApiV1SiteRouteImport.update({
@@ -401,6 +438,32 @@ const AboutProjectsMcpVectorRoute = AboutProjectsMcpVectorRouteImport.update({
   path: '/mcp/vector',
   getParentRoute: () => AboutProjectsRouteRoute,
 } as any)
+const ApiV1ApiKeysIdRoute = ApiV1ApiKeysIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1ApiKeysRoute,
+} as any)
+const ApiV1ExperiencesIdRoute = ApiV1ExperiencesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1ExperiencesRoute,
+} as any)
+const ApiV1ExperiencesReorderRoute = ApiV1ExperiencesReorderRouteImport.update({
+  id: '/reorder',
+  path: '/reorder',
+  getParentRoute: () => ApiV1ExperiencesRoute,
+} as any)
+const ApiV1GithubLanguageStatsRoute =
+  ApiV1GithubLanguageStatsRouteImport.update({
+    id: '/api/v1/github/language-stats',
+    path: '/api/v1/github/language-stats',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1GithubProjectsRoute = ApiV1GithubProjectsRouteImport.update({
+  id: '/api/v1/github/projects',
+  path: '/api/v1/github/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1NotificationsIdRoute = ApiV1NotificationsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -421,6 +484,16 @@ const ApiV1ProjectsIdRoute = ApiV1ProjectsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiV1ProjectsRoute,
+} as any)
+const ApiV1ShareLinksIdRoute = ApiV1ShareLinksIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1ShareLinksRoute,
+} as any)
+const ApiV1SiteResetRoute = ApiV1SiteResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => ApiV1SiteRoute,
 } as any)
 const ApiV1UsersIdRoute = ApiV1UsersIdRouteImport.update({
   id: '/$id',
@@ -481,6 +554,42 @@ const AboutProjectsGithubOwnerRepoReadmeZhRoute =
     path: '/readme-zh',
     getParentRoute: () => AboutProjectsGithubOwnerRepoRouteRoute,
   } as any)
+const ApiV1GithubReposOwnerRepoRoute =
+  ApiV1GithubReposOwnerRepoRouteImport.update({
+    id: '/api/v1/github/repos/$owner/$repo',
+    path: '/api/v1/github/repos/$owner/$repo',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1GithubReposOwnerRepoActivityRoute =
+  ApiV1GithubReposOwnerRepoActivityRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => ApiV1GithubReposOwnerRepoRoute,
+  } as any)
+const ApiV1GithubReposOwnerRepoCodeRoute =
+  ApiV1GithubReposOwnerRepoCodeRouteImport.update({
+    id: '/code',
+    path: '/code',
+    getParentRoute: () => ApiV1GithubReposOwnerRepoRoute,
+  } as any)
+const ApiV1GithubReposOwnerRepoCommitsRoute =
+  ApiV1GithubReposOwnerRepoCommitsRouteImport.update({
+    id: '/commits',
+    path: '/commits',
+    getParentRoute: () => ApiV1GithubReposOwnerRepoRoute,
+  } as any)
+const ApiV1GithubReposOwnerRepoReadmeRoute =
+  ApiV1GithubReposOwnerRepoReadmeRouteImport.update({
+    id: '/readme',
+    path: '/readme',
+    getParentRoute: () => ApiV1GithubReposOwnerRepoRoute,
+  } as any)
+const ApiV1GithubReposOwnerRepoCommitsShaRoute =
+  ApiV1GithubReposOwnerRepoCommitsShaRouteImport.update({
+    id: '/$sha',
+    path: '/$sha',
+    getParentRoute: () => ApiV1GithubReposOwnerRepoCommitsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -499,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/about/projects': typeof AboutProjectsRouteRouteWithChildren
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -524,6 +634,8 @@ export interface FileRoutesByFullPath {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
+  '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/media': typeof ApiV1MediaRoute
   '/api/v1/notifications': typeof ApiV1NotificationsRouteWithChildren
@@ -531,7 +643,8 @@ export interface FileRoutesByFullPath {
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/api/v1/reviews': typeof ApiV1ReviewsRoute
-  '/api/v1/site': typeof ApiV1SiteRoute
+  '/api/v1/share-links': typeof ApiV1ShareLinksRouteWithChildren
+  '/api/v1/site': typeof ApiV1SiteRouteWithChildren
   '/api/v1/users': typeof ApiV1UsersRouteWithChildren
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects/': typeof AboutProjectsIndexRoute
@@ -543,10 +656,17 @@ export interface FileRoutesByFullPath {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
+  '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
+  '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
+  '/api/v1/github/language-stats': typeof ApiV1GithubLanguageStatsRoute
+  '/api/v1/github/projects': typeof ApiV1GithubProjectsRoute
   '/api/v1/notifications/$id': typeof ApiV1NotificationsIdRoute
   '/api/v1/notifications/read-all': typeof ApiV1NotificationsReadAllRoute
   '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/api/v1/projects/$id': typeof ApiV1ProjectsIdRoute
+  '/api/v1/share-links/$id': typeof ApiV1ShareLinksIdRoute
+  '/api/v1/site/reset': typeof ApiV1SiteResetRoute
   '/api/v1/users/$id': typeof ApiV1UsersIdRoute
   '/about/projects/github/': typeof AboutProjectsGithubIndexRoute
   '/about/projects/mcp/': typeof AboutProjectsMcpIndexRoute
@@ -558,7 +678,13 @@ export interface FileRoutesByFullPath {
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
   '/about/projects/github/$owner/$repo/readme-zh': typeof AboutProjectsGithubOwnerRepoReadmeZhRoute
+  '/api/v1/github/repos/$owner/$repo': typeof ApiV1GithubReposOwnerRepoRouteWithChildren
   '/about/projects/github/$owner/$repo/': typeof AboutProjectsGithubOwnerRepoIndexRoute
+  '/api/v1/github/repos/$owner/$repo/activity': typeof ApiV1GithubReposOwnerRepoActivityRoute
+  '/api/v1/github/repos/$owner/$repo/code': typeof ApiV1GithubReposOwnerRepoCodeRoute
+  '/api/v1/github/repos/$owner/$repo/commits': typeof ApiV1GithubReposOwnerRepoCommitsRouteWithChildren
+  '/api/v1/github/repos/$owner/$repo/readme': typeof ApiV1GithubReposOwnerRepoReadmeRoute
+  '/api/v1/github/repos/$owner/$repo/commits/$sha': typeof ApiV1GithubReposOwnerRepoCommitsShaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -573,6 +699,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -598,6 +725,8 @@ export interface FileRoutesByTo {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
+  '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/media': typeof ApiV1MediaRoute
   '/api/v1/notifications': typeof ApiV1NotificationsRouteWithChildren
@@ -605,7 +734,8 @@ export interface FileRoutesByTo {
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/api/v1/reviews': typeof ApiV1ReviewsRoute
-  '/api/v1/site': typeof ApiV1SiteRoute
+  '/api/v1/share-links': typeof ApiV1ShareLinksRouteWithChildren
+  '/api/v1/site': typeof ApiV1SiteRouteWithChildren
   '/api/v1/users': typeof ApiV1UsersRouteWithChildren
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects': typeof AboutProjectsIndexRoute
@@ -616,10 +746,17 @@ export interface FileRoutesByTo {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
+  '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
+  '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
+  '/api/v1/github/language-stats': typeof ApiV1GithubLanguageStatsRoute
+  '/api/v1/github/projects': typeof ApiV1GithubProjectsRoute
   '/api/v1/notifications/$id': typeof ApiV1NotificationsIdRoute
   '/api/v1/notifications/read-all': typeof ApiV1NotificationsReadAllRoute
   '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/api/v1/projects/$id': typeof ApiV1ProjectsIdRoute
+  '/api/v1/share-links/$id': typeof ApiV1ShareLinksIdRoute
+  '/api/v1/site/reset': typeof ApiV1SiteResetRoute
   '/api/v1/users/$id': typeof ApiV1UsersIdRoute
   '/about/projects/github': typeof AboutProjectsGithubIndexRoute
   '/about/projects/mcp': typeof AboutProjectsMcpIndexRoute
@@ -630,7 +767,13 @@ export interface FileRoutesByTo {
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
   '/about/projects/github/$owner/$repo/readme-zh': typeof AboutProjectsGithubOwnerRepoReadmeZhRoute
+  '/api/v1/github/repos/$owner/$repo': typeof ApiV1GithubReposOwnerRepoRouteWithChildren
   '/about/projects/github/$owner/$repo': typeof AboutProjectsGithubOwnerRepoIndexRoute
+  '/api/v1/github/repos/$owner/$repo/activity': typeof ApiV1GithubReposOwnerRepoActivityRoute
+  '/api/v1/github/repos/$owner/$repo/code': typeof ApiV1GithubReposOwnerRepoCodeRoute
+  '/api/v1/github/repos/$owner/$repo/commits': typeof ApiV1GithubReposOwnerRepoCommitsRouteWithChildren
+  '/api/v1/github/repos/$owner/$repo/readme': typeof ApiV1GithubReposOwnerRepoReadmeRoute
+  '/api/v1/github/repos/$owner/$repo/commits/$sha': typeof ApiV1GithubReposOwnerRepoCommitsShaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -650,6 +793,7 @@ export interface FileRoutesById {
   '/about/projects': typeof AboutProjectsRouteRouteWithChildren
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -675,6 +819,8 @@ export interface FileRoutesById {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
+  '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
   '/api/v1/media': typeof ApiV1MediaRoute
   '/api/v1/notifications': typeof ApiV1NotificationsRouteWithChildren
@@ -682,7 +828,8 @@ export interface FileRoutesById {
   '/api/v1/posts': typeof ApiV1PostsRouteWithChildren
   '/api/v1/projects': typeof ApiV1ProjectsRouteWithChildren
   '/api/v1/reviews': typeof ApiV1ReviewsRoute
-  '/api/v1/site': typeof ApiV1SiteRoute
+  '/api/v1/share-links': typeof ApiV1ShareLinksRouteWithChildren
+  '/api/v1/site': typeof ApiV1SiteRouteWithChildren
   '/api/v1/users': typeof ApiV1UsersRouteWithChildren
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects/': typeof AboutProjectsIndexRoute
@@ -694,10 +841,17 @@ export interface FileRoutesById {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
+  '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
+  '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
+  '/api/v1/github/language-stats': typeof ApiV1GithubLanguageStatsRoute
+  '/api/v1/github/projects': typeof ApiV1GithubProjectsRoute
   '/api/v1/notifications/$id': typeof ApiV1NotificationsIdRoute
   '/api/v1/notifications/read-all': typeof ApiV1NotificationsReadAllRoute
   '/api/v1/posts/$slug': typeof ApiV1PostsSlugRoute
   '/api/v1/projects/$id': typeof ApiV1ProjectsIdRoute
+  '/api/v1/share-links/$id': typeof ApiV1ShareLinksIdRoute
+  '/api/v1/site/reset': typeof ApiV1SiteResetRoute
   '/api/v1/users/$id': typeof ApiV1UsersIdRoute
   '/about/projects/github/': typeof AboutProjectsGithubIndexRoute
   '/about/projects/mcp/': typeof AboutProjectsMcpIndexRoute
@@ -709,7 +863,13 @@ export interface FileRoutesById {
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
   '/about/projects/github/$owner/$repo/readme-zh': typeof AboutProjectsGithubOwnerRepoReadmeZhRoute
+  '/api/v1/github/repos/$owner/$repo': typeof ApiV1GithubReposOwnerRepoRouteWithChildren
   '/about/projects/github/$owner/$repo/': typeof AboutProjectsGithubOwnerRepoIndexRoute
+  '/api/v1/github/repos/$owner/$repo/activity': typeof ApiV1GithubReposOwnerRepoActivityRoute
+  '/api/v1/github/repos/$owner/$repo/code': typeof ApiV1GithubReposOwnerRepoCodeRoute
+  '/api/v1/github/repos/$owner/$repo/commits': typeof ApiV1GithubReposOwnerRepoCommitsRouteWithChildren
+  '/api/v1/github/repos/$owner/$repo/readme': typeof ApiV1GithubReposOwnerRepoReadmeRoute
+  '/api/v1/github/repos/$owner/$repo/commits/$sha': typeof ApiV1GithubReposOwnerRepoCommitsShaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -730,6 +890,7 @@ export interface FileRouteTypes {
     | '/about/projects'
     | '/account/mcp'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -755,6 +916,8 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/api-keys'
+    | '/api/v1/experiences'
     | '/api/v1/me'
     | '/api/v1/media'
     | '/api/v1/notifications'
@@ -762,6 +925,7 @@ export interface FileRouteTypes {
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/reviews'
+    | '/api/v1/share-links'
     | '/api/v1/site'
     | '/api/v1/users'
     | '/blog/edit/$slug'
@@ -774,10 +938,17 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/v1/api-keys/$id'
+    | '/api/v1/experiences/$id'
+    | '/api/v1/experiences/reorder'
+    | '/api/v1/github/language-stats'
+    | '/api/v1/github/projects'
     | '/api/v1/notifications/$id'
     | '/api/v1/notifications/read-all'
     | '/api/v1/posts/$slug'
     | '/api/v1/projects/$id'
+    | '/api/v1/share-links/$id'
+    | '/api/v1/site/reset'
     | '/api/v1/users/$id'
     | '/about/projects/github/'
     | '/about/projects/mcp/'
@@ -789,7 +960,13 @@ export interface FileRouteTypes {
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
     | '/about/projects/github/$owner/$repo/readme-zh'
+    | '/api/v1/github/repos/$owner/$repo'
     | '/about/projects/github/$owner/$repo/'
+    | '/api/v1/github/repos/$owner/$repo/activity'
+    | '/api/v1/github/repos/$owner/$repo/code'
+    | '/api/v1/github/repos/$owner/$repo/commits'
+    | '/api/v1/github/repos/$owner/$repo/readme'
+    | '/api/v1/github/repos/$owner/$repo/commits/$sha'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -804,6 +981,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -829,6 +1007,8 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/api-keys'
+    | '/api/v1/experiences'
     | '/api/v1/me'
     | '/api/v1/media'
     | '/api/v1/notifications'
@@ -836,6 +1016,7 @@ export interface FileRouteTypes {
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/reviews'
+    | '/api/v1/share-links'
     | '/api/v1/site'
     | '/api/v1/users'
     | '/blog/edit/$slug'
@@ -847,10 +1028,17 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/v1/api-keys/$id'
+    | '/api/v1/experiences/$id'
+    | '/api/v1/experiences/reorder'
+    | '/api/v1/github/language-stats'
+    | '/api/v1/github/projects'
     | '/api/v1/notifications/$id'
     | '/api/v1/notifications/read-all'
     | '/api/v1/posts/$slug'
     | '/api/v1/projects/$id'
+    | '/api/v1/share-links/$id'
+    | '/api/v1/site/reset'
     | '/api/v1/users/$id'
     | '/about/projects/github'
     | '/about/projects/mcp'
@@ -861,7 +1049,13 @@ export interface FileRouteTypes {
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
     | '/about/projects/github/$owner/$repo/readme-zh'
+    | '/api/v1/github/repos/$owner/$repo'
     | '/about/projects/github/$owner/$repo'
+    | '/api/v1/github/repos/$owner/$repo/activity'
+    | '/api/v1/github/repos/$owner/$repo/code'
+    | '/api/v1/github/repos/$owner/$repo/commits'
+    | '/api/v1/github/repos/$owner/$repo/readme'
+    | '/api/v1/github/repos/$owner/$repo/commits/$sha'
   id:
     | '__root__'
     | '/'
@@ -880,6 +1074,7 @@ export interface FileRouteTypes {
     | '/about/projects'
     | '/account/mcp'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -905,6 +1100,8 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/api-keys'
+    | '/api/v1/experiences'
     | '/api/v1/me'
     | '/api/v1/media'
     | '/api/v1/notifications'
@@ -912,6 +1109,7 @@ export interface FileRouteTypes {
     | '/api/v1/posts'
     | '/api/v1/projects'
     | '/api/v1/reviews'
+    | '/api/v1/share-links'
     | '/api/v1/site'
     | '/api/v1/users'
     | '/blog/edit/$slug'
@@ -924,10 +1122,17 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/v1/api-keys/$id'
+    | '/api/v1/experiences/$id'
+    | '/api/v1/experiences/reorder'
+    | '/api/v1/github/language-stats'
+    | '/api/v1/github/projects'
     | '/api/v1/notifications/$id'
     | '/api/v1/notifications/read-all'
     | '/api/v1/posts/$slug'
     | '/api/v1/projects/$id'
+    | '/api/v1/share-links/$id'
+    | '/api/v1/site/reset'
     | '/api/v1/users/$id'
     | '/about/projects/github/'
     | '/about/projects/mcp/'
@@ -939,7 +1144,13 @@ export interface FileRouteTypes {
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
     | '/about/projects/github/$owner/$repo/readme-zh'
+    | '/api/v1/github/repos/$owner/$repo'
     | '/about/projects/github/$owner/$repo/'
+    | '/api/v1/github/repos/$owner/$repo/activity'
+    | '/api/v1/github/repos/$owner/$repo/code'
+    | '/api/v1/github/repos/$owner/$repo/commits'
+    | '/api/v1/github/repos/$owner/$repo/readme'
+    | '/api/v1/github/repos/$owner/$repo/commits/$sha'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -973,6 +1184,8 @@ export interface RootRouteChildren {
   ApiAuthGithubRoute: typeof ApiAuthGithubRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiInternalOutboxRoute: typeof ApiInternalOutboxRoute
+  ApiV1ApiKeysRoute: typeof ApiV1ApiKeysRouteWithChildren
+  ApiV1ExperiencesRoute: typeof ApiV1ExperiencesRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
   ApiV1MediaRoute: typeof ApiV1MediaRoute
   ApiV1NotificationsRoute: typeof ApiV1NotificationsRouteWithChildren
@@ -980,8 +1193,12 @@ export interface RootRouteChildren {
   ApiV1PostsRoute: typeof ApiV1PostsRouteWithChildren
   ApiV1ProjectsRoute: typeof ApiV1ProjectsRouteWithChildren
   ApiV1ReviewsRoute: typeof ApiV1ReviewsRoute
-  ApiV1SiteRoute: typeof ApiV1SiteRoute
+  ApiV1ShareLinksRoute: typeof ApiV1ShareLinksRouteWithChildren
+  ApiV1SiteRoute: typeof ApiV1SiteRouteWithChildren
   ApiV1UsersRoute: typeof ApiV1UsersRouteWithChildren
+  ApiV1GithubLanguageStatsRoute: typeof ApiV1GithubLanguageStatsRoute
+  ApiV1GithubProjectsRoute: typeof ApiV1GithubProjectsRoute
+  ApiV1GithubReposOwnerRepoRoute: typeof ApiV1GithubReposOwnerRepoRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -1089,6 +1306,13 @@ declare module '@tanstack/react-router' {
       path: '/experience'
       fullPath: '/about/experience'
       preLoaderRoute: typeof AboutExperienceRouteImport
+      parentRoute: typeof AboutRouteRoute
+    }
+    '/about/photos': {
+      id: '/about/photos'
+      path: '/photos'
+      fullPath: '/about/photos'
+      preLoaderRoute: typeof AboutPhotosRouteImport
       parentRoute: typeof AboutRouteRoute
     }
     '/about/projects': {
@@ -1287,6 +1511,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalOutboxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/v1/api-keys': {
+      id: '/api/v1/api-keys'
+      path: '/api/v1/api-keys'
+      fullPath: '/api/v1/api-keys'
+      preLoaderRoute: typeof ApiV1ApiKeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/experiences': {
+      id: '/api/v1/experiences'
+      path: '/api/v1/experiences'
+      fullPath: '/api/v1/experiences'
+      preLoaderRoute: typeof ApiV1ExperiencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/me': {
       id: '/api/v1/me'
       path: '/api/v1/me'
@@ -1334,6 +1572,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/reviews'
       fullPath: '/api/v1/reviews'
       preLoaderRoute: typeof ApiV1ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/share-links': {
+      id: '/api/v1/share-links'
+      path: '/api/v1/share-links'
+      fullPath: '/api/v1/share-links'
+      preLoaderRoute: typeof ApiV1ShareLinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/site': {
@@ -1420,6 +1665,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutProjectsMcpVectorRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
     }
+    '/api/v1/api-keys/$id': {
+      id: '/api/v1/api-keys/$id'
+      path: '/$id'
+      fullPath: '/api/v1/api-keys/$id'
+      preLoaderRoute: typeof ApiV1ApiKeysIdRouteImport
+      parentRoute: typeof ApiV1ApiKeysRoute
+    }
+    '/api/v1/experiences/$id': {
+      id: '/api/v1/experiences/$id'
+      path: '/$id'
+      fullPath: '/api/v1/experiences/$id'
+      preLoaderRoute: typeof ApiV1ExperiencesIdRouteImport
+      parentRoute: typeof ApiV1ExperiencesRoute
+    }
+    '/api/v1/experiences/reorder': {
+      id: '/api/v1/experiences/reorder'
+      path: '/reorder'
+      fullPath: '/api/v1/experiences/reorder'
+      preLoaderRoute: typeof ApiV1ExperiencesReorderRouteImport
+      parentRoute: typeof ApiV1ExperiencesRoute
+    }
+    '/api/v1/github/language-stats': {
+      id: '/api/v1/github/language-stats'
+      path: '/api/v1/github/language-stats'
+      fullPath: '/api/v1/github/language-stats'
+      preLoaderRoute: typeof ApiV1GithubLanguageStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/github/projects': {
+      id: '/api/v1/github/projects'
+      path: '/api/v1/github/projects'
+      fullPath: '/api/v1/github/projects'
+      preLoaderRoute: typeof ApiV1GithubProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/notifications/$id': {
       id: '/api/v1/notifications/$id'
       path: '/$id'
@@ -1447,6 +1727,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/v1/projects/$id'
       preLoaderRoute: typeof ApiV1ProjectsIdRouteImport
       parentRoute: typeof ApiV1ProjectsRoute
+    }
+    '/api/v1/share-links/$id': {
+      id: '/api/v1/share-links/$id'
+      path: '/$id'
+      fullPath: '/api/v1/share-links/$id'
+      preLoaderRoute: typeof ApiV1ShareLinksIdRouteImport
+      parentRoute: typeof ApiV1ShareLinksRoute
+    }
+    '/api/v1/site/reset': {
+      id: '/api/v1/site/reset'
+      path: '/reset'
+      fullPath: '/api/v1/site/reset'
+      preLoaderRoute: typeof ApiV1SiteResetRouteImport
+      parentRoute: typeof ApiV1SiteRoute
     }
     '/api/v1/users/$id': {
       id: '/api/v1/users/$id'
@@ -1517,6 +1811,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/about/projects/github/$owner/$repo/readme-zh'
       preLoaderRoute: typeof AboutProjectsGithubOwnerRepoReadmeZhRouteImport
       parentRoute: typeof AboutProjectsGithubOwnerRepoRouteRoute
+    }
+    '/api/v1/github/repos/$owner/$repo': {
+      id: '/api/v1/github/repos/$owner/$repo'
+      path: '/api/v1/github/repos/$owner/$repo'
+      fullPath: '/api/v1/github/repos/$owner/$repo'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/github/repos/$owner/$repo/activity': {
+      id: '/api/v1/github/repos/$owner/$repo/activity'
+      path: '/activity'
+      fullPath: '/api/v1/github/repos/$owner/$repo/activity'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoActivityRouteImport
+      parentRoute: typeof ApiV1GithubReposOwnerRepoRoute
+    }
+    '/api/v1/github/repos/$owner/$repo/code': {
+      id: '/api/v1/github/repos/$owner/$repo/code'
+      path: '/code'
+      fullPath: '/api/v1/github/repos/$owner/$repo/code'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoCodeRouteImport
+      parentRoute: typeof ApiV1GithubReposOwnerRepoRoute
+    }
+    '/api/v1/github/repos/$owner/$repo/commits': {
+      id: '/api/v1/github/repos/$owner/$repo/commits'
+      path: '/commits'
+      fullPath: '/api/v1/github/repos/$owner/$repo/commits'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoCommitsRouteImport
+      parentRoute: typeof ApiV1GithubReposOwnerRepoRoute
+    }
+    '/api/v1/github/repos/$owner/$repo/readme': {
+      id: '/api/v1/github/repos/$owner/$repo/readme'
+      path: '/readme'
+      fullPath: '/api/v1/github/repos/$owner/$repo/readme'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoReadmeRouteImport
+      parentRoute: typeof ApiV1GithubReposOwnerRepoRoute
+    }
+    '/api/v1/github/repos/$owner/$repo/commits/$sha': {
+      id: '/api/v1/github/repos/$owner/$repo/commits/$sha'
+      path: '/$sha'
+      fullPath: '/api/v1/github/repos/$owner/$repo/commits/$sha'
+      preLoaderRoute: typeof ApiV1GithubReposOwnerRepoCommitsShaRouteImport
+      parentRoute: typeof ApiV1GithubReposOwnerRepoCommitsRoute
     }
   }
 }
@@ -1603,12 +1939,14 @@ const AboutProjectsRouteRouteWithChildren =
 interface AboutRouteRouteChildren {
   AboutProjectsRouteRoute: typeof AboutProjectsRouteRouteWithChildren
   AboutExperienceRoute: typeof AboutExperienceRoute
+  AboutPhotosRoute: typeof AboutPhotosRoute
   AboutIndexRoute: typeof AboutIndexRoute
 }
 
 const AboutRouteRouteChildren: AboutRouteRouteChildren = {
   AboutProjectsRouteRoute: AboutProjectsRouteRouteWithChildren,
   AboutExperienceRoute: AboutExperienceRoute,
+  AboutPhotosRoute: AboutPhotosRoute,
   AboutIndexRoute: AboutIndexRoute,
 }
 
@@ -1654,6 +1992,31 @@ const AccountMcpRouteRouteWithChildren = AccountMcpRouteRoute._addFileChildren(
   AccountMcpRouteRouteChildren,
 )
 
+interface ApiV1ApiKeysRouteChildren {
+  ApiV1ApiKeysIdRoute: typeof ApiV1ApiKeysIdRoute
+}
+
+const ApiV1ApiKeysRouteChildren: ApiV1ApiKeysRouteChildren = {
+  ApiV1ApiKeysIdRoute: ApiV1ApiKeysIdRoute,
+}
+
+const ApiV1ApiKeysRouteWithChildren = ApiV1ApiKeysRoute._addFileChildren(
+  ApiV1ApiKeysRouteChildren,
+)
+
+interface ApiV1ExperiencesRouteChildren {
+  ApiV1ExperiencesIdRoute: typeof ApiV1ExperiencesIdRoute
+  ApiV1ExperiencesReorderRoute: typeof ApiV1ExperiencesReorderRoute
+}
+
+const ApiV1ExperiencesRouteChildren: ApiV1ExperiencesRouteChildren = {
+  ApiV1ExperiencesIdRoute: ApiV1ExperiencesIdRoute,
+  ApiV1ExperiencesReorderRoute: ApiV1ExperiencesReorderRoute,
+}
+
+const ApiV1ExperiencesRouteWithChildren =
+  ApiV1ExperiencesRoute._addFileChildren(ApiV1ExperiencesRouteChildren)
+
 interface ApiV1NotificationsRouteChildren {
   ApiV1NotificationsIdRoute: typeof ApiV1NotificationsIdRoute
   ApiV1NotificationsReadAllRoute: typeof ApiV1NotificationsReadAllRoute
@@ -1691,6 +2054,30 @@ const ApiV1ProjectsRouteWithChildren = ApiV1ProjectsRoute._addFileChildren(
   ApiV1ProjectsRouteChildren,
 )
 
+interface ApiV1ShareLinksRouteChildren {
+  ApiV1ShareLinksIdRoute: typeof ApiV1ShareLinksIdRoute
+}
+
+const ApiV1ShareLinksRouteChildren: ApiV1ShareLinksRouteChildren = {
+  ApiV1ShareLinksIdRoute: ApiV1ShareLinksIdRoute,
+}
+
+const ApiV1ShareLinksRouteWithChildren = ApiV1ShareLinksRoute._addFileChildren(
+  ApiV1ShareLinksRouteChildren,
+)
+
+interface ApiV1SiteRouteChildren {
+  ApiV1SiteResetRoute: typeof ApiV1SiteResetRoute
+}
+
+const ApiV1SiteRouteChildren: ApiV1SiteRouteChildren = {
+  ApiV1SiteResetRoute: ApiV1SiteResetRoute,
+}
+
+const ApiV1SiteRouteWithChildren = ApiV1SiteRoute._addFileChildren(
+  ApiV1SiteRouteChildren,
+)
+
 interface ApiV1UsersRouteChildren {
   ApiV1UsersIdRoute: typeof ApiV1UsersIdRoute
 }
@@ -1702,6 +2089,43 @@ const ApiV1UsersRouteChildren: ApiV1UsersRouteChildren = {
 const ApiV1UsersRouteWithChildren = ApiV1UsersRoute._addFileChildren(
   ApiV1UsersRouteChildren,
 )
+
+interface ApiV1GithubReposOwnerRepoCommitsRouteChildren {
+  ApiV1GithubReposOwnerRepoCommitsShaRoute: typeof ApiV1GithubReposOwnerRepoCommitsShaRoute
+}
+
+const ApiV1GithubReposOwnerRepoCommitsRouteChildren: ApiV1GithubReposOwnerRepoCommitsRouteChildren =
+  {
+    ApiV1GithubReposOwnerRepoCommitsShaRoute:
+      ApiV1GithubReposOwnerRepoCommitsShaRoute,
+  }
+
+const ApiV1GithubReposOwnerRepoCommitsRouteWithChildren =
+  ApiV1GithubReposOwnerRepoCommitsRoute._addFileChildren(
+    ApiV1GithubReposOwnerRepoCommitsRouteChildren,
+  )
+
+interface ApiV1GithubReposOwnerRepoRouteChildren {
+  ApiV1GithubReposOwnerRepoActivityRoute: typeof ApiV1GithubReposOwnerRepoActivityRoute
+  ApiV1GithubReposOwnerRepoCodeRoute: typeof ApiV1GithubReposOwnerRepoCodeRoute
+  ApiV1GithubReposOwnerRepoCommitsRoute: typeof ApiV1GithubReposOwnerRepoCommitsRouteWithChildren
+  ApiV1GithubReposOwnerRepoReadmeRoute: typeof ApiV1GithubReposOwnerRepoReadmeRoute
+}
+
+const ApiV1GithubReposOwnerRepoRouteChildren: ApiV1GithubReposOwnerRepoRouteChildren =
+  {
+    ApiV1GithubReposOwnerRepoActivityRoute:
+      ApiV1GithubReposOwnerRepoActivityRoute,
+    ApiV1GithubReposOwnerRepoCodeRoute: ApiV1GithubReposOwnerRepoCodeRoute,
+    ApiV1GithubReposOwnerRepoCommitsRoute:
+      ApiV1GithubReposOwnerRepoCommitsRouteWithChildren,
+    ApiV1GithubReposOwnerRepoReadmeRoute: ApiV1GithubReposOwnerRepoReadmeRoute,
+  }
+
+const ApiV1GithubReposOwnerRepoRouteWithChildren =
+  ApiV1GithubReposOwnerRepoRoute._addFileChildren(
+    ApiV1GithubReposOwnerRepoRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -1734,6 +2158,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthGithubRoute: ApiAuthGithubRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiInternalOutboxRoute: ApiInternalOutboxRoute,
+  ApiV1ApiKeysRoute: ApiV1ApiKeysRouteWithChildren,
+  ApiV1ExperiencesRoute: ApiV1ExperiencesRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,
   ApiV1MediaRoute: ApiV1MediaRoute,
   ApiV1NotificationsRoute: ApiV1NotificationsRouteWithChildren,
@@ -1741,8 +2167,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1PostsRoute: ApiV1PostsRouteWithChildren,
   ApiV1ProjectsRoute: ApiV1ProjectsRouteWithChildren,
   ApiV1ReviewsRoute: ApiV1ReviewsRoute,
-  ApiV1SiteRoute: ApiV1SiteRoute,
+  ApiV1ShareLinksRoute: ApiV1ShareLinksRouteWithChildren,
+  ApiV1SiteRoute: ApiV1SiteRouteWithChildren,
   ApiV1UsersRoute: ApiV1UsersRouteWithChildren,
+  ApiV1GithubLanguageStatsRoute: ApiV1GithubLanguageStatsRoute,
+  ApiV1GithubProjectsRoute: ApiV1GithubProjectsRoute,
+  ApiV1GithubReposOwnerRepoRoute: ApiV1GithubReposOwnerRepoRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

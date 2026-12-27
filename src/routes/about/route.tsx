@@ -4,7 +4,7 @@ import {
 	Outlet,
 	useLocation,
 } from "@tanstack/react-router";
-import { Briefcase, FolderGit2, Sparkles } from "lucide-react";
+import { Briefcase, Camera, FolderGit2, Sparkles } from "lucide-react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { PageSkeleton } from "#/components/layout/RouteStates";
 import { useLocale, useM } from "#/lib/locale";
@@ -58,6 +58,13 @@ function AboutLayout() {
 			active:
 				pathname === "/about/projects" ||
 				pathname.startsWith("/about/projects/"),
+		},
+		{
+			to: "/about/photos",
+			label: m.photos_tab(),
+			icon: Camera,
+			active:
+				pathname === "/about/photos" || pathname.startsWith("/about/photos/"),
 		},
 	] as const;
 

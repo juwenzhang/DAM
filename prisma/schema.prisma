@@ -201,6 +201,36 @@ model SiteProfile {
   @@map("site_profile")
 }
 
+model PhotoWallItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  fileId    String?  @map("file_id")
+  imagePath String   @map("image_path")
+  width     Int      @default(0)
+  height    Int      @default(0)
+  title     String   @default("")
+  titleEn   String   @default("") @map("title_en")
+  caption   String   @default("")
+  captionEn String   @default("") @map("caption_en")
+  alt       String   @default("")
+  altEn     String   @default("") @map("alt_en")
+  takenAt   String   @default("") @map("taken_at")
+  location  String   @default("")
+  locationEn String  @default("") @map("location_en")
+  tags      Json     @default("[]")
+  layout    String   @default("auto")
+  accent    String   @default("sakura")
+  pinned    Boolean  @default(false)
+  visible   Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  metadata  Json     @default("{}")
+  updatedBy String?  @map("updated_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([visible, pinned, sortOrder])
+  @@map("photo_wall_items")
+}
+
 model Project {
   id               String        @id @default(uuid()) @db.Uuid
   owner            String

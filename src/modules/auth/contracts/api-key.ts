@@ -11,8 +11,15 @@ export const API_KEY_SCOPES = [
 	"projects:write",
 	"site:read",
 	"site:write",
+	"experiences:read",
+	"experiences:write",
+	"share:read",
+	"share:write",
 	"notifications:read",
 	"notifications:write",
+	"api-keys:read",
+	"api-keys:write",
+	"github:read",
 	"users:read",
 	"users:write",
 ] as const;
@@ -73,6 +80,22 @@ export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
 		label: "更新站点信息",
 		description: "更新个人资料与关于页内容（仅站长）",
 	},
+	"experiences:read": {
+		label: "读取经历",
+		description: "读取工作、实习与校园经历数据",
+	},
+	"experiences:write": {
+		label: "管理经历",
+		description: "创建、更新、删除与排序经历（仅站点主所有者）",
+	},
+	"share:read": {
+		label: "读取分享链接",
+		description: "查看文章分享令牌列表（仅站长）",
+	},
+	"share:write": {
+		label: "管理分享链接",
+		description: "创建、续期、撤销或删除文章分享链接",
+	},
 	"notifications:read": {
 		label: "读取站内通知",
 		description: "读取当前账号的通知列表与未读数",
@@ -80,6 +103,19 @@ export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
 	"notifications:write": {
 		label: "标记通知已读",
 		description: "将当前账号的通知标记为已读",
+	},
+	"api-keys:read": {
+		label: "读取 API Key",
+		description: "查看当前账号的 API Key 列表与可授予权限",
+	},
+	"api-keys:write": {
+		label: "管理 API Key",
+		description: "创建、撤销当前账号的 API Key",
+	},
+	"github:read": {
+		label: "读取 GitHub 数据",
+		description:
+			"读取作品集关联仓库的 GitHub 概览、提交、README 与代码（只读）",
 	},
 	"users:read": {
 		label: "读取站点用户",

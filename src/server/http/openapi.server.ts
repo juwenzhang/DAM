@@ -49,8 +49,15 @@ const openApiDocument = {
 		{ name: "Reviews", description: "Review workflow" },
 		{ name: "Media", description: "Media upload" },
 		{ name: "Projects", description: "Portfolio projects" },
+		{
+			name: "Experiences",
+			description: "Work, internship and campus experiences",
+		},
+		{ name: "ShareLinks", description: "Post share link management" },
+		{ name: "ApiKeys", description: "Self-service API key management" },
 		{ name: "Site", description: "Site profile and about content" },
 		{ name: "Notifications", description: "In-app notifications" },
+		{ name: "GitHub", description: "Portfolio GitHub data (read-only)" },
 		{ name: "Users", description: "Site user management" },
 	],
 	components: {
@@ -560,6 +567,23 @@ const openApiDocument = {
 			},
 		},
 		"/api/v1/projects/{id}": {
+			get: {
+				tags: ["Projects"],
+				summary: "Get a public project by id",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Public project", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
 			put: {
 				tags: ["Projects"],
 				summary: "Update a project (owner only)",
@@ -637,6 +661,298 @@ const openApiDocument = {
 				},
 				responses: {
 					"200": dataResponse("Updated site content", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/site/reset": {
+			post: {
+				tags: ["Site"],
+				summary:
+					"Reset site profile or about content to defaults (primary owner only)",
+				description:
+					'需要 site:write scope；body 为 { target: "profile" | "about" }。',
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["target"],
+								properties: {
+									target: { type: "string", enum: ["profile", "about"] },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Reset site content", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/experiences": {
+			get: {
+				tags: ["Experiences"],
+				summary: "List experiences",
+				description:
+					"默认返回公开经历；?admin=true 返回后台完整视图（仅站点主所有者）。",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "admin",
+						in: "query",
+						required: false,
+						schema: { type: "string", enum: ["true", "1"] },
+					},
+				],
+				responses: {
+					"200": dataResponse("Experience list", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["Experiences"],
+				summary: "Create an experience (primary owner only)",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { type: "object" },
+						},
+					},
+				},
+				responses: {
+					"201": dataResponse("Created experience", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/experiences/{id}": {
+			put: {
+				tags: ["Experiences"],
+				summary: "Update an experience (primary owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { type: "object" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated experience", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			delete: {
+				tags: ["Experiences"],
+				summary: "Delete an experience (primary owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Deleted", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/experiences/reorder": {
+			post: {
+				tags: ["Experiences"],
+				summary: "Reorder experiences (primary owner only)",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["ids"],
+								properties: {
+									ids: { type: "array", items: { type: "string" } },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Reorder result", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/share-links": {
+			get: {
+				tags: ["ShareLinks"],
+				summary: "List post share links (owner only)",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("Share link list", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["ShareLinks"],
+				summary: "Create a share link for a published public post",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["slug"],
+								properties: {
+									slug: { type: "string" },
+									maxUses: { type: "integer", minimum: 1, maximum: 100 },
+									expiresInDays: { type: "integer", minimum: 1, maximum: 30 },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"201": dataResponse("Created share link", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/share-links/{id}": {
+			patch: {
+				tags: ["ShareLinks"],
+				summary: "Renew or revoke a share link (owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["action"],
+								properties: {
+									action: { type: "string", enum: ["renew", "revoke"] },
+									expiresInDays: {
+										type: "integer",
+										minimum: 1,
+										maximum: 365,
+									},
+									resetUsedCount: { type: "boolean" },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated share link", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			delete: {
+				tags: ["ShareLinks"],
+				summary: "Delete a share link (owner only)",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Deleted", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/api-keys": {
+			get: {
+				tags: ["ApiKeys"],
+				summary: "List current user's API keys and allowed scopes",
+				security: authSecurity,
+				responses: {
+					"200": dataResponse("API key overview", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["ApiKeys"],
+				summary: "Create an API key",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["name", "scopes", "expiresInDays"],
+								properties: {
+									name: { type: "string", maxLength: 64 },
+									scopes: {
+										type: "array",
+										minItems: 1,
+										items: { $ref: "#/components/schemas/ApiKeyScope" },
+									},
+									expiresInDays: {
+										type: "integer",
+										minimum: 1,
+										maximum: 366,
+									},
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"201": dataResponse("Created API key (token shown once)", {
+						type: "object",
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/api-keys/{id}": {
+			delete: {
+				tags: ["ApiKeys"],
+				summary: "Revoke an API key",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Revoked", { type: "object" }),
 					...commonErrorResponses,
 				},
 			},
@@ -751,6 +1067,222 @@ const openApiDocument = {
 					"200": dataResponse("Updated user", {
 						$ref: "#/components/schemas/SiteUserAdminView",
 					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/projects": {
+			get: {
+				tags: ["GitHub"],
+				summary: "List portfolio GitHub repositories",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Repository list", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+							total: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get a portfolio repository",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Repository detail", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/commits": {
+			get: {
+				tags: ["GitHub"],
+				summary: "List repository commits",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "page",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 50 },
+					},
+				],
+				responses: {
+					"200": dataResponse("Commit list", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+							page: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/commits/{sha}": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get commit detail",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "sha",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Commit detail", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/activity": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get repository activity",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Activity points", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/readme": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get rendered repository README",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "lang",
+						in: "query",
+						schema: { type: "string", enum: ["en", "zh"] },
+					},
+				],
+				responses: {
+					"200": dataResponse("Rendered README", {
+						type: "object",
+						properties: {
+							filename: { type: "string" },
+							html: { type: "string" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/code": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Browse repository directory or file",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "path",
+						in: "query",
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Directory or file view", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/language-stats": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get portfolio language statistics",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Language statistics", { type: "object" }),
 					...commonErrorResponses,
 				},
 			},

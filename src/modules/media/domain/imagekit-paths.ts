@@ -9,6 +9,7 @@ export const IMAGEKIT_DIRS = {
 	site: "dam-site",
 	projects: "dam-projects",
 	experienceLogos: "dam-experience-logos",
+	photos: "dam-photos",
 	decor: "dam-decor",
 } as const;
 
@@ -45,6 +46,14 @@ export function projectCoverPath(
 	version: string,
 ): string {
 	return `${IMAGEKIT_DIRS.projects}/covers/${projectCoverKey(owner, repo)}/${version}.webp`;
+}
+
+export function photoWallFolder(id: string): string {
+	return `/${IMAGEKIT_DIRS.photos}/${id}`;
+}
+
+export function photoWallPath(id: string, version: string): string {
+	return `${IMAGEKIT_DIRS.photos}/${id}/${version}.webp`;
 }
 
 export function normalizeImageKitPath(path: string): string {
