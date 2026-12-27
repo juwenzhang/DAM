@@ -73,7 +73,7 @@
 │     └─ <name>-<hash8>.webp       项目截图 / 演示图
 ├─ dam-photos/
 │  └─ <photoId>/
-│     └─ <version>.webp            照片墙图片（按内容哈希命名）
+│     └─ <version>.webp            照片墙图片（单张照片或照片集成员，按内容哈希命名；元数据在 photo_sets / photo_wall_items）
 ├─ dam-experience-logos/
 │  └─ <company>-<hash8>.webp       公司 Logo
 └─ dam-decor/
@@ -101,7 +101,7 @@
 | 封面         | `/dam-blog-covers/<slug>`   | `cover`、`<slug>`                              | `title`、`category: "cover"`、`slug`、`version`                         |
 | 正文图片     | `/dam-blog-content/<slug>`  | `content`、`<slug>`                            | `category: "content"`、`slug`                                           |
 | 项目截图     | `/dam-projects/<projectId>` | `project`、`<projectId>`                       | `category: "project"`、`projectId`                                      |
-| 照片墙图片   | `/dam-photos/<photoId>`     | `photo-wall`、照片自定义标签                   | 不写入（元数据存 PostgreSQL `photo_wall_items`）                        |
+| 照片墙图片   | `/dam-photos/<photoId>`     | `photo-wall`                                   | 不写入（元数据存 PostgreSQL `photo_wall_items` / `photo_sets`）         |
 | 公司 Logo    | `/dam-experience-logos`     | `logo`、`<company>`                            | `category: "logo"`、`company`                                           |
 | 站点素材     | `/dam-site/...`             | `site`                                         | `category: "site"`                                                      |
 | 装饰素材     | `/dam-decor`                | `decor`                                        | `category: "decor"`                                                     |

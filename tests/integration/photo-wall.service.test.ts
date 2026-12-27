@@ -27,12 +27,18 @@ import {
 	uploadToImageKit,
 } from "#/modules/media/infrastructure/imagekit.server";
 import {
+	addPhotoSetItemForActor,
 	createPhotoForActor,
+	createPhotoSetForActor,
 	deletePhotoForActor,
+	deletePhotoSetForActor,
 	getAdminPhotoWall,
 	getPublicPhotoWall,
+	reorderPhotoSetItemsForActor,
 	reorderPhotosForActor,
+	reorderPhotoWallEntriesForActor,
 	updatePhotoForActor,
+	updatePhotoSetForActor,
 } from "#/modules/photos/application/photo-wall.service.server";
 import {
 	cacheGetJson,
@@ -64,6 +70,16 @@ interface PrismaMock {
 		findUnique: ReturnType<typeof rstest.fn>;
 		create: ReturnType<typeof rstest.fn>;
 		update: ReturnType<typeof rstest.fn>;
+		updateMany: ReturnType<typeof rstest.fn>;
+		deleteMany: ReturnType<typeof rstest.fn>;
+		aggregate: ReturnType<typeof rstest.fn>;
+		count: ReturnType<typeof rstest.fn>;
+	};
+	photoSet: {
+		findMany: ReturnType<typeof rstest.fn>;
+		findUnique: ReturnType<typeof rstest.fn>;
+		create: ReturnType<typeof rstest.fn>;
+		update: ReturnType<typeof rstest.fn>;
 		deleteMany: ReturnType<typeof rstest.fn>;
 		aggregate: ReturnType<typeof rstest.fn>;
 	};
@@ -77,6 +93,16 @@ function createPrismaMock(): PrismaMock {
 			findUnique: rstest.fn(),
 			create: rstest.fn(),
 			update: rstest.fn(),
+			updateMany: rstest.fn(),
+			deleteMany: rstest.fn(),
+			aggregate: rstest.fn(),
+			count: rstest.fn(),
+		},
+		photoSet: {
+			findMany: rstest.fn(),
+			findUnique: rstest.fn(),
+			create: rstest.fn(),
+			update: rstest.fn(),
 			deleteMany: rstest.fn(),
 			aggregate: rstest.fn(),
 		},
@@ -86,12 +112,21 @@ function createPrismaMock(): PrismaMock {
 		Promise.all(operations),
 	);
 	prisma.photoWallItem.update.mockResolvedValue({});
+	prisma.photoWallItem.updateMany.mockResolvedValue({ count: 1 });
+	prisma.photoSet.update.mockResolvedValue({});
+	prisma.photoSet.findMany.mockResolvedValue([]);
+	prisma.photoSet.aggregate.mockResolvedValue({
+		_max: { sortOrder: null },
+	});
+	prisma.photoSet.findUnique.mockResolvedValue(null);
+	prisma.photoWallItem.findMany.mockResolvedValue([]);
 	return prisma;
 }
 
 function photoRow(overrides: Record<string, unknown> = {}) {
 	return {
 		id: "photo-1",
+		setId: null,
 		fileId: "file-1",
 		imagePath: "dam-photos/photo-1/hash.webp",
 		width: 1200,
@@ -115,6 +150,29 @@ function photoRow(overrides: Record<string, unknown> = {}) {
 		updatedBy: "owner-1",
 		createdAt: new Date("2025-08-01T00:00:00.000Z"),
 		updatedAt: new Date("2025-08-02T00:00:00.000Z"),
+		...overrides,
+	};
+}
+
+function photoSetRow(overrides: Record<string, unknown> = {}) {
+	return {
+		id: "set-1",
+		title: "海边的一天",
+		titleEn: "A day by the sea",
+		caption: "从早到晚",
+		captionEn: "Morning to night",
+		takenAt: "2025-07",
+		location: "厦门",
+		locationEn: "Xiamen",
+		tags: ["旅行", "夏天"],
+		accent: "mint",
+		pinned: false,
+		visible: true,
+		sortOrder: 1,
+		metadata: {},
+		updatedBy: "owner-1",
+		createdAt: new Date("2025-07-01T00:00:00.000Z"),
+		updatedAt: new Date("2025-07-02T00:00:00.000Z"),
 		...overrides,
 	};
 }
@@ -154,8 +212,8 @@ beforeEach(() => {
 });
 
 describe("getPublicPhotoWall", () => {
-	test("returns cached items without querying PostgreSQL", async () => {
-		const cached = [photoRow()];
+	test("returns cached entries without querying PostgreSQL", async () => {
+		const cached = [{ kind: "photo", item: { id: "photo-1" } }];
 		cacheGetJsonMock.mockResolvedValue(cached as never);
 
 		const result = await getPublicPhotoWall();
@@ -165,14 +223,14 @@ describe("getPublicPhotoWall", () => {
 		expect(prisma.photoWallItem.findMany).not.toHaveBeenCalled();
 	});
 
-	test("maps rows, filters tags and writes the cache on miss", async () => {
+	test("maps rows, builds entries and writes the v2 cache on miss", async () => {
 		prisma.photoWallItem.findMany.mockResolvedValue([
 			photoRow({ width: 800, height: 1200, layout: "auto" }),
 		] as never);
 
 		const result = await getPublicPhotoWall();
 
-		expect(prisma.photoWallItem.findMany).toHaveBeenCalledWith({
+		expect(prisma.photoSet.findMany).toHaveBeenCalledWith({
 			where: { visible: true },
 			orderBy: [
 				{ pinned: "desc" },
@@ -181,9 +239,17 @@ describe("getPublicPhotoWall", () => {
 				{ createdAt: "desc" },
 			],
 		});
+		expect(prisma.photoWallItem.findMany).toHaveBeenCalledWith({
+			where: { visible: true },
+			orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+		});
 		expect(result).toHaveLength(1);
-		expect(result[0]).toMatchObject({
+		const entry = result[0];
+		expect(entry?.kind).toBe("photo");
+		if (entry?.kind !== "photo") throw new Error("expected photo entry");
+		expect(entry.item).toMatchObject({
 			id: "photo-1",
+			setId: null,
 			tags: ["旅行", "夜景"],
 			span: "tall",
 			thumbUrl: expect.stringContaining(
@@ -196,10 +262,43 @@ describe("getPublicPhotoWall", () => {
 			updatedAt: "2025-08-02T00:00:00.000Z",
 		});
 		expect(cacheSetJsonMock).toHaveBeenCalledWith(
-			"site:photo-wall:v1",
+			"site:photo-wall:v2",
 			result,
 			300,
 		);
+	});
+
+	test("groups a shared set into one entry and sorts entries together", async () => {
+		prisma.photoSet.findMany.mockResolvedValue([
+			photoSetRow({ id: "set-1", sortOrder: 2, pinned: false }),
+		] as never);
+		prisma.photoWallItem.findMany.mockResolvedValue([
+			photoRow({ id: "pinned", sortOrder: 9, pinned: true }),
+			photoRow({ id: "set-b", setId: "set-1", sortOrder: 1 }),
+			photoRow({ id: "set-a", setId: "set-1", sortOrder: 0 }),
+		] as never);
+
+		const result = await getPublicPhotoWall();
+
+		expect(result.map((entry) => entry.kind)).toEqual(["photo", "set"]);
+		const setEntry = result[1];
+		expect(setEntry?.kind).toBe("set");
+		if (setEntry?.kind !== "set") throw new Error("expected set entry");
+		expect(setEntry.set.id).toBe("set-1");
+		expect(setEntry.items.map((item) => item.id)).toEqual(["set-a", "set-b"]);
+	});
+
+	test("skips empty sets and drops items whose set is missing", async () => {
+		prisma.photoSet.findMany.mockResolvedValue([
+			photoSetRow({ id: "empty-set" }),
+		] as never);
+		prisma.photoWallItem.findMany.mockResolvedValue([
+			photoRow({ id: "orphan", setId: "missing-set" }),
+		] as never);
+
+		const result = await getPublicPhotoWall();
+
+		expect(result).toEqual([]);
 	});
 
 	test("falls back to an empty list when PostgreSQL fails", async () => {
@@ -225,7 +324,7 @@ describe("getAdminPhotoWall", () => {
 		expect(getPrismaMock).not.toHaveBeenCalled();
 	});
 
-	test("returns all rows including hidden ones for the primary owner", async () => {
+	test("returns all entries including hidden ones for the primary owner", async () => {
 		prisma.photoWallItem.findMany.mockResolvedValue([
 			photoRow({ visible: false }),
 		] as never);
@@ -233,6 +332,9 @@ describe("getAdminPhotoWall", () => {
 		const result = await getAdminPhotoWall(primaryOwner);
 
 		expect(prisma.photoWallItem.findMany).toHaveBeenCalledWith({
+			orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+		});
+		expect(prisma.photoSet.findMany).toHaveBeenCalledWith({
 			orderBy: [
 				{ pinned: "desc" },
 				{ sortOrder: "asc" },
@@ -240,7 +342,10 @@ describe("getAdminPhotoWall", () => {
 				{ createdAt: "desc" },
 			],
 		});
-		expect(result[0]?.visible).toBe(false);
+		const entry = result[0];
+		expect(entry?.kind).toBe("photo");
+		if (entry?.kind !== "photo") throw new Error("expected photo entry");
+		expect(entry.item.visible).toBe(false);
 	});
 });
 
@@ -339,7 +444,7 @@ describe("createPhotoForActor", () => {
 		expect(uploadInput.file).toBeInstanceOf(Buffer);
 		expect(uploadInput.folder).toMatch(/^\/dam-photos\/[0-9a-f-]{36}$/);
 		expect(uploadInput.fileName).toMatch(/^[0-9a-f]{12}\.webp$/);
-		expect(uploadInput.tags).toEqual(["photo-wall", "旅行", "夜景"]);
+		expect(uploadInput.tags).toEqual(["photo-wall"]);
 
 		const createInput = prisma.photoWallItem.create.mock.calls[0]?.[0] as {
 			data: Record<string, unknown>;
@@ -362,7 +467,7 @@ describe("createPhotoForActor", () => {
 			metadata: { originalFilename: "sunset.png", mimeType: "image/webp" },
 		});
 		expect(createInput.data.id).toMatch(/^[0-9a-f-]{36}$/);
-		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v1");
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
 		expect(result.id).toBe(createInput.data.id);
 		expect(result).toMatchObject({
 			width: 4,
@@ -503,7 +608,7 @@ describe("updatePhotoForActor", () => {
 			updatedBy: "owner-1",
 		});
 		expect(updateInput.data).not.toHaveProperty("imagePath");
-		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v1");
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
 		expect(result).toMatchObject({
 			title: "海风",
 			visible: false,
@@ -540,7 +645,7 @@ describe("deletePhotoForActor", () => {
 		expect(prisma.photoWallItem.deleteMany).toHaveBeenCalledWith({
 			where: { id: "photo-1" },
 		});
-		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v1");
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
 		expect(deleteImageKitFilesMock).toHaveBeenCalledWith(["file-1"]);
 	});
 
@@ -600,6 +705,419 @@ describe("reorderPhotosForActor", () => {
 			where: { id: "photo-1" },
 			data: { sortOrder: 1 },
 		});
-		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v1");
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+	});
+});
+
+describe("createPhotoSetForActor", () => {
+	test("rejects non-primary owners before parsing input", async () => {
+		await expect(
+			createPhotoSetForActor({ title: "x" }, standardViewer),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("rejects invalid payloads", async () => {
+		await expect(createPhotoSetForActor(null, primaryOwner)).rejects.toThrow(
+			"照片集参数无效",
+		);
+		await expect(
+			createPhotoSetForActor({ takenAt: "2025-13" }, primaryOwner),
+		).rejects.toThrow("拍摄日期格式必须为");
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("creates the set, uses the shared next sortOrder and clears the cache", async () => {
+		prisma.photoWallItem.aggregate.mockResolvedValue({
+			_max: { sortOrder: 2 },
+		} as never);
+		prisma.photoSet.aggregate.mockResolvedValue({
+			_max: { sortOrder: 5 },
+		} as never);
+		prisma.photoSet.create.mockImplementation(
+			async ({ data }: { data: Record<string, unknown> }) => photoSetRow(data),
+		);
+
+		const result = await createPhotoSetForActor(
+			{
+				title: "  海边的一天  ",
+				titleEn: "A day by the sea",
+				tags: ["旅行", "旅行", "夏天"],
+				takenAt: "2025-07",
+				accent: "mint",
+				pinned: true,
+				visible: true,
+			},
+			primaryOwner,
+		);
+
+		const createInput = prisma.photoSet.create.mock.calls[0]?.[0] as {
+			data: Record<string, unknown>;
+		};
+		expect(createInput.data).toMatchObject({
+			title: "海边的一天",
+			titleEn: "A day by the sea",
+			tags: ["旅行", "夏天"],
+			takenAt: "2025-07",
+			accent: "mint",
+			pinned: true,
+			visible: true,
+			sortOrder: 6,
+			updatedBy: "owner-1",
+		});
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+		expect(result).toMatchObject({
+			id: "set-1",
+			title: "海边的一天",
+			tags: ["旅行", "夏天"],
+			accent: "mint",
+		});
+	});
+});
+
+describe("addPhotoSetItemForActor", () => {
+	test("rejects non-primary owners and invalid set ids", async () => {
+		await expect(
+			addPhotoSetItemForActor("set-1", {}, standardViewer),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		await expect(
+			addPhotoSetItemForActor("   ", { dataUrl: "x" }, primaryOwner),
+		).rejects.toThrow("照片集 ID 无效");
+	});
+
+	test("rejects missing sets and sets that already have nine photos", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(null as never);
+		await expect(
+			addPhotoSetItemForActor("set-1", { dataUrl: "x" }, primaryOwner),
+		).rejects.toThrow("照片集不存在");
+
+		prisma.photoSet.findUnique.mockResolvedValue(photoSetRow() as never);
+		prisma.photoWallItem.count.mockResolvedValue(9 as never);
+		await expect(
+			addPhotoSetItemForActor(
+				"set-1",
+				{ dataUrl: await makePngDataUrl() },
+				primaryOwner,
+			),
+		).rejects.toThrow("照片集最多 9 张照片");
+		expect(uploadToImageKitMock).not.toHaveBeenCalled();
+	});
+
+	test("adds a photo with an explicit sortOrder and skips photo metadata validation", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(photoSetRow() as never);
+		prisma.photoWallItem.count.mockResolvedValue(2 as never);
+		prisma.photoWallItem.create.mockImplementation(
+			async ({ data }: { data: Record<string, unknown> }) =>
+				photoRow({ ...data, tags: [] }),
+		);
+
+		const result = await addPhotoSetItemForActor(
+			"set-1",
+			{
+				dataUrl: await makePngDataUrl(),
+				fileName: "sea.png",
+				sortOrder: 3,
+				title: "ignored",
+				takenAt: "invalid",
+			},
+			primaryOwner,
+		);
+
+		const createInput = prisma.photoWallItem.create.mock.calls[0]?.[0] as {
+			data: Record<string, unknown>;
+		};
+		expect(createInput.data).toMatchObject({
+			setId: "set-1",
+			sortOrder: 3,
+			title: "",
+			takenAt: "",
+			tags: [],
+		});
+		expect(prisma.photoWallItem.aggregate).not.toHaveBeenCalled();
+		expect(result.setId).toBe("set-1");
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+	});
+
+	test("computes the next sortOrder within the set when none is provided", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(photoSetRow() as never);
+		prisma.photoWallItem.count.mockResolvedValue(1 as never);
+		prisma.photoWallItem.aggregate.mockResolvedValue({
+			_max: { sortOrder: 2 },
+		} as never);
+		prisma.photoWallItem.create.mockImplementation(
+			async ({ data }: { data: Record<string, unknown> }) =>
+				photoRow({ ...data, tags: [] }),
+		);
+
+		await addPhotoSetItemForActor(
+			"set-1",
+			{ dataUrl: await makePngDataUrl() },
+			primaryOwner,
+		);
+
+		expect(prisma.photoWallItem.aggregate).toHaveBeenCalledWith({
+			where: { setId: "set-1" },
+			_max: { sortOrder: true },
+		});
+		const createInput = prisma.photoWallItem.create.mock.calls[0]?.[0] as {
+			data: Record<string, unknown>;
+		};
+		expect(createInput.data.sortOrder).toBe(3);
+	});
+});
+
+describe("updatePhotoSetForActor", () => {
+	test("rejects non-primary owners and invalid input", async () => {
+		await expect(
+			updatePhotoSetForActor("set-1", { title: "x" }, standardViewer),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		await expect(
+			updatePhotoSetForActor("  ", { title: "x" }, primaryOwner),
+		).rejects.toThrow("照片集 ID 无效");
+		await expect(
+			updatePhotoSetForActor("set-1", { takenAt: "bad" }, primaryOwner),
+		).rejects.toThrow("拍摄日期格式必须为");
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("throws when the set does not exist", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(null as never);
+
+		await expect(
+			updatePhotoSetForActor("set-1", { title: "x" }, primaryOwner),
+		).rejects.toThrow("照片集不存在");
+		expect(prisma.photoSet.update).not.toHaveBeenCalled();
+	});
+
+	test("updates shared metadata and clears the cache", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(photoSetRow() as never);
+		prisma.photoSet.update.mockImplementation(
+			async ({ data }: { data: Record<string, unknown> }) =>
+				photoSetRow({ ...data, visible: false }),
+		);
+
+		const result = await updatePhotoSetForActor(
+			"set-1",
+			{
+				title: "海风",
+				caption: "第一次看海",
+				takenAt: " 2025-07 ",
+				accent: "butter",
+				pinned: true,
+				visible: false,
+			},
+			primaryOwner,
+		);
+
+		const updateInput = prisma.photoSet.update.mock.calls[0]?.[0] as {
+			where: { id: string };
+			data: Record<string, unknown>;
+		};
+		expect(updateInput.where).toEqual({ id: "set-1" });
+		expect(updateInput.data).toMatchObject({
+			title: "海风",
+			caption: "第一次看海",
+			takenAt: "2025-07",
+			accent: "butter",
+			pinned: true,
+			visible: false,
+			updatedBy: "owner-1",
+		});
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+		expect(result).toMatchObject({ title: "海风", visible: false });
+	});
+});
+
+describe("deletePhotoSetForActor", () => {
+	test("rejects non-primary owners", async () => {
+		await expect(
+			deletePhotoSetForActor("set-1", promotedOwner),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("returns false for invalid ids or missing sets", async () => {
+		await expect(deletePhotoSetForActor("  ", primaryOwner)).resolves.toBe(
+			false,
+		);
+		prisma.photoSet.findUnique.mockResolvedValue(null as never);
+		await expect(deletePhotoSetForActor("missing", primaryOwner)).resolves.toBe(
+			false,
+		);
+		expect(prisma.$transaction).not.toHaveBeenCalled();
+	});
+
+	test("deletes items and set in a transaction, clears cache and removes files", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(
+			photoSetRow({
+				items: [{ fileId: "file-1" }, { fileId: null }, { fileId: "file-2" }],
+			}) as never,
+		);
+
+		await expect(deletePhotoSetForActor("set-1", primaryOwner)).resolves.toBe(
+			true,
+		);
+
+		expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+		expect(prisma.photoWallItem.deleteMany).toHaveBeenCalledWith({
+			where: { setId: "set-1" },
+		});
+		expect(prisma.photoSet.deleteMany).toHaveBeenCalledWith({
+			where: { id: "set-1" },
+		});
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+		expect(deleteImageKitFilesMock).toHaveBeenCalledWith(["file-1", "file-2"]);
+	});
+
+	test("skips ImageKit cleanup when no file ids exist", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(
+			photoSetRow({ items: [{ fileId: null }] }) as never,
+		);
+
+		await expect(deletePhotoSetForActor("set-1", primaryOwner)).resolves.toBe(
+			true,
+		);
+		expect(deleteImageKitFilesMock).not.toHaveBeenCalled();
+	});
+
+	test("warns but still returns true when ImageKit cleanup fails", async () => {
+		const warnSpy = rstest.spyOn(console, "warn").mockImplementation(() => {});
+		prisma.photoSet.findUnique.mockResolvedValue(
+			photoSetRow({ items: [{ fileId: "file-1" }] }) as never,
+		);
+		deleteImageKitFilesMock.mockRejectedValue(
+			new Error("imagekit down") as never,
+		);
+
+		await expect(deletePhotoSetForActor("set-1", primaryOwner)).resolves.toBe(
+			true,
+		);
+		expect(warnSpy).toHaveBeenCalled();
+		warnSpy.mockRestore();
+	});
+});
+
+describe("reorderPhotoSetItemsForActor", () => {
+	test("rejects non-primary owners", async () => {
+		await expect(
+			reorderPhotoSetItemsForActor("set-1", ["photo-1"], standardViewer),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("returns false for unusable ids or too many photos", async () => {
+		await expect(
+			reorderPhotoSetItemsForActor("  ", ["p"], primaryOwner),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoSetItemsForActor("set-1", [], primaryOwner),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoSetItemsForActor(
+				"set-1",
+				Array.from({ length: 10 }, (_, index) => `p-${index}`),
+				primaryOwner,
+			),
+		).resolves.toBe(false);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("returns false when the set is missing", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(null as never);
+
+		await expect(
+			reorderPhotoSetItemsForActor("set-1", ["photo-1"], primaryOwner),
+		).resolves.toBe(false);
+		expect(prisma.$transaction).not.toHaveBeenCalled();
+	});
+
+	test("deduplicates and updates sortOrder within the set in one transaction", async () => {
+		prisma.photoSet.findUnique.mockResolvedValue(photoSetRow() as never);
+
+		await expect(
+			reorderPhotoSetItemsForActor(
+				"set-1",
+				["photo-2", "photo-1", "photo-2"],
+				primaryOwner,
+			),
+		).resolves.toBe(true);
+
+		expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+		expect(prisma.photoWallItem.updateMany).toHaveBeenNthCalledWith(1, {
+			where: { id: "photo-2", setId: "set-1" },
+			data: { sortOrder: 0 },
+		});
+		expect(prisma.photoWallItem.updateMany).toHaveBeenNthCalledWith(2, {
+			where: { id: "photo-1", setId: "set-1" },
+			data: { sortOrder: 1 },
+		});
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
+	});
+});
+
+describe("reorderPhotoWallEntriesForActor", () => {
+	test("rejects non-primary owners", async () => {
+		await expect(
+			reorderPhotoWallEntriesForActor(
+				[{ kind: "photo", id: "photo-1" }],
+				standardViewer,
+			),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("returns false for empty or invalid entries", async () => {
+		await expect(
+			reorderPhotoWallEntriesForActor([], primaryOwner),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoWallEntriesForActor(
+				Array.from({ length: 501 }, (_, index) => ({
+					kind: "photo" as const,
+					id: `photo-${index}`,
+				})),
+				primaryOwner,
+			),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoWallEntriesForActor(
+				[{ kind: "photo", id: "" }],
+				primaryOwner,
+			),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoWallEntriesForActor(
+				[{ kind: "other" as never, id: "x" }],
+				primaryOwner,
+			),
+		).resolves.toBe(false);
+		await expect(
+			reorderPhotoWallEntriesForActor([null as never], primaryOwner),
+		).resolves.toBe(false);
+		expect(getPrismaMock).not.toHaveBeenCalled();
+	});
+
+	test("updates sets and photos in one transaction and clears the cache", async () => {
+		await expect(
+			reorderPhotoWallEntriesForActor(
+				[
+					{ kind: "set", id: "set-1" },
+					{ kind: "photo", id: "photo-1" },
+					{ kind: "set", id: "set-1" },
+				],
+				primaryOwner,
+			),
+		).resolves.toBe(true);
+
+		expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+		expect(prisma.photoSet.update).toHaveBeenCalledWith({
+			where: { id: "set-1" },
+			data: { sortOrder: 0 },
+		});
+		expect(prisma.photoWallItem.update).toHaveBeenCalledWith({
+			where: { id: "photo-1" },
+			data: { sortOrder: 1 },
+		});
+		expect(deleteCacheKeyMock).toHaveBeenCalledWith("site:photo-wall:v2");
 	});
 });
