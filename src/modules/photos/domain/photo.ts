@@ -12,9 +12,12 @@ export type PhotoAccent = (typeof PHOTO_ACCENTS)[number];
 
 export type PhotoSpan = "square" | "wide" | "tall";
 
+export const PHOTO_SET_MAX_ITEMS = 9;
+
 /** 照片墙展示模型：公开页与管理端共用，网址已在服务端拼好 */
 export interface PhotoWallItemView {
 	id: string;
+	setId: string | null;
 	imagePath: string;
 	width: number;
 	height: number;
@@ -39,6 +42,40 @@ export interface PhotoWallItemView {
 	createdAt: string;
 	updatedAt: string;
 }
+
+/** 照片集展示模型：共享元数据 + 集合内照片列表 */
+export interface PhotoSetView {
+	id: string;
+	title: string;
+	titleEn: string;
+	caption: string;
+	captionEn: string;
+	takenAt: string;
+	location: string;
+	locationEn: string;
+	tags: string[];
+	accent: PhotoAccent;
+	pinned: boolean;
+	visible: boolean;
+	sortOrder: number;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface PhotoWallPhotoEntryView {
+	kind: "photo";
+	item: PhotoWallItemView;
+}
+
+export interface PhotoWallSetEntryView {
+	kind: "set";
+	set: PhotoSetView;
+	items: PhotoWallItemView[];
+}
+
+export type PhotoWallEntryView =
+	| PhotoWallPhotoEntryView
+	| PhotoWallSetEntryView;
 
 export const PHOTO_ACCENT_COLORS: Record<PhotoAccent, string> = {
 	sakura: "#e8b4c4",

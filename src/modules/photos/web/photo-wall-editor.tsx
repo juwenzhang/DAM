@@ -1,4 +1,11 @@
-import { ImagePlus, Loader2, Upload } from "lucide-react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	ImagePlus,
+	Loader2,
+	Upload,
+	X,
+} from "lucide-react";
 import type { ChangeEvent, CSSProperties, DragEvent, FormEvent } from "react";
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
@@ -13,22 +20,41 @@ import {
 	PHOTO_ACCENT_COLORS,
 	PHOTO_ACCENTS,
 	PHOTO_LAYOUTS,
+	PHOTO_SET_MAX_ITEMS,
 	type PhotoAccent,
 	type PhotoLayout,
+	type PhotoSetView,
 	type PhotoWallItemView,
 	photoLocalizedText,
 	splitPhotoTags,
 } from "#/modules/photos/domain/photo";
 import { compressPhotoToDataUrl } from "#/modules/photos/web/compress-photo";
-import { createPhotoFn, updatePhotoFn } from "#/modules/photos/web/functions";
+import {
+	addPhotoSetItemFn,
+	createPhotoFn,
+	createPhotoSetFn,
+	deletePhotoSetFn,
+	reorderPhotoSetItemsFn,
+	updatePhotoFn,
+	updatePhotoSetFn,
+} from "#/modules/photos/web/functions";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const inputClass =
 	"w-full rounded-xl border border-(--line) bg-(--chip-bg) px-3 py-2 text-sm text-(--ink) outline-none transition-colors placeholder:text-(--ink-soft)/60 focus:border-(--sakura)";
 
+interface EditorPhoto {
+	key: string;
+	fileName: string;
+	dataUrl: string;
+	previewUrl: string;
+}
+
 export interface PhotoWallEditorProps {
-	mode: "create" | "edit";
+	mode: "create" | "edit" | "edit-set";
 	item?: PhotoWallItemView | null;
+	photoSet?: PhotoSetView | null;
+	setItems?: PhotoWallItemView[];
 	onClose: () => void;
 	onSaved: () => void | Promise<void>;
 }
@@ -36,35 +62,44 @@ export interface PhotoWallEditorProps {
 export function PhotoWallEditor({
 	mode,
 	item,
+	photoSet,
+	setItems = [],
 	onClose,
 	onSaved,
 }: PhotoWallEditorProps) {
 	const m = useM();
 	const locale = useLocale();
-	const initialTitle = item?.title ?? "";
-	const [title, setTitle] = useState(initialTitle);
-	const [titleEn, setTitleEn] = useState(item?.titleEn ?? "");
-	const [caption, setCaption] = useState(item?.caption ?? "");
-	const [captionEn, setCaptionEn] = useState(item?.captionEn ?? "");
-	const [takenAt, setTakenAt] = useState(item?.takenAt ?? "");
-	const [location, setLocation] = useState(item?.location ?? "");
-	const [locationEn, setLocationEn] = useState(item?.locationEn ?? "");
-	const [tagsText, setTagsText] = useState(item?.tags.join("，") ?? "");
+	const isSetEdit = mode === "edit-set";
+	const metaSource = isSetEdit ? photoSet : item;
+	const [title, setTitle] = useState(metaSource?.title ?? "");
+	const [titleEn, setTitleEn] = useState(metaSource?.titleEn ?? "");
+	const [caption, setCaption] = useState(metaSource?.caption ?? "");
+	const [captionEn, setCaptionEn] = useState(metaSource?.captionEn ?? "");
+	const [takenAt, setTakenAt] = useState(metaSource?.takenAt ?? "");
+	const [location, setLocation] = useState(metaSource?.location ?? "");
+	const [locationEn, setLocationEn] = useState(metaSource?.locationEn ?? "");
+	const [tagsText, setTagsText] = useState((metaSource?.tags ?? []).join("，"));
 	const [layout, setLayout] = useState<PhotoLayout>(item?.layout ?? "auto");
-	const [accent, setAccent] = useState<PhotoAccent>(item?.accent ?? "sakura");
-	const [pinned, setPinned] = useState(item?.pinned ?? false);
-	const [visible, setVisible] = useState(item?.visible ?? true);
-	const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-	const [fileName, setFileName] = useState<string | null>(null);
-	const [previewUrl, setPreviewUrl] = useState<string | null>(
-		item?.thumbUrl ?? null,
+	const [accent, setAccent] = useState<PhotoAccent>(
+		metaSource?.accent ?? "sakura",
 	);
+	const [pinned, setPinned] = useState(metaSource?.pinned ?? false);
+	const [visible, setVisible] = useState(metaSource?.visible ?? true);
+	const [photos, setPhotos] = useState<EditorPhoto[]>([]);
+	const [orderItems, setOrderItems] = useState<PhotoWallItemView[]>(setItems);
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [processing, setProcessing] = useState(false);
+	const [progress, setProgress] = useState<{
+		current: number;
+		total: number;
+	} | null>(null);
 	const accentColor = PHOTO_ACCENT_COLORS[accent];
 	const previewTitle =
 		photoLocalizedText(locale, title, titleEn) || m.photos_untitled();
+	const isSetCreate = mode === "create" && photos.length > 1;
+	const isSetMode = isSetCreate || isSetEdit;
+	const showLayout = !isSetMode;
 	const layoutLabel = (value: PhotoLayout) => {
 		switch (value) {
 			case "square":
@@ -108,26 +143,68 @@ export function PhotoWallEditor({
 		return message;
 	};
 
-	const handleFile = async (file: File | undefined) => {
+	const moveEditorPhoto = (index: number, direction: -1 | 1) => {
+		setPhotos((current) => {
+			const target = index + direction;
+			if (target < 0 || target >= current.length) return current;
+			const next = [...current];
+			const from = next[index];
+			const to = next[target];
+			if (!from || !to) return current;
+			next[index] = to;
+			next[target] = from;
+			return next;
+		});
+	};
+
+	const moveOrderItem = (index: number, direction: -1 | 1) => {
+		setOrderItems((current) => {
+			const target = index + direction;
+			if (target < 0 || target >= current.length) return current;
+			const next = [...current];
+			const from = next[index];
+			const to = next[target];
+			if (!from || !to) return current;
+			next[index] = to;
+			next[target] = from;
+			return next;
+		});
+	};
+
+	const handleFiles = async (fileList: FileList | File[]) => {
 		setError(null);
-		if (!file) return;
-		if (!/^image\/(webp|png|jpeg)$/i.test(file.type)) {
-			setError(m.photos_form_upload_error_type());
-			return;
+		const files = Array.from(fileList);
+		if (files.length === 0) return;
+		for (const file of files) {
+			if (!/^image\/(webp|png|jpeg)$/i.test(file.type)) {
+				setError(m.photos_form_upload_error_type());
+				return;
+			}
+			if (file.size > MAX_PHOTO_BYTES) {
+				setError(m.photos_form_upload_error_size());
+				return;
+			}
 		}
-		if (file.size > MAX_PHOTO_BYTES) {
-			setError(m.photos_form_upload_error_size());
+		if (files.length > PHOTO_SET_MAX_ITEMS) {
+			setError(m.photos_form_set_too_many());
 			return;
 		}
 		setProcessing(true);
-		setImageDataUrl(null);
-		setPreviewUrl(null);
-		setFileName(null);
+		setPhotos([]);
 		try {
-			const dataUrl = await compressPhotoToDataUrl(file);
-			setImageDataUrl(dataUrl);
-			setPreviewUrl(dataUrl);
-			setFileName(file.name);
+			const next: EditorPhoto[] = [];
+			for (let index = 0; index < files.length; index += 1) {
+				const file = files[index];
+				if (!file) continue;
+				const dataUrl = await compressPhotoToDataUrl(file);
+				next.push({
+					key: `${file.name}-${file.size}-${index}`,
+					fileName: file.name,
+					dataUrl,
+					previewUrl: dataUrl,
+				});
+			}
+			setPhotos(next);
 		} catch (cause) {
 			console.error("[photos] 处理照片失败：", cause);
 			setError(
@@ -139,50 +216,95 @@ export function PhotoWallEditor({
 	};
 
 	const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-		void handleFile(event.target.files?.[0]);
+		void handleFiles(event.target.files ?? []);
+		event.target.value = "";
 	};
 
 	const handleDrop = (event: DragEvent<HTMLDivElement>) => {
 		event.preventDefault();
-		void handleFile(event.dataTransfer.files?.[0]);
+		if (mode === "create") void handleFiles(event.dataTransfer.files);
 	};
 
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (saving || processing) return;
 		setError(null);
-		if (mode === "create" && !imageDataUrl) {
+		if (mode === "create" && photos.length === 0) {
 			setError(m.photos_form_image_required());
 			return;
 		}
 		setSaving(true);
+		setProgress(null);
 		try {
-			const payload = {
+			const sharedPayload = {
 				title,
 				titleEn,
 				caption,
 				captionEn,
-				alt: item?.alt ?? "",
-				altEn: item?.altEn ?? "",
 				takenAt,
 				location,
 				locationEn,
 				tags: splitPhotoTags(tagsText),
-				layout,
 				accent,
 				pinned,
 				visible,
 			};
-			if (mode === "create") {
+			const photoPayload = {
+				...sharedPayload,
+				alt: item?.alt ?? "",
+				altEn: item?.altEn ?? "",
+				layout,
+			};
+			if (isSetEdit && photoSet) {
+				await updatePhotoSetFn({
+					data: { id: photoSet.id, photoSet: sharedPayload },
+				});
+				const originalOrder = setItems.map((entry) => entry.id).join(",");
+				const nextOrder = orderItems.map((entry) => entry.id).join(",");
+				if (originalOrder !== nextOrder) {
+					await reorderPhotoSetItemsFn({
+						data: {
+							setId: photoSet.id,
+							ids: orderItems.map((entry) => entry.id),
+						},
+					});
+				}
+			} else if (mode === "edit" && item) {
+				await updatePhotoFn({
+					data: { id: item.id, photo: photoPayload },
+				});
+			} else if (photos.length === 1 && photos[0]) {
 				await createPhotoFn({
 					data: {
-						...payload,
-						dataUrl: imageDataUrl,
-						fileName,
+						...photoPayload,
+						dataUrl: photos[0].dataUrl,
+						fileName: photos[0].fileName,
 					},
 				});
-			} else if (item) {
-				await updatePhotoFn({ data: { id: item.id, photo: payload } });
+			} else if (photos.length > 1) {
+				const createdSet = await createPhotoSetFn({ data: sharedPayload });
+				try {
+					for (let index = 0; index < photos.length; index += 1) {
+						const photo = photos[index];
+						if (!photo) continue;
+						setProgress({ current: index + 1, total: photos.length });
+						await addPhotoSetItemFn({
+							data: {
+								setId: createdSet.id,
+								dataUrl: photo.dataUrl,
+								fileName: photo.fileName,
+								sortOrder: index,
+							},
+						});
+					}
+				} catch (uploadError) {
+					try {
+						await deletePhotoSetFn({ data: { id: createdSet.id } });
+					} catch (rollbackError) {
+						console.error("[photos] 回滚照片集失败：", rollbackError);
+					}
+					throw uploadError;
+				}
 			}
 			await onSaved();
 		} catch (cause) {
@@ -190,19 +312,36 @@ export function PhotoWallEditor({
 			setError(resolveErrorMessage(cause, m.photos_form_save_error()));
 		} finally {
 			setSaving(false);
+			setProgress(null);
 		}
 	};
 
+	const dialogTitle = isSetEdit
+		? m.photos_editor_edit_set_title()
+		: mode === "edit"
+			? m.photos_editor_edit_title()
+			: isSetCreate
+				? m.photos_editor_create_set_title()
+				: m.photos_editor_create_title();
+	const submitLabel = processing
+		? m.photos_form_processing()
+		: saving
+			? progress
+				? m.photos_form_uploading(progress)
+				: m.photos_form_saving()
+			: isSetMode
+				? m.photos_form_save_set()
+				: m.photos_form_save();
+	const busy = saving || processing;
+
 	return (
-		<Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+		<Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
 			<DialogContent className="max-h-[92vh] w-[min(94vw,820px)] max-w-none overflow-y-auto rounded-2xl p-6">
 				<DialogTitle className="display-title text-xl font-bold text-(--ink)">
-					{mode === "create"
-						? m.photos_editor_create_title()
-						: m.photos_editor_edit_title()}
+					{dialogTitle}
 				</DialogTitle>
 				<DialogDescription className="mt-1.5 text-sm text-(--ink-soft)">
-					{m.photos_editor_desc()}
+					{isSetMode ? m.photos_editor_desc_set() : m.photos_editor_desc()}
 				</DialogDescription>
 
 				<form className="mt-5 space-y-5" onSubmit={handleSubmit}>
@@ -214,22 +353,111 @@ export function PhotoWallEditor({
 						<div
 							onDragOver={(event) => event.preventDefault()}
 							onDrop={handleDrop}
-							className="flex flex-col gap-4 rounded-2xl border border-dashed border-(--line-strong) bg-(--chip-bg)/50 p-4 sm:flex-row sm:items-center"
+							className="flex flex-col gap-4 rounded-2xl border border-dashed border-(--line-strong) bg-(--chip-bg)/50 p-4 sm:flex-row sm:items-start"
 						>
-							<div
-								className="photo-editor-preview"
-								style={{ "--photo-accent": accentColor } as CSSProperties}
-							>
-								<span aria-hidden="true" className="photo-tape" />
-								{previewUrl ? (
-									<img
-										src={previewUrl}
-										alt={previewTitle}
-										className="h-full w-full object-cover"
-									/>
+							<div className="w-full shrink-0 sm:w-auto">
+								{mode === "create" && photos.length > 1 ? (
+									<div className="grid w-full max-w-[220px] grid-cols-3 gap-1.5">
+										{photos.map((photo, index) => (
+											<div
+												key={photo.key}
+												className="relative aspect-square overflow-hidden rounded-lg border border-(--line) bg-(--void-soft)"
+											>
+												<img
+													src={photo.previewUrl}
+													alt={previewTitle}
+													className="h-full w-full object-cover"
+												/>
+												<button
+													type="button"
+													aria-label={m.photos_form_remove_photo()}
+													disabled={busy}
+													onClick={() =>
+														setPhotos((current) =>
+															current.filter(
+																(entry) => entry.key !== photo.key,
+															),
+														)
+													}
+													className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-black/60 text-white outline-none hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-(--sakura)"
+												>
+													<X size={11} aria-hidden="true" />
+												</button>
+												<div className="absolute bottom-1 left-1 right-1 flex items-center justify-between">
+													<button
+														type="button"
+														aria-label={m.photos_form_move_photo_left()}
+														disabled={busy || index === 0}
+														onClick={() => moveEditorPhoto(index, -1)}
+														className="flex size-5 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-30"
+													>
+														<ChevronLeft size={11} aria-hidden="true" />
+													</button>
+													<button
+														type="button"
+														aria-label={m.photos_form_move_photo_right()}
+														disabled={busy || index === photos.length - 1}
+														onClick={() => moveEditorPhoto(index, 1)}
+														className="flex size-5 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-30"
+													>
+														<ChevronRight size={11} aria-hidden="true" />
+													</button>
+												</div>
+											</div>
+										))}
+									</div>
+								) : isSetEdit ? (
+									<div className="grid w-full max-w-[220px] grid-cols-3 gap-1.5">
+										{orderItems.map((entry, index) => (
+											<div
+												key={entry.id}
+												className="relative aspect-square overflow-hidden rounded-lg border border-(--line) bg-(--void-soft)"
+											>
+												<img
+													src={entry.thumbUrl}
+													alt={previewTitle}
+													className="h-full w-full object-cover"
+												/>
+												<div className="absolute bottom-1 left-1 right-1 flex items-center justify-between">
+													<button
+														type="button"
+														aria-label={m.photos_form_move_photo_left()}
+														disabled={busy || index === 0}
+														onClick={() => moveOrderItem(index, -1)}
+														className="flex size-5 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-30"
+													>
+														<ChevronLeft size={11} aria-hidden="true" />
+													</button>
+													<button
+														type="button"
+														aria-label={m.photos_form_move_photo_right()}
+														disabled={busy || index === orderItems.length - 1}
+														onClick={() => moveOrderItem(index, 1)}
+														className="flex size-5 items-center justify-center rounded-full bg-black/60 text-white disabled:opacity-30"
+													>
+														<ChevronRight size={11} aria-hidden="true" />
+													</button>
+												</div>
+											</div>
+										))}
+									</div>
 								) : (
-									<div className="flex h-full w-full items-center justify-center text-(--ink-soft)">
-										<ImagePlus size={28} aria-hidden="true" />
+									<div
+										className="photo-editor-preview"
+										style={{ "--photo-accent": accentColor } as CSSProperties}
+									>
+										<span aria-hidden="true" className="photo-tape" />
+										{photos[0]?.previewUrl || item?.thumbUrl ? (
+											<img
+												src={photos[0]?.previewUrl ?? item?.thumbUrl ?? ""}
+												alt={previewTitle}
+												className="h-full w-full object-cover"
+											/>
+										) : (
+											<div className="flex h-full w-full items-center justify-center text-(--ink-soft)">
+												<ImagePlus size={28} aria-hidden="true" />
+											</div>
+										)}
 									</div>
 								)}
 							</div>
@@ -240,6 +468,8 @@ export function PhotoWallEditor({
 											id="photo-wall-upload-input"
 											type="file"
 											accept="image/webp,image/png,image/jpeg"
+											multiple
+											disabled={busy}
 											className="sr-only"
 											onChange={handleInputChange}
 										/>
@@ -248,17 +478,22 @@ export function PhotoWallEditor({
 											className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-(--line) bg-(--void-soft)/60 px-3 py-1.5 text-xs text-(--ink) transition-colors hover:border-(--sakura)"
 										>
 											<Upload size={14} aria-hidden="true" />
-											{previewUrl
-												? m.photos_form_change_image()
-												: m.photos_form_choose_image()}
+											{photos.length > 0
+												? m.photos_form_change_images()
+												: m.photos_form_choose_images()}
 										</label>
 										<p className="text-[11px] text-(--ink-soft)">
 											{m.photos_form_image_hint()}
 										</p>
+										<p className="text-[11px] text-(--ink-soft)">
+											{m.photos_form_set_hint()}
+										</p>
 									</>
 								) : (
 									<p className="text-[11px] text-(--ink-soft)">
-										{m.photos_form_image_fixed()}
+										{isSetEdit
+											? m.photos_form_set_items_fixed()
+											: m.photos_form_image_fixed()}
 									</p>
 								)}
 								<p className="font-[Kalam] text-sm text-(--ink-soft)">
@@ -302,7 +537,7 @@ export function PhotoWallEditor({
 								value={caption}
 								onChange={(event) => setCaption(event.target.value)}
 								placeholder={m.photos_form_caption_placeholder()}
-								maxLength={500}
+								maxLength={isSetMode ? 1000 : 500}
 							/>
 						</label>
 						<label className="space-y-1.5 sm:col-span-2">
@@ -314,7 +549,7 @@ export function PhotoWallEditor({
 								value={captionEn}
 								onChange={(event) => setCaptionEn(event.target.value)}
 								placeholder={m.photos_form_caption_placeholder()}
-								maxLength={500}
+								maxLength={isSetMode ? 1000 : 500}
 							/>
 						</label>
 						<label className="space-y-1.5">
@@ -370,24 +605,26 @@ export function PhotoWallEditor({
 					</div>
 
 					<div className="grid gap-4 sm:grid-cols-2">
-						<label className="space-y-1.5">
-							<span className="font-mono text-[11px] text-(--ink-soft)">
-								{m.photos_form_layout()}
-							</span>
-							<select
-								className={inputClass}
-								value={layout}
-								onChange={(event) =>
-									setLayout(event.target.value as PhotoLayout)
-								}
-							>
-								{PHOTO_LAYOUTS.map((value) => (
-									<option key={value} value={value}>
-										{layoutLabel(value)}
-									</option>
-								))}
-							</select>
-						</label>
+						{showLayout && (
+							<label className="space-y-1.5">
+								<span className="font-mono text-[11px] text-(--ink-soft)">
+									{m.photos_form_layout()}
+								</span>
+								<select
+									className={inputClass}
+									value={layout}
+									onChange={(event) =>
+										setLayout(event.target.value as PhotoLayout)
+									}
+								>
+									{PHOTO_LAYOUTS.map((value) => (
+										<option key={value} value={value}>
+											{layoutLabel(value)}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
 						<div className="space-y-2">
 							<span className="font-mono text-[11px] text-(--ink-soft)">
 								{m.photos_form_accent()}
@@ -447,24 +684,20 @@ export function PhotoWallEditor({
 							type="button"
 							variant="outline"
 							size="sm"
-							disabled={saving || processing}
+							disabled={busy}
 							onClick={onClose}
 						>
 							{m.photos_form_cancel()}
 						</Button>
-						<Button type="submit" size="sm" disabled={saving || processing}>
-							{(saving || processing) && (
+						<Button type="submit" size="sm" disabled={busy}>
+							{busy && (
 								<Loader2
 									size={14}
 									className="animate-spin"
 									aria-hidden="true"
 								/>
 							)}
-							{processing
-								? m.photos_form_processing()
-								: saving
-									? m.photos_form_saving()
-									: m.photos_form_save()}
+							{submitLabel}
 						</Button>
 					</div>
 				</form>

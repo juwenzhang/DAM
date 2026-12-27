@@ -5,6 +5,7 @@ import {
 	normalizePhotoLayout,
 	normalizePhotoTags,
 	normalizePhotoTakenAt,
+	PHOTO_SET_MAX_ITEMS,
 	photoLocalizedText,
 	photoOffsetPx,
 	photoTiltDegrees,
@@ -36,6 +37,10 @@ describe("resolvePhotoSpan", () => {
 });
 
 describe("photo layout helpers", () => {
+	test("caps a photo set at nine photos", () => {
+		expect(PHOTO_SET_MAX_ITEMS).toBe(9);
+	});
+
 	test("normalizes tags with trim, lowercase dedupe and limits", () => {
 		expect(
 			normalizePhotoTags([

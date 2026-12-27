@@ -38,7 +38,7 @@ export const Route = createFileRoute("/about/photos")({
 			getPhotoWallFn(),
 			getPhotoWallAdminFn(),
 		]);
-		return { photos, admin };
+		return { entries: photos, admin };
 	},
 	pendingComponent: PageSkeleton,
 	errorComponent: RouteError,
@@ -46,11 +46,11 @@ export const Route = createFileRoute("/about/photos")({
 });
 
 function PhotoWallPage() {
-	const { photos, admin } = Route.useLoaderData();
+	const { entries, admin } = Route.useLoaderData();
 	return (
 		<PhotoWall
-			items={photos}
-			adminItems={admin.items}
+			entries={entries}
+			adminEntries={admin.entries}
 			canEdit={admin.allowed}
 		/>
 	);

@@ -201,8 +201,34 @@ model SiteProfile {
   @@map("site_profile")
 }
 
+model PhotoSet {
+  id         String          @id @default(uuid()) @db.Uuid
+  title      String          @default("")
+  titleEn    String          @default("") @map("title_en")
+  caption    String          @default("")
+  captionEn  String          @default("") @map("caption_en")
+  takenAt    String          @default("") @map("taken_at")
+  location   String          @default("")
+  locationEn String          @default("") @map("location_en")
+  tags       Json            @default("[]")
+  accent     String          @default("sakura")
+  pinned     Boolean         @default(false)
+  visible    Boolean         @default(true)
+  sortOrder  Int             @default(0) @map("sort_order")
+  metadata   Json            @default("{}")
+  updatedBy  String?         @map("updated_by")
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+  items      PhotoWallItem[]
+
+  @@index([visible, pinned, sortOrder])
+  @@map("photo_sets")
+}
+
 model PhotoWallItem {
   id        String   @id @default(uuid()) @db.Uuid
+  setId     String?  @map("set_id") @db.Uuid
+  set       PhotoSet? @relation(fields: [setId], references: [id], onDelete: Cascade)
   fileId    String?  @map("file_id")
   imagePath String   @map("image_path")
   width     Int      @default(0)
@@ -227,6 +253,7 @@ model PhotoWallItem {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  @@index([setId, sortOrder])
   @@index([visible, pinned, sortOrder])
   @@map("photo_wall_items")
 }

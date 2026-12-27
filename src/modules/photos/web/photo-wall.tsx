@@ -12,24 +12,62 @@ import { Button } from "#/components/ui/button";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import {
+	type PhotoSetView,
+	type PhotoWallEntryView,
 	type PhotoWallItemView,
 	photoYear,
 } from "#/modules/photos/domain/photo";
-import { deletePhotoFn, reorderPhotosFn, updatePhotoFn } from "./functions";
+import {
+	deletePhotoFn,
+	deletePhotoSetFn,
+	reorderPhotoWallEntriesFn,
+	updatePhotoFn,
+	updatePhotoSetFn,
+} from "./functions";
 import { PhotoWallCard } from "./photo-wall-card";
 import { PhotoWallEditor } from "./photo-wall-editor";
 import { PhotoWallLightbox } from "./photo-wall-lightbox";
+import { PhotoWallSetCard } from "./photo-wall-set-card";
 
 export interface PhotoWallProps {
-	items: PhotoWallItemView[];
-	adminItems: PhotoWallItemView[];
+	entries: PhotoWallEntryView[];
+	adminEntries: PhotoWallEntryView[];
 	canEdit: boolean;
 }
 
 type EditorState =
 	| { mode: "create" }
 	| { mode: "edit"; item: PhotoWallItemView }
+	| { mode: "edit-set"; set: PhotoSetView; items: PhotoWallItemView[] }
 	| null;
+
+type LightboxTarget =
+	| { kind: "photo"; id: string }
+	| { kind: "set"; setId: string; index: number }
+	| null;
+
+function entryKey(entry: PhotoWallEntryView): string {
+	return entry.kind === "photo"
+		? `photo:${entry.item.id}`
+		: `set:${entry.set.id}`;
+}
+
+function entryRef(entry: PhotoWallEntryView): {
+	kind: "photo" | "set";
+	id: string;
+} {
+	return entry.kind === "photo"
+		? { kind: "photo", id: entry.item.id }
+		: { kind: "set", id: entry.set.id };
+}
+
+function entryTags(entry: PhotoWallEntryView): string[] {
+	return entry.kind === "photo" ? entry.item.tags : entry.set.tags;
+}
+
+function entryTakenAt(entry: PhotoWallEntryView): string {
+	return entry.kind === "photo" ? entry.item.takenAt : entry.set.takenAt;
+}
 
 function metadataPayload(
 	item: PhotoWallItemView,
@@ -54,6 +92,26 @@ function metadataPayload(
 	};
 }
 
+function setMetadataPayload(
+	set: PhotoSetView,
+	overrides: Partial<Pick<PhotoSetView, "visible" | "pinned">> = {},
+) {
+	return {
+		title: set.title,
+		titleEn: set.titleEn,
+		caption: set.caption,
+		captionEn: set.captionEn,
+		takenAt: set.takenAt,
+		location: set.location,
+		locationEn: set.locationEn,
+		tags: set.tags,
+		accent: set.accent,
+		pinned: set.pinned,
+		visible: set.visible,
+		...overrides,
+	};
+}
+
 const chipClass = (active: boolean) =>
 	cn(
 		"rounded-full border px-3 py-1 font-mono text-[11px] transition-colors",
@@ -62,26 +120,28 @@ const chipClass = (active: boolean) =>
 			: "border-transparent text-(--ink-soft) hover:text-(--ink)",
 	);
 
-export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
+export function PhotoWall({ entries, adminEntries, canEdit }: PhotoWallProps) {
 	const m = useM();
 	const router = useRouter();
 	const [activeTag, setActiveTag] = useState("all");
 	const [activeYear, setActiveYear] = useState("all");
 	const [manageMode, setManageMode] = useState(false);
-	const [lightboxId, setLightboxId] = useState<string | null>(null);
+	const [lightboxTarget, setLightboxTarget] = useState<LightboxTarget>(null);
 	const [editor, setEditor] = useState<EditorState>(null);
-	const [busyId, setBusyId] = useState<string | null>(null);
+	const [busyKey, setBusyKey] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
 
-	const source = manageMode && canEdit ? adminItems : items;
+	const source = manageMode && canEdit ? adminEntries : entries;
 	const availableTags = useMemo(
-		() => Array.from(new Set(source.flatMap((item) => item.tags))),
+		() => Array.from(new Set(source.flatMap((entry) => entryTags(entry)))),
 		[source],
 	);
 	const availableYears = useMemo(
 		() =>
 			Array.from(
-				new Set(source.map((item) => photoYear(item.takenAt)).filter(Boolean)),
+				new Set(
+					source.map((entry) => photoYear(entryTakenAt(entry))).filter(Boolean),
+				),
 			).sort((a, b) => b.localeCompare(a)),
 		[source],
 	);
@@ -95,16 +155,16 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 			: "all";
 
 	const filtered = useMemo(() => {
-		return source.filter((item) => {
+		return source.filter((entry) => {
 			if (effectiveTag !== "all") {
 				const tag = effectiveTag.toLowerCase();
-				if (!item.tags.some((value) => value.toLowerCase() === tag)) {
+				if (!entryTags(entry).some((value) => value.toLowerCase() === tag)) {
 					return false;
 				}
 			}
 			if (
 				effectiveYear !== "all" &&
-				photoYear(item.takenAt) !== effectiveYear
+				photoYear(entryTakenAt(entry)) !== effectiveYear
 			) {
 				return false;
 			}
@@ -112,14 +172,45 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 		});
 	}, [source, effectiveTag, effectiveYear]);
 
-	const lightboxIndex = lightboxId
-		? filtered.findIndex((item) => item.id === lightboxId)
-		: -1;
-	const lightboxActiveIndex = lightboxIndex >= 0 ? lightboxIndex : null;
+	const standalonePhotos = useMemo(
+		() =>
+			filtered
+				.filter((entry) => entry.kind === "photo")
+				.map((entry) => (entry.kind === "photo" ? entry.item : null))
+				.filter((item): item is PhotoWallItemView => Boolean(item)),
+		[filtered],
+	);
+
+	const filteredPhotoCount = useMemo(
+		() =>
+			filtered.reduce(
+				(total, entry) =>
+					total + (entry.kind === "set" ? entry.items.length : 1),
+				0,
+			),
+		[filtered],
+	);
 
 	useEffect(() => {
-		if (lightboxId && lightboxIndex < 0) setLightboxId(null);
-	}, [lightboxId, lightboxIndex]);
+		if (!lightboxTarget) return;
+		if (lightboxTarget.kind === "photo") {
+			if (!standalonePhotos.some((item) => item.id === lightboxTarget.id)) {
+				setLightboxTarget(null);
+			}
+			return;
+		}
+		const entry = filtered.find(
+			(candidate) =>
+				candidate.kind === "set" && candidate.set.id === lightboxTarget.setId,
+		);
+		if (!entry || entry.kind !== "set" || entry.items.length === 0) {
+			setLightboxTarget(null);
+			return;
+		}
+		if (lightboxTarget.index >= entry.items.length) {
+			setLightboxTarget({ ...lightboxTarget, index: 0 });
+		}
+	}, [lightboxTarget, filtered, standalonePhotos]);
 
 	const handleSaved = async () => {
 		setEditor(null);
@@ -127,14 +218,14 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 		await router.invalidate();
 	};
 
-	const handleDelete = async (item: PhotoWallItemView) => {
+	const handleDeletePhoto = async (item: PhotoWallItemView) => {
 		if (
 			typeof window !== "undefined" &&
 			!window.confirm(m.photos_delete_confirm())
 		) {
 			return;
 		}
-		setBusyId(item.id);
+		setBusyKey(`photo:${item.id}`);
 		setActionError(null);
 		try {
 			const result = await deletePhotoFn({ data: { id: item.id } });
@@ -145,12 +236,34 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 				cause instanceof Error ? cause.message : m.photos_action_failed(),
 			);
 		} finally {
-			setBusyId(null);
+			setBusyKey(null);
 		}
 	};
 
-	const handleToggleVisible = async (item: PhotoWallItemView) => {
-		setBusyId(item.id);
+	const handleDeleteSet = async (set: PhotoSetView) => {
+		if (
+			typeof window !== "undefined" &&
+			!window.confirm(m.photos_delete_set_confirm())
+		) {
+			return;
+		}
+		setBusyKey(`set:${set.id}`);
+		setActionError(null);
+		try {
+			const result = await deletePhotoSetFn({ data: { id: set.id } });
+			if (!result.deleted) setActionError(m.photos_action_failed());
+			await router.invalidate();
+		} catch (cause) {
+			setActionError(
+				cause instanceof Error ? cause.message : m.photos_action_failed(),
+			);
+		} finally {
+			setBusyKey(null);
+		}
+	};
+
+	const handleToggleVisiblePhoto = async (item: PhotoWallItemView) => {
+		setBusyKey(`photo:${item.id}`);
 		setActionError(null);
 		try {
 			await updatePhotoFn({
@@ -165,24 +278,51 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 				cause instanceof Error ? cause.message : m.photos_action_failed(),
 			);
 		} finally {
-			setBusyId(null);
+			setBusyKey(null);
 		}
 	};
 
-	const handleMove = async (id: string, peerId: string | undefined) => {
-		if (!peerId) return;
-		const ids = adminItems.map((item) => item.id);
-		const from = ids.indexOf(id);
-		const to = ids.indexOf(peerId);
-		if (from < 0 || to < 0) return;
-		const swapped = [...ids];
-		const fromId = swapped[from];
-		swapped[from] = swapped[to] as string;
-		swapped[to] = fromId as string;
-		setBusyId(id);
+	const handleToggleVisibleSet = async (set: PhotoSetView) => {
+		setBusyKey(`set:${set.id}`);
 		setActionError(null);
 		try {
-			const result = await reorderPhotosFn({ data: { ids: swapped } });
+			await updatePhotoSetFn({
+				data: {
+					id: set.id,
+					photoSet: setMetadataPayload(set, { visible: !set.visible }),
+				},
+			});
+			await router.invalidate();
+		} catch (cause) {
+			setActionError(
+				cause instanceof Error ? cause.message : m.photos_action_failed(),
+			);
+		} finally {
+			setBusyKey(null);
+		}
+	};
+
+	const handleMoveEntry = async (
+		entry: PhotoWallEntryView,
+		peer: PhotoWallEntryView | undefined,
+	) => {
+		if (!peer) return;
+		const keys = adminEntries.map(entryKey);
+		const from = keys.indexOf(entryKey(entry));
+		const to = keys.indexOf(entryKey(peer));
+		if (from < 0 || to < 0) return;
+		const swapped = [...adminEntries];
+		const fromEntry = swapped[from];
+		const toEntry = swapped[to];
+		if (!fromEntry || !toEntry) return;
+		swapped[from] = toEntry;
+		swapped[to] = fromEntry;
+		setBusyKey(entryKey(entry));
+		setActionError(null);
+		try {
+			const result = await reorderPhotoWallEntriesFn({
+				data: { entries: swapped.map(entryRef) },
+			});
 			if (!result.reordered) setActionError(m.photos_action_failed());
 			await router.invalidate();
 		} catch (cause) {
@@ -190,17 +330,82 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 				cause instanceof Error ? cause.message : m.photos_action_failed(),
 			);
 		} finally {
-			setBusyId(null);
+			setBusyKey(null);
 		}
 	};
 
 	const handleRandom = () => {
 		if (filtered.length === 0) return;
 		const pick = filtered[Math.floor(Math.random() * filtered.length)];
-		if (pick) setLightboxId(pick.id);
+		if (!pick) return;
+		setLightboxTarget(
+			pick.kind === "photo"
+				? { kind: "photo", id: pick.item.id }
+				: { kind: "set", setId: pick.set.id, index: 0 },
+		);
 	};
 
 	const hasFilters = effectiveTag !== "all" || effectiveYear !== "all";
+
+	const photoLightbox =
+		lightboxTarget?.kind === "photo"
+			? (() => {
+					const index = standalonePhotos.findIndex(
+						(item) => item.id === lightboxTarget.id,
+					);
+					if (index < 0) return null;
+					return (
+						<PhotoWallLightbox
+							items={standalonePhotos}
+							index={index}
+							onClose={() => setLightboxTarget(null)}
+							onIndexChange={(nextIndex) => {
+								const next = standalonePhotos[nextIndex];
+								if (next) setLightboxTarget({ kind: "photo", id: next.id });
+							}}
+							canEdit={canEdit}
+							onEdit={(item) => {
+								setLightboxTarget(null);
+								setEditor({ mode: "edit", item });
+							}}
+						/>
+					);
+				})()
+			: null;
+
+	const setLightbox =
+		lightboxTarget?.kind === "set"
+			? (() => {
+					const entry = filtered.find(
+						(candidate) =>
+							candidate.kind === "set" &&
+							candidate.set.id === lightboxTarget.setId,
+					);
+					if (!entry || entry.kind !== "set") return null;
+					const index = Math.min(lightboxTarget.index, entry.items.length - 1);
+					if (index < 0) return null;
+					return (
+						<PhotoWallLightbox
+							items={entry.items}
+							index={index}
+							onClose={() => setLightboxTarget(null)}
+							onIndexChange={(nextIndex) =>
+								setLightboxTarget({
+									kind: "set",
+									setId: entry.set.id,
+									index: nextIndex,
+								})
+							}
+							canEdit={canEdit}
+							photoSet={entry.set}
+							onEditSet={(set) => {
+								setLightboxTarget(null);
+								setEditor({ mode: "edit-set", set, items: entry.items });
+							}}
+						/>
+					);
+				})()
+			: null;
 
 	return (
 		<section
@@ -224,7 +429,7 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="inline-flex items-center gap-1.5 rounded-full border border-(--chip-line) bg-(--chip-bg) px-3 py-1 font-mono text-[11px] text-(--sakura)">
 						<Sparkles size={12} aria-hidden="true" />
-						{m.photos_count({ count: filtered.length })}
+						{m.photos_count({ count: filteredPhotoCount })}
 					</span>
 					{filtered.length > 0 && (
 						<Button
@@ -408,52 +613,85 @@ export function PhotoWall({ items, adminItems, canEdit }: PhotoWallProps) {
 							</button>
 						</article>
 					)}
-					{filtered.map((item, index) => {
+					{filtered.map((entry, index) => {
 						const prev = index > 0 ? filtered[index - 1] : undefined;
 						const next =
 							index < filtered.length - 1 ? filtered[index + 1] : undefined;
+						if (entry.kind === "photo") {
+							return (
+								<PhotoWallCard
+									key={entryKey(entry)}
+									item={entry.item}
+									index={index}
+									manageMode={manageMode}
+									canEdit={canEdit}
+									disabled={busyKey === entryKey(entry)}
+									canMoveUp={Boolean(prev)}
+									canMoveDown={Boolean(next)}
+									onOpen={() =>
+										setLightboxTarget({ kind: "photo", id: entry.item.id })
+									}
+									onEdit={() => setEditor({ mode: "edit", item: entry.item })}
+									onDelete={() => void handleDeletePhoto(entry.item)}
+									onToggleVisible={() =>
+										void handleToggleVisiblePhoto(entry.item)
+									}
+									onMoveUp={() => void handleMoveEntry(entry, prev)}
+									onMoveDown={() => void handleMoveEntry(entry, next)}
+								/>
+							);
+						}
 						return (
-							<PhotoWallCard
-								key={item.id}
-								item={item}
+							<PhotoWallSetCard
+								key={entryKey(entry)}
+								set={entry.set}
+								items={entry.items}
 								index={index}
 								manageMode={manageMode}
 								canEdit={canEdit}
-								disabled={busyId === item.id}
+								disabled={busyKey === entryKey(entry)}
 								canMoveUp={Boolean(prev)}
 								canMoveDown={Boolean(next)}
-								onOpen={() => setLightboxId(item.id)}
-								onEdit={() => setEditor({ mode: "edit", item })}
-								onDelete={() => void handleDelete(item)}
-								onToggleVisible={() => void handleToggleVisible(item)}
-								onMoveUp={() => void handleMove(item.id, prev?.id)}
-								onMoveDown={() => void handleMove(item.id, next?.id)}
+								onOpen={() =>
+									setLightboxTarget({
+										kind: "set",
+										setId: entry.set.id,
+										index: 0,
+									})
+								}
+								onEdit={() =>
+									setEditor({
+										mode: "edit-set",
+										set: entry.set,
+										items: entry.items,
+									})
+								}
+								onDelete={() => void handleDeleteSet(entry.set)}
+								onToggleVisible={() => void handleToggleVisibleSet(entry.set)}
+								onMoveUp={() => void handleMoveEntry(entry, prev)}
+								onMoveDown={() => void handleMoveEntry(entry, next)}
 							/>
 						);
 					})}
 				</div>
 			)}
 
-			<PhotoWallLightbox
-				items={filtered}
-				index={lightboxActiveIndex}
-				onClose={() => setLightboxId(null)}
-				onIndexChange={(nextIndex) => {
-					const next = filtered[nextIndex];
-					if (next) setLightboxId(next.id);
-				}}
-				canEdit={canEdit}
-				onEdit={(item) => {
-					setLightboxId(null);
-					setEditor({ mode: "edit", item });
-				}}
-			/>
+			{photoLightbox}
+			{setLightbox}
 
 			{editor && (
 				<PhotoWallEditor
-					key={editor.mode === "edit" ? editor.item.id : "create"}
+					key={
+						editor.mode === "edit"
+							? `photo:${editor.item.id}`
+							: editor.mode === "edit-set"
+								? `set:${editor.set.id}`
+								: "create"
+					}
 					mode={editor.mode}
 					item={editor.mode === "edit" ? editor.item : null}
+					photoSet={editor.mode === "edit-set" ? editor.set : null}
+					setItems={editor.mode === "edit-set" ? editor.items : []}
 					onClose={() => setEditor(null)}
 					onSaved={handleSaved}
 				/>
