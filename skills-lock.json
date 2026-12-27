@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "migrate-to-rstest": {
+      "commit": "02d4f78ac7c4e435e2d1ada2978002f8fed6ceaa",
+      "computedHash": "e391fdc5de31508c911b5badcc789783e07350f670855a8dc6c38e4e33147710",
+      "skillPath": "skills/migrate-to-rstest/SKILL.md",
+      "source": "rstackjs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
