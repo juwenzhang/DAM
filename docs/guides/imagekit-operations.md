@@ -32,7 +32,7 @@
 1. **Media Library**：创建后得到 `IMAGEKIT_URL_ENDPOINT`。
 2. **API 密钥**：Developer Options 中的 `Public key`、`Private key`。
 3. **Custom Metadata Fields**：见第 1 节表格（先建字段，API 才能写入）。
-4. **顶层目录（统一 `dam-` 前缀）**：在 Media Library 中依次创建以下 7 个文件夹（也可由首次上传自动创建，建议手动先建好）：
+4. **顶层目录（统一 `dam-` 前缀）**：在 Media Library 中依次创建以下 8 个文件夹（也可由首次上传自动创建，建议手动先建好）：
 
 | 目录                   | 用途                                      |
 | ---------------------- | ----------------------------------------- |
@@ -41,6 +41,7 @@
 | `dam-blog-content`     | 博客正文内嵌图片                          |
 | `dam-site`             | 站点素材（头像、默认 OG、背景、站点图标） |
 | `dam-projects`         | 作品集项目截图 / 演示图                   |
+| `dam-photos`           | 照片墙图片（最长边 2200，WebP）           |
 | `dam-experience-logos` | 工作 / 实习经历公司 Logo                  |
 | `dam-decor`            | 页面装饰素材（花瓣、纹理等）              |
 
@@ -70,6 +71,9 @@
 ├─ dam-projects/
 │  └─ <projectId>/
 │     └─ <name>-<hash8>.webp       项目截图 / 演示图
+├─ dam-photos/
+│  └─ <photoId>/
+│     └─ <version>.webp            照片墙图片（按内容哈希命名）
 ├─ dam-experience-logos/
 │  └─ <company>-<hash8>.webp       公司 Logo
 └─ dam-decor/
@@ -97,6 +101,7 @@
 | 封面         | `/dam-blog-covers/<slug>`   | `cover`、`<slug>`                              | `title`、`category: "cover"`、`slug`、`version`                         |
 | 正文图片     | `/dam-blog-content/<slug>`  | `content`、`<slug>`                            | `category: "content"`、`slug`                                           |
 | 项目截图     | `/dam-projects/<projectId>` | `project`、`<projectId>`                       | `category: "project"`、`projectId`                                      |
+| 照片墙图片   | `/dam-photos/<photoId>`     | `photo-wall`、照片自定义标签                   | `category: "photo-wall"`、`title`、`photoId`                            |
 | 公司 Logo    | `/dam-experience-logos`     | `logo`、`<company>`                            | `category: "logo"`、`company`                                           |
 | 站点素材     | `/dam-site/...`             | `site`                                         | `category: "site"`                                                      |
 | 装饰素材     | `/dam-decor`                | `decor`                                        | `category: "decor"`                                                     |

@@ -24,6 +24,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AboutExperienceRouteImport } from './routes/about/experience'
+import { Route as AboutPhotosRouteImport } from './routes/about/photos'
 import { Route as AboutProjectsRouteRouteImport } from './routes/about/projects/route'
 import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
 import { Route as AccountMcpRouteRouteImport } from './routes/account/mcp/route'
@@ -175,6 +176,11 @@ const AboutIndexRoute = AboutIndexRouteImport.update({
 const AboutExperienceRoute = AboutExperienceRouteImport.update({
   id: '/experience',
   path: '/experience',
+  getParentRoute: () => AboutRouteRoute,
+} as any)
+const AboutPhotosRoute = AboutPhotosRouteImport.update({
+  id: '/photos',
+  path: '/photos',
   getParentRoute: () => AboutRouteRoute,
 } as any)
 const AboutProjectsRouteRoute = AboutProjectsRouteRouteImport.update({
@@ -602,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/about/projects': typeof AboutProjectsRouteRouteWithChildren
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -692,6 +699,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRoute
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -785,6 +793,7 @@ export interface FileRoutesById {
   '/about/projects': typeof AboutProjectsRouteRouteWithChildren
   '/account/mcp': typeof AccountMcpRouteRouteWithChildren
   '/about/experience': typeof AboutExperienceRoute
+  '/about/photos': typeof AboutPhotosRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/posts': typeof AccountPostsRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -881,6 +890,7 @@ export interface FileRouteTypes {
     | '/about/projects'
     | '/account/mcp'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -971,6 +981,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -1063,6 +1074,7 @@ export interface FileRouteTypes {
     | '/about/projects'
     | '/account/mcp'
     | '/about/experience'
+    | '/about/photos'
     | '/account/api-keys'
     | '/account/posts'
     | '/blog/$slug'
@@ -1294,6 +1306,13 @@ declare module '@tanstack/react-router' {
       path: '/experience'
       fullPath: '/about/experience'
       preLoaderRoute: typeof AboutExperienceRouteImport
+      parentRoute: typeof AboutRouteRoute
+    }
+    '/about/photos': {
+      id: '/about/photos'
+      path: '/photos'
+      fullPath: '/about/photos'
+      preLoaderRoute: typeof AboutPhotosRouteImport
       parentRoute: typeof AboutRouteRoute
     }
     '/about/projects': {
@@ -1920,12 +1939,14 @@ const AboutProjectsRouteRouteWithChildren =
 interface AboutRouteRouteChildren {
   AboutProjectsRouteRoute: typeof AboutProjectsRouteRouteWithChildren
   AboutExperienceRoute: typeof AboutExperienceRoute
+  AboutPhotosRoute: typeof AboutPhotosRoute
   AboutIndexRoute: typeof AboutIndexRoute
 }
 
 const AboutRouteRouteChildren: AboutRouteRouteChildren = {
   AboutProjectsRouteRoute: AboutProjectsRouteRouteWithChildren,
   AboutExperienceRoute: AboutExperienceRoute,
+  AboutPhotosRoute: AboutPhotosRoute,
   AboutIndexRoute: AboutIndexRoute,
 }
 
