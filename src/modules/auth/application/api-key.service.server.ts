@@ -27,6 +27,7 @@ export function getAllowedApiKeyScopes(actor: Actor): ApiKeyScope[] {
 		(scope) =>
 			scope === "posts:read" ||
 			scope === "projects:read" ||
+			scope === "github:read" ||
 			scope === "site:read" ||
 			scope === "experiences:read" ||
 			scope === "share:write" ||

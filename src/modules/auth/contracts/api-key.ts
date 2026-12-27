@@ -19,6 +19,7 @@ export const API_KEY_SCOPES = [
 	"notifications:write",
 	"api-keys:read",
 	"api-keys:write",
+	"github:read",
 	"users:read",
 	"users:write",
 ] as const;
@@ -110,6 +111,11 @@ export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
 	"api-keys:write": {
 		label: "管理 API Key",
 		description: "创建、撤销当前账号的 API Key",
+	},
+	"github:read": {
+		label: "读取 GitHub 数据",
+		description:
+			"读取作品集关联仓库的 GitHub 概览、提交、README 与代码（只读）",
 	},
 	"users:read": {
 		label: "读取站点用户",

@@ -57,6 +57,7 @@ const openApiDocument = {
 		{ name: "ApiKeys", description: "Self-service API key management" },
 		{ name: "Site", description: "Site profile and about content" },
 		{ name: "Notifications", description: "In-app notifications" },
+		{ name: "GitHub", description: "Portfolio GitHub data (read-only)" },
 		{ name: "Users", description: "Site user management" },
 	],
 	components: {
@@ -1066,6 +1067,222 @@ const openApiDocument = {
 					"200": dataResponse("Updated user", {
 						$ref: "#/components/schemas/SiteUserAdminView",
 					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/projects": {
+			get: {
+				tags: ["GitHub"],
+				summary: "List portfolio GitHub repositories",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Repository list", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+							total: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get a portfolio repository",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Repository detail", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/commits": {
+			get: {
+				tags: ["GitHub"],
+				summary: "List repository commits",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "page",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 50 },
+					},
+				],
+				responses: {
+					"200": dataResponse("Commit list", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+							page: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/commits/{sha}": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get commit detail",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "sha",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Commit detail", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/activity": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get repository activity",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Activity points", {
+						type: "object",
+						properties: {
+							items: { type: "array", items: { type: "object" } },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/readme": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get rendered repository README",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "lang",
+						in: "query",
+						schema: { type: "string", enum: ["en", "zh"] },
+					},
+				],
+				responses: {
+					"200": dataResponse("Rendered README", {
+						type: "object",
+						properties: {
+							filename: { type: "string" },
+							html: { type: "string" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/repos/{owner}/{repo}/code": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Browse repository directory or file",
+				security: publicReadSecurity,
+				parameters: [
+					{
+						name: "owner",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "repo",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "path",
+						in: "query",
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Directory or file view", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/github/language-stats": {
+			get: {
+				tags: ["GitHub"],
+				summary: "Get portfolio language statistics",
+				security: publicReadSecurity,
+				responses: {
+					"200": dataResponse("Language statistics", { type: "object" }),
 					...commonErrorResponses,
 				},
 			},

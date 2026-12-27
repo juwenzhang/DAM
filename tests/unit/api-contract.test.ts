@@ -25,6 +25,7 @@ describe("API contract sync", () => {
 				"share:write",
 				"api-keys:read",
 				"api-keys:write",
+				"github:read",
 			]),
 		);
 	});
@@ -43,6 +44,14 @@ describe("API contract sync", () => {
 			"/api/v1/share-links/{id}": ["patch", "delete"],
 			"/api/v1/api-keys": ["get", "post"],
 			"/api/v1/api-keys/{id}": ["delete"],
+			"/api/v1/github/projects": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}/commits": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}/commits/{sha}": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}/activity": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}/readme": ["get"],
+			"/api/v1/github/repos/{owner}/{repo}/code": ["get"],
+			"/api/v1/github/language-stats": ["get"],
 		};
 		for (const [path, methods] of Object.entries(expected)) {
 			const operations = paths[path];
