@@ -1155,5 +1155,11 @@
 	"editor_collab_manage_button": "协作者",
 	"editor_collab_dialog_title": "邀请协作者",
 	"editor_collab_dialog_desc": "邀请站点用户成为《{title}》的协作者，对方会收到站内通知与邮件。",
-	"editor_collab_loading": "正在加载协作者…"
+	"editor_collab_loading": "正在加载协作者…",
+	"pwa_install_button": "安装应用",
+	"pwa_install_ios_title": "把 DAM 添加到主屏幕",
+	"pwa_install_ios_desc": "安装后可以像原生应用一样全屏打开，并离线查看已缓存的内容。",
+	"pwa_install_ios_step_share": "点击 Safari 底部的分享按钮",
+	"pwa_install_ios_step_add": "选择「添加到主屏幕」并确认",
+	"pwa_offline_banner": "当前处于离线状态，正在展示已缓存的内容"
 }

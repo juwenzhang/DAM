@@ -19,6 +19,7 @@ import {
 	type ContactKind,
 } from "#/components/layout/ContactDialog";
 import { NotificationBell } from "#/components/layout/NotificationBell";
+import { PwaInstallButton } from "#/components/pwa/PwaInstallButton";
 import { Button } from "#/components/ui/button";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
@@ -373,6 +374,7 @@ export function Header() {
 				<div className="flex items-center gap-1.5">
 					<LocaleSwitcher className="hidden sm:inline-flex" />
 					<ContactMenu className="hidden sm:block" />
+					<PwaInstallButton />
 					<AuthControls />
 					<Button
 						variant="ghost"

@@ -17,6 +17,7 @@ import { Route as BlogRouteRouteImport } from './routes/blog/route'
 import { Route as ExperienceRouteImport } from './routes/experience'
 import { Route as InternshipRouteImport } from './routes/internship'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
@@ -141,6 +142,11 @@ const InternshipRoute = InternshipRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
+  id: '/manifest.webmanifest',
+  path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -600,6 +606,7 @@ export interface FileRoutesByFullPath {
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -693,6 +700,7 @@ export interface FileRoutesByTo {
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -785,6 +793,7 @@ export interface FileRoutesById {
   '/experience': typeof ExperienceRoute
   '/internship': typeof InternshipRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
@@ -882,6 +891,7 @@ export interface FileRouteTypes {
     | '/experience'
     | '/internship'
     | '/llms.txt'
+    | '/manifest.webmanifest'
     | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
@@ -975,6 +985,7 @@ export interface FileRouteTypes {
     | '/experience'
     | '/internship'
     | '/llms.txt'
+    | '/manifest.webmanifest'
     | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
@@ -1066,6 +1077,7 @@ export interface FileRouteTypes {
     | '/experience'
     | '/internship'
     | '/llms.txt'
+    | '/manifest.webmanifest'
     | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
@@ -1162,6 +1174,7 @@ export interface RootRouteChildren {
   ExperienceRoute: typeof ExperienceRoute
   InternshipRoute: typeof InternshipRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
@@ -1257,6 +1270,13 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manifest.webmanifest': {
+      id: '/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -2136,6 +2156,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExperienceRoute: ExperienceRoute,
   InternshipRoute: InternshipRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
