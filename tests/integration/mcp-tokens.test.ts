@@ -11,13 +11,17 @@ rstest.mock(
 	}),
 );
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { McpRole, NotificationType } from "#/generated/prisma/client";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	McpRole,
+	NotificationType,
+} from "@dam/server-kit/generated/prisma/client";
 import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import {
 	createMcpTokenForActor,
 	getMcpAccessOverviewForActor,
@@ -37,7 +41,6 @@ import {
 	updateMcpUser,
 } from "#/modules/mcp/infrastructure/tokens.server";
 import { createNotification } from "#/modules/notifications/application/notification.service.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import {
 	emptyActor,
 	ownerActor,

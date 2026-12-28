@@ -1,10 +1,10 @@
+import type { ExperienceEntry } from "@dam/domain/experience/experience";
+import type { ProjectSeed } from "@dam/domain/projects/project";
+import type { SiteAboutContent } from "@dam/domain/site/about";
+import type { SiteProfileData } from "@dam/domain/site/profile";
 import { createContext, type ReactNode, useContext } from "react";
-import type { ExperienceEntry } from "#/modules/experience/domain/experience";
 import { EXPERIENCE_SEED_ENTRIES } from "#/modules/experience/seed/experience.seed";
-import type { ProjectSeed } from "#/modules/projects/domain/project";
 import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
-import type { SiteAboutContent } from "#/modules/site/domain/about";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
 import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 

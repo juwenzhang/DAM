@@ -1,5 +1,5 @@
+import type { PhotoWallEntryView } from "@dam/domain/photos/photo";
 import { createServerFn } from "@tanstack/react-start";
-import type { PhotoWallEntryView } from "#/modules/photos/domain/photo";
 
 export const getPhotoWallFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<PhotoWallEntryView[]> => {
@@ -18,9 +18,7 @@ export const getPhotoWallAdminFn = createServerFn({ method: "GET" }).handler(
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isPrimaryOwnerActor } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { isPrimaryOwnerActor } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		if (!isPrimaryOwnerActor(actor)) {
 			return { allowed: false as const, entries: [] };

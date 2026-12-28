@@ -1,3 +1,9 @@
+import type {
+	ExperienceAdminView,
+	ExperienceCategory,
+	ExperienceType,
+} from "@dam/domain/experience/experience";
+import { formatDateRange } from "@dam/domain/experience/experience";
 import { useRouter } from "@tanstack/react-router";
 import {
 	ArrowDown,
@@ -17,12 +23,6 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "#/components/ui/dialog";
-import type {
-	ExperienceAdminView,
-	ExperienceCategory,
-	ExperienceType,
-} from "#/modules/experience/domain/experience";
-import { formatDateRange } from "#/modules/experience/domain/experience";
 import {
 	createExperienceFn,
 	deleteExperienceFn,

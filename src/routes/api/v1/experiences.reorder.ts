@@ -1,3 +1,5 @@
+import { isSignedInActor } from "@dam/contracts/auth/actor";
+import { apiError, apiJson } from "@dam/server-kit/http/api-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
@@ -5,9 +7,7 @@ import {
 	apiKeyScopeError,
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
-import { isSignedInActor } from "#/modules/auth/contracts/actor";
 import { reorderExperiences } from "#/modules/experience/application/experience.service.server";
-import { apiError, apiJson } from "#/server/http/api-response.server";
 
 const reorderSchema = z.object({
 	ids: z.array(z.string().trim().min(1)).min(1),

@@ -1,0 +1,15 @@
+{
+	"name": "@dam/notifications",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "DAM 的通知邮件 Outbox 消费与邮件内容构造",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@dam/contracts": "workspace:*",
+		"@dam/server-kit": "workspace:*",
+		"zod": "^4.6.7"
+	}
+}

@@ -1,13 +1,13 @@
-import { PostCollaboratorRole } from "#/generated/prisma/client";
 import {
 	type Actor,
 	ActorForbiddenError,
 	assertSignedInActor,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
+import { bumpBlogCacheVersion } from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { PostCollaboratorRole } from "@dam/server-kit/generated/prisma/client";
 import { getEditablePostForActor } from "#/modules/blog/application/publish.service.server";
 import { createNotification } from "#/modules/notifications/application/notification.service.server";
-import { bumpBlogCacheVersion } from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 export interface InviteCollaboratorInput {
 	slug: string;

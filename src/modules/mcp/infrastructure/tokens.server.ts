@@ -1,14 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import {
-	McpRole,
-	NotificationType,
-	type User,
-} from "#/generated/prisma/client";
-import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
-import {
-	type Actor,
-	assertSignedInActor,
-} from "#/modules/auth/contracts/actor";
+import { type Actor, assertSignedInActor } from "@dam/contracts/auth/actor";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,
@@ -16,16 +7,22 @@ import {
 	normalizePermissionList,
 	resolveTokenPermissions,
 	resolveUserPermissions,
-} from "#/modules/mcp/contracts/permissions";
+} from "@dam/contracts/mcp/permissions";
 import type {
 	McpAuthContext,
 	McpTokenView,
 	McpUserAdminView,
-} from "#/modules/mcp/contracts/types";
+} from "@dam/contracts/mcp/types";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	McpRole,
+	NotificationType,
+	type User,
+} from "@dam/server-kit/generated/prisma/client";
+import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import { createNotification } from "#/modules/notifications/application/notification.service.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
-export type { McpAuthContext } from "#/modules/mcp/contracts/types";
+export type { McpAuthContext } from "@dam/contracts/mcp/types";
 
 export const MCP_TOKEN_PREFIX = "dam_mcp_";
 export const MCP_TOKEN_MAX_TTL_DAYS = 366;

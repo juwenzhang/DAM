@@ -1,3 +1,4 @@
+import type { TocItem } from "@dam/domain/blog/post";
 import { ChevronDown, List } from "lucide-react";
 import {
 	type MouseEvent,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import type { TocItem } from "#/modules/blog/domain/post";
 
 function useActiveHeading(items: TocItem[]) {
 	const [activeId, setActiveId] = useState("");

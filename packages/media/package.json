@@ -1,0 +1,17 @@
+{
+	"name": "@dam/media",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "DAM 的 ImageKit 媒体适配与封面生成能力",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@dam/contracts": "workspace:*",
+		"@dam/domain": "workspace:*",
+		"@dam/server-kit": "workspace:*",
+		"@imagekit/nodejs": "^7.15.0",
+		"sharp": "^0.35.6"
+	}
+}

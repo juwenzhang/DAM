@@ -1,8 +1,8 @@
+import type { ProjectSeed } from "@dam/contracts/projects/project";
+import type { SiteBootstrapData } from "@dam/contracts/site/site";
 import { createServerFn } from "@tanstack/react-start";
-import type { ProjectSeed } from "#/modules/projects/contracts/project";
-import type { SiteBootstrapData } from "#/modules/site/contracts/site";
 
-export type { SiteBootstrapData } from "#/modules/site/contracts/site";
+export type { SiteBootstrapData } from "@dam/contracts/site/site";
 
 export const getSiteBootstrapFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<SiteBootstrapData> => {
@@ -57,9 +57,7 @@ export const getSiteAboutEditorFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const actor = await getRequestActor();
-		const { isPrimaryOwnerActor } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { isPrimaryOwnerActor } = await import("@dam/contracts/auth/actor");
 		if (!isPrimaryOwnerActor(actor)) {
 			return {
 				allowed: false as const,

@@ -1,3 +1,4 @@
+import type { TocItem } from "@dam/domain/blog/post";
 import matter from "gray-matter";
 import type { Element, Root, RootContent } from "hast";
 import { toHtml } from "hast-util-to-html";
@@ -7,7 +8,6 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
-import type { TocItem } from "#/modules/blog/domain/post";
 
 export interface ParsedMarkdown {
 	frontmatter: Record<string, unknown>;

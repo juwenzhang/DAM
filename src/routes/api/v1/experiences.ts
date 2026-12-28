@@ -1,16 +1,16 @@
+import { isSignedInActor } from "@dam/contracts/auth/actor";
+import { apiError, apiJson } from "@dam/server-kit/http/api-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import {
 	apiErrorFromUnknown,
 	apiKeyScopeError,
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
-import { isSignedInActor } from "#/modules/auth/contracts/actor";
 import {
 	createExperience,
 	getAdminExperiences,
 	getPublicExperiences,
 } from "#/modules/experience/application/experience.service.server";
-import { apiError, apiJson } from "#/server/http/api-response.server";
 
 export const Route = createFileRoute("/api/v1/experiences")({
 	server: {

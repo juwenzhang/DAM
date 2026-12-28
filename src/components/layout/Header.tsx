@@ -1,3 +1,4 @@
+import { imagekitUrl, socialIconUrl } from "@dam/domain/media/imagekit-paths";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
 	ChevronDown,
@@ -22,10 +23,6 @@ import { Button } from "#/components/ui/button";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import {
-	imagekitUrl,
-	socialIconUrl,
-} from "#/modules/media/domain/imagekit-paths";
 import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function getNavItems(m: Messages) {

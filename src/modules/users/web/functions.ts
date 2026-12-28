@@ -1,6 +1,6 @@
+import type { SiteUserAdminView } from "@dam/contracts/users/user";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { SiteUserAdminView } from "#/modules/users/contracts/user";
 
 const updateRoleSchema = z.object({
 	id: z.string().trim().min(1).max(64),

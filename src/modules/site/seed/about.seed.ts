@@ -1,4 +1,4 @@
-import type { SiteAboutContent } from "#/modules/site/domain/about";
+import type { SiteAboutContent } from "@dam/domain/site/about";
 
 export const ABOUT_CONTENT_SEED: SiteAboutContent = {
 	sub: {

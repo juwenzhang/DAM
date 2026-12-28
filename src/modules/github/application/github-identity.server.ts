@@ -1,6 +1,6 @@
+import type { SiteProfileData } from "@dam/domain/site/profile";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 import { getSiteProfile } from "#/modules/site/application/site-content.service.server";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
 
 const SAFE_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
 const DEFAULT_GITHUB_LOGIN = "juwenzhang";

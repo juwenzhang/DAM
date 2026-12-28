@@ -1,24 +1,27 @@
-import type { Notification, Prisma } from "#/generated/prisma/client";
-import { NotificationType } from "#/generated/prisma/client";
 import {
 	type Actor,
 	assertSignedInActor,
 	isSignedInActor,
 	requireActorUserId,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
+import type { NotificationView } from "@dam/contracts/notifications/notification";
 import {
 	NOTIFICATION_EMAIL_OUTBOX,
 	scheduleNotificationEmailOutbox,
-} from "#/modules/notifications/application/outbox.server";
-import type { NotificationView } from "#/modules/notifications/contracts/notification";
-import { getPrimaryOwnerUser } from "#/modules/users/infrastructure/users.server";
+} from "@dam/notifications/outbox.server";
 import {
 	cacheGetJson,
 	cacheSetJson,
 	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
-import { enqueueOutboxEvent } from "#/server/outbox/outbox.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import type {
+	Notification,
+	Prisma,
+} from "@dam/server-kit/generated/prisma/client";
+import { NotificationType } from "@dam/server-kit/generated/prisma/client";
+import { enqueueOutboxEvent } from "@dam/server-kit/outbox/outbox.server";
+import { getPrimaryOwnerUser } from "#/modules/users/infrastructure/users.server";
 
 const UNREAD_CACHE_TTL_SECONDS = 30;
 

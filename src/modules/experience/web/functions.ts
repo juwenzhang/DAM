@@ -6,9 +6,7 @@ export const listExperiencesAdminFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const actor = await getRequestActor();
-		const { isPrimaryOwnerActor } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { isPrimaryOwnerActor } = await import("@dam/contracts/auth/actor");
 		if (!isPrimaryOwnerActor(actor)) {
 			return { allowed: false as const, experiences: [] };
 		}

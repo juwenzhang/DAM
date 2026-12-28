@@ -1,0 +1,14 @@
+{
+	"name": "@dam/contracts",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "DAM 的跨端 / 跨语言领域契约（纯类型与 schema，无框架与运行时依赖）",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@dam/domain": "workspace:*",
+		"zod": "^4.6.7"
+	}
+}

@@ -39,7 +39,7 @@ async function handleOutboxRequest(request: Request): Promise<Response> {
 		return jsonResponse(401, { error: "Unauthorized" });
 	}
 	const { processNotificationEmailOutbox } = await import(
-		"#/modules/notifications/application/outbox.server"
+		"@dam/notifications/outbox.server"
 	);
 	try {
 		const result = await processNotificationEmailOutbox({ limit: 20 });

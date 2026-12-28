@@ -1,3 +1,4 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Check,
@@ -19,7 +20,6 @@ import {
 import { type Messages, useLocale, useM } from "#/lib/locale";
 import { absoluteUrl } from "#/lib/seo";
 import { getGithubProfile } from "#/modules/github/web/profile.functions";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 
 interface ResumeCardData {

@@ -1,28 +1,28 @@
+import {
+	assertActorPermission,
+	isSignedInActor,
+} from "@dam/contracts/auth/actor";
+import {
+	type PublicPostMeta,
+	postApiInputSchema,
+} from "@dam/contracts/blog/api";
+import {
+	apiError,
+	apiJson,
+	parseIntQuery,
+} from "@dam/server-kit/http/api-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import {
 	apiErrorFromUnknown,
 	apiKeyScopeError,
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
-import {
-	assertActorPermission,
-	isSignedInActor,
-} from "#/modules/auth/contracts/actor";
 import { searchBlogPostsForActor } from "#/modules/blog/application/post-query.service.server";
 import {
 	assertCanSavePost,
 	listPostsForUser,
 	publishPost,
 } from "#/modules/blog/application/publish.service.server";
-import {
-	type PublicPostMeta,
-	postApiInputSchema,
-} from "#/modules/blog/contracts/api";
-import {
-	apiError,
-	apiJson,
-	parseIntQuery,
-} from "#/server/http/api-response.server";
 
 export const Route = createFileRoute("/api/v1/posts")({
 	server: {

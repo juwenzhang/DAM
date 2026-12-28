@@ -1,7 +1,7 @@
 import { Editor } from "@tiptap/core";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
 import * as Y from "yjs";
-import { createBaseEditorExtensions } from "#/modules/blog/contracts/editor-extensions";
+import { createBaseEditorExtensions } from "#/modules/blog/editor-extensions";
 
 /** 把文章现有 Markdown 转成 Yjs 初始快照（字段名与 TipTap Collaboration 默认值一致） */
 export function markdownToCollabState(markdown: string): Uint8Array {

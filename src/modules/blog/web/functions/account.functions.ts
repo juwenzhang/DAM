@@ -19,7 +19,7 @@ export const listMyPostsFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const { hasActorPermission, isSignedInActor } = await import(
-			"#/modules/auth/contracts/actor"
+			"@dam/contracts/auth/actor"
 		);
 		const actor = await getRequestActor();
 		if (!isSignedInActor(actor) || !actor.userId) {

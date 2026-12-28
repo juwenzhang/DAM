@@ -1,3 +1,8 @@
+import {
+	API_KEY_SCOPE_META,
+	type ApiKeyScope,
+	type ApiKeyView,
+} from "@dam/contracts/auth/api-key";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	Check,
@@ -13,11 +18,6 @@ import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { cn } from "#/lib/utils";
-import {
-	API_KEY_SCOPE_META,
-	type ApiKeyScope,
-	type ApiKeyView,
-} from "#/modules/auth/contracts/api-key";
 import {
 	createApiKeyFn,
 	getApiKeysFn,

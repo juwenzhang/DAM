@@ -18,6 +18,7 @@
 		".nitro/**",
 		".claude/**",
 		"src/generated/**",
+		"packages/*/src/generated/**",
 		"src/paraglide/**",
 		"src/routeTree.gen.ts",
 		"src/data/material-icon-map.ts",

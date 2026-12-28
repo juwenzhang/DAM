@@ -4,7 +4,7 @@ import path from "node:path";
 process.loadEnvFile?.(path.resolve(process.cwd(), ".env.local"));
 
 const { processNotificationEmailOutbox } = await import(
-	"../src/modules/notifications/application/outbox.server"
+	"@dam/notifications/outbox.server"
 );
 
 let picked = 0;
@@ -22,7 +22,7 @@ for (let round = 0; round < 10; round += 1) {
 }
 console.log(`[outbox] done picked=${picked} published=${published} failed=${failed}`);
 
-const { getPrisma } = await import("../src/server/db/prisma.server");
+const { getPrisma } = await import("@dam/server-kit/db/prisma.server");
 await getPrisma()
 	.$disconnect()
 	.catch(() => {});

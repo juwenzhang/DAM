@@ -1,10 +1,10 @@
-import type { McpAuthContext } from "#/modules/mcp/contracts/types";
-import { resolveMcpToken } from "#/modules/mcp/infrastructure/tokens.server";
+import type { McpAuthContext } from "@dam/contracts/mcp/types";
 import {
 	createStatelessMcpHandlers,
 	getBearerToken,
 	jsonRpcError,
-} from "#/server/mcp/http-handler.server";
+} from "@dam/server-kit/mcp/http-handler.server";
+import { resolveMcpToken } from "#/modules/mcp/infrastructure/tokens.server";
 import { createBlogMcpServer } from "./server";
 
 const WWW_AUTHENTICATE = 'Bearer realm="dam-blog"';

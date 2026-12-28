@@ -1,4 +1,4 @@
-import type { SiteProfileData } from "#/modules/site/domain/profile";
+import type { SiteProfileData } from "@dam/domain/site/profile";
 
 export const PROFILE: SiteProfileData = {
 	name: "luhanxin",

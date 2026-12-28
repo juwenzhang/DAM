@@ -1,13 +1,13 @@
+import type {
+	SiteUserAdminView,
+	SiteUserRole,
+} from "@dam/contracts/users/user";
 import { Loader2, ShieldCheck, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Card } from "#/components/ui/card";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import type {
-	SiteUserAdminView,
-	SiteUserRole,
-} from "#/modules/users/contracts/user";
 import { updateSiteUserRoleFn } from "./functions";
 
 const selectClass =

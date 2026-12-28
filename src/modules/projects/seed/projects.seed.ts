@@ -1,7 +1,4 @@
-import type {
-	ProjectSeed,
-	ProjectStar,
-} from "#/modules/projects/domain/project";
+import type { ProjectSeed, ProjectStar } from "@dam/domain/projects/project";
 
 const emptyStar = (): ProjectStar => ({
 	situation: "",

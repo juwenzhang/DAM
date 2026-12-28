@@ -1,11 +1,11 @@
+import type {
+	RemoteEngineMeta,
+	RemoteToolInfo,
+} from "@dam/contracts/mcp/remote";
 import { Play, Terminal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useLocale, useM } from "#/lib/locale";
-import type {
-	RemoteEngineMeta,
-	RemoteToolInfo,
-} from "#/modules/mcp/contracts/remote";
 import { RemoteMcpClientConfig } from "./client-config";
 import { CopyButton } from "./shared";
 

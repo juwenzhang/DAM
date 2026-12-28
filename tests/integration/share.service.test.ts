@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
@@ -9,8 +9,12 @@ rstest.mock("#/modules/blog/infrastructure/post.repository.server", () => ({
 }));
 
 import { createHash } from "node:crypto";
-import { PostStatus, PostVisibility } from "#/generated/prisma/client";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostStatus,
+	PostVisibility,
+} from "@dam/server-kit/generated/prisma/client";
 import {
 	createPostShareLink,
 	deleteShareTokenById,
@@ -23,7 +27,6 @@ import {
 	shareSeenCookieName,
 } from "#/modules/blog/application/share.service.server";
 import { findPublishedPost } from "#/modules/blog/infrastructure/post.repository.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import {
 	emptyActor,
 	ownerActor,

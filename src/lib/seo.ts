@@ -1,6 +1,6 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
+import type { SiteProfileData } from "@dam/domain/site/profile";
 import type { AnyRouteMatch } from "@tanstack/react-router";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 import { m } from "#/paraglide/messages";
 import { getLocale, localizeUrl } from "#/paraglide/runtime";

@@ -1,3 +1,5 @@
+import type { ExperienceEntry } from "@dam/domain/experience/experience";
+import type { ProjectSeed } from "@dam/domain/projects/project";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import {
@@ -13,14 +15,12 @@ import { Button } from "#/components/ui/button";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdCollectionPage, pageHead } from "#/lib/seo";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import type { ExperienceEntry } from "#/modules/experience/domain/experience";
 import { buildExperienceEntries } from "#/modules/experience/seed/experience.seed";
 import {
 	ExperienceFilter,
 	type ExperienceFilterKey,
 	ExperienceTimeline,
 } from "#/modules/experience/web/components";
-import type { ProjectSeed } from "#/modules/projects/domain/project";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";

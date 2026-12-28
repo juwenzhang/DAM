@@ -36,6 +36,7 @@
 - 外部接口失败时返回缓存或空状态，不能整页崩溃
 - 统一缓存、限流、错误降级
 - 类型安全，避免 any
+- Monorepo 分层：契约放 `@dam/contracts`、纯领域规则放 `@dam/domain`、通用服务端运行时放 `@dam/server-kit`、媒体能力放 `@dam/media`、通知 Outbox 邮件放 `@dam/notifications`；`@dam/worker` 与 `@dam/collab` 只依赖 `@dam/*` 包。应用层不得绕过包入口引用 `packages/*/src` 或旧的 `#/modules/*/contracts/*`、`#/modules/*/domain/*` 路径；分层规则由 `pnpm check`（`scripts/check-architecture.mjs`）强制校验，说明见 `docs/architecture/workspace-packages.md`。
 
 ## 4. ImageKit 职责边界
 
@@ -69,10 +70,12 @@ Markdown 文章：
 - 产品范围：docs/product/prd.md
 - 分阶段路线图：docs/product/roadmap.md
 - 架构概览：docs/architecture/overview.md
+- Workspace 包与分层：docs/architecture/workspace-packages.md（各包说明见 packages/*/README.md）
 - 架构决策记录：docs/adr/
   - ep: docs/adr/ep-1-use-file-router.md
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
+- PWA 可安装 Web App：docs/guides/pwa.md
 - 环境变量模板：.env.example
 
 规则：只在当前任务涉及对应领域时读取相关文档；不要每次加载全部 docs。

@@ -1,4 +1,16 @@
 import {
+	BLOG_MCP_TOOLS,
+	MCP_PERMISSION_META,
+	MCP_PERMISSIONS,
+	type McpPermission,
+	type McpRoleName,
+} from "@dam/contracts/mcp/permissions";
+import type {
+	McpAccessOverview,
+	McpTokenView,
+	McpUserAdminView,
+} from "@dam/contracts/mcp/types";
+import {
 	Check,
 	KeyRound,
 	Loader2,
@@ -18,18 +30,6 @@ import {
 } from "#/components/ui/dialog";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import {
-	BLOG_MCP_TOOLS,
-	MCP_PERMISSION_META,
-	MCP_PERMISSIONS,
-	type McpPermission,
-	type McpRoleName,
-} from "#/modules/mcp/contracts/permissions";
-import type {
-	McpAccessOverview,
-	McpTokenView,
-	McpUserAdminView,
-} from "#/modules/mcp/contracts/types";
 import { CopyButton } from "#/modules/mcp/web/components/shared";
 import {
 	createMcpTokenFn,

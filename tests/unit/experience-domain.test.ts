@@ -1,11 +1,11 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	EXPERIENCE_CATEGORIES,
 	EXPERIENCE_TYPES,
 	type ExperienceEntry,
 	formatDateRange,
 	localizeExperienceEntry,
-} from "#/modules/experience/domain/experience";
+} from "@dam/domain/experience/experience";
+import { describe, expect, test } from "@rstest/core";
 
 function makeEntry(overrides: Partial<ExperienceEntry> = {}): ExperienceEntry {
 	return {

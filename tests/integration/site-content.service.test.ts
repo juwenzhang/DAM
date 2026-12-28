@@ -1,19 +1,22 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	cacheGetJson: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	deleteCacheKey: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
 import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import {
 	getSiteAbout,
 	getSiteProfile,
@@ -24,12 +27,6 @@ import {
 } from "#/modules/site/application/site-content.service.server";
 import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
-import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 const cacheGetJsonMock = rstest.mocked(cacheGetJson);
 const cacheSetJsonMock = rstest.mocked(cacheSetJson);

@@ -2,7 +2,7 @@
 // 事实源：文章元数据、状态、翻译、标签、版本指针；Markdown 原文与媒体在 ImageKit。
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../packages/server-kit/src/generated/prisma"
 }
 
 datasource db {

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	cacheGetJson: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	deleteCacheKey: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
@@ -14,11 +14,14 @@ rstest.mock("#/modules/github/web/functions", () => ({
 	clearProjectRepoCache: rstest.fn(),
 }));
 
-import { ProjectStatus as PrismaProjectStatus } from "#/generated/prisma/client";
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
 import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { ProjectStatus as PrismaProjectStatus } from "@dam/server-kit/generated/prisma/client";
 import {
 	createProject,
 	deleteProject,
@@ -29,12 +32,6 @@ import {
 	updateProject,
 } from "#/modules/projects/application/project.service.server";
 import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
-import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 const cacheGetJsonMock = rstest.mocked(cacheGetJson);
 const cacheSetJsonMock = rstest.mocked(cacheSetJson);

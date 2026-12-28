@@ -1,5 +1,5 @@
-import type { Actor } from "#/modules/auth/contracts/actor";
-import type { Post, PostMeta } from "#/modules/blog/contracts/post";
+import type { Actor } from "@dam/contracts/auth/actor";
+import type { Post, PostMeta } from "@dam/contracts/blog/post";
 import {
 	findPostForViewer,
 	findPublishedPost,

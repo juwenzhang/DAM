@@ -8,6 +8,27 @@ importers:
 
   .:
     dependencies:
+      '@dam/collab':
+        specifier: workspace:*
+        version: link:packages/collab
+      '@dam/contracts':
+        specifier: workspace:*
+        version: link:packages/contracts
+      '@dam/domain':
+        specifier: workspace:*
+        version: link:packages/domain
+      '@dam/media':
+        specifier: workspace:*
+        version: link:packages/media
+      '@dam/notifications':
+        specifier: workspace:*
+        version: link:packages/notifications
+      '@dam/server-kit':
+        specifier: workspace:*
+        version: link:packages/server-kit
+      '@dam/worker':
+        specifier: workspace:*
+        version: link:packages/worker
       '@hocuspocus/provider':
         specifier: ^4.11.0
         version: 4.11.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
@@ -210,12 +231,6 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
-      '@dam/collab':
-        specifier: workspace:*
-        version: link:packages/collab
-      '@dam/worker':
-        specifier: workspace:*
-        version: link:packages/worker
       '@inlang/paraglide-js':
         specifier: ^2.13.1
         version: 2.29.3(typescript@6.0.3)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
@@ -267,9 +282,6 @@ importers:
       lint-staged:
         specifier: ^17.7.1
         version: 17.7.1
-      material-icon-theme:
-        specifier: ^5.41.0
-        version: 5.41.0
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -300,6 +312,12 @@ importers:
 
   packages/collab:
     dependencies:
+      '@dam/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@dam/server-kit':
+        specifier: workspace:*
+        version: link:../server-kit
       '@hocuspocus/server':
         specifier: ^4.11.0
         version: 4.11.0(srvx@1.0.10)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
@@ -320,8 +338,85 @@ importers:
         specifier: ^0.23.12
         version: 0.23.12(tsx@4.23.16)(typescript@6.0.3)
 
+  packages/contracts:
+    dependencies:
+      '@dam/domain':
+        specifier: workspace:*
+        version: link:../domain
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/domain: {}
+
+  packages/media:
+    dependencies:
+      '@dam/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@dam/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@dam/server-kit':
+        specifier: workspace:*
+        version: link:../server-kit
+      '@imagekit/nodejs':
+        specifier: ^7.15.0
+        version: 7.15.0
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@22.20.8)
+
+  packages/notifications:
+    dependencies:
+      '@dam/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@dam/server-kit':
+        specifier: workspace:*
+        version: link:../server-kit
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/server-kit:
+    dependencies:
+      '@dam/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.3
+        version: 1.32.3(zod@4.6.7)
+      '@prisma/adapter-pg':
+        specifier: ^7.10.1
+        version: 7.10.1
+      '@prisma/client':
+        specifier: 7.10.1
+        version: 7.10.1(prisma@7.10.1(@types/node@22.20.8)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
+      ioredis:
+        specifier: ^6.2.0
+        version: 6.2.0
+      mongodb:
+        specifier: ^7.10.1
+        version: 7.10.1(socks@2.8.11)
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      resend:
+        specifier: ^6.51.2
+        version: 6.51.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/worker:
     dependencies:
+      '@dam/notifications':
+        specifier: workspace:*
+        version: link:../notifications
+      '@dam/server-kit':
+        specifier: workspace:*
+        version: link:../server-kit
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -4244,9 +4339,6 @@ packages:
     resolution: {integrity: sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw==}
     engines: {node: '>= 20.19.0'}
 
-  chroma-js@3.3.0:
-    resolution: {integrity: sha512-afEEP0zHO4dxwrqTllKSFWs83+u+htEsmyvSe8IPjKjrfy3qmNk+vpWAdpbA2fJa14LTgkGyemC74J6v3HSUZA==}
-
   cjs-module-lexer@2.3.0:
     resolution: {integrity: sha512-lmNyBzi6iYiqyrExTctfmjd8tInx+dHu9PBomTfH5RXS53c27JMFJgzNv5TyAnm3PgGf+MLy0+Ws41/HlVxdKQ==}
 
@@ -5270,10 +5362,6 @@ packages:
     resolution: {integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==}
     engines: {node: '>= 20'}
     hasBin: true
-
-  material-icon-theme@5.41.0:
-    resolution: {integrity: sha512-IRjOqhhqX0ELmXCVMvNcnLmvE/ARlSTfTF7OtiFQWQSMcD9F0uZSZY/5og+CphDZaIbifITHpNIOldiev7/NYw==}
-    engines: {vscode: ^1.55.0}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -10582,8 +10670,6 @@ snapshots:
     dependencies:
       readdirp: 5.1.1
 
-  chroma-js@3.3.0: {}
-
   cjs-module-lexer@2.3.0: {}
 
   class-variance-authority@0.7.1:
@@ -11544,10 +11630,6 @@ snapshots:
   markdown-table@3.1.0: {}
 
   marked@17.0.6: {}
-
-  material-icon-theme@5.41.0:
-    dependencies:
-      chroma-js: 3.3.0
 
   math-intrinsics@1.1.0: {}
 

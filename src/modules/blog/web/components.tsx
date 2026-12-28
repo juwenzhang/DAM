@@ -1,3 +1,14 @@
+import type {
+	Post,
+	PostCollaboratorView,
+	PostMeta,
+} from "@dam/domain/blog/post";
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+	resolvePostCollaborators,
+} from "@dam/domain/blog/post";
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -29,16 +40,6 @@ import {
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import type {
-	Post,
-	PostCollaboratorView,
-	PostMeta,
-} from "#/modules/blog/domain/post";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-	resolvePostCollaborators,
-} from "#/modules/blog/domain/post";
 import {
 	recordPostViewFn,
 	recordSearchTermFn,
@@ -46,7 +47,6 @@ import {
 } from "#/modules/blog/web/functions/read.functions";
 import { createShareLinkFn } from "#/modules/blog/web/functions/share.functions";
 import { McpArticleHint } from "#/modules/mcp/web/mcp-hint";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteProfile } from "#/modules/site/web/profile-context";
 import { ArticleToc } from "./toc";
 

@@ -1,4 +1,3 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	blogCoverFolder,
 	blogCoverPath,
@@ -14,7 +13,8 @@ import {
 	projectCoverKey,
 	projectCoverPath,
 	socialIconUrl,
-} from "#/modules/media/domain/imagekit-paths";
+} from "@dam/domain/media/imagekit-paths";
+import { describe, expect, test } from "@rstest/core";
 
 describe("imagekit path conventions", () => {
 	test("builds post and blog cover paths", () => {

@@ -1,15 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
-import { type ApiKey, SiteRole } from "#/generated/prisma/client";
-import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
-import type { Actor } from "#/modules/auth/contracts/actor";
+import type { Actor } from "@dam/contracts/auth/actor";
 import {
 	type ApiKeyScope,
 	type ApiKeyView,
 	type CreateApiKeyInput,
 	type CreateApiKeyResult,
 	normalizeApiKeyScopes,
-} from "#/modules/auth/contracts/api-key";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/contracts/auth/api-key";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { type ApiKey, SiteRole } from "@dam/server-kit/generated/prisma/client";
+import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 
 export const API_KEY_PREFIX = "dam_key_";
 export const API_KEY_MAX_TTL_DAYS = 366;

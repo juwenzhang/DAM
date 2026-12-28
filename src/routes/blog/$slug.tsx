@@ -1,13 +1,13 @@
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "@dam/domain/blog/post";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
 	BlogDetailSkeleton,
 	BlogNotFound,
 } from "#/components/layout/RouteStates";
 import { jsonLdBlogPosting, jsonLdBreadcrumb, pageHead } from "#/lib/seo";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/modules/blog/domain/post";
 import { PostDetail } from "#/modules/blog/web/components";
 import { getPostBySlug } from "#/modules/blog/web/functions/read.functions";
 import { profileFromMatches } from "#/modules/site/web/root-data";

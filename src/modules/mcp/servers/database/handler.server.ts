@@ -1,4 +1,4 @@
-import { createRemoteMcpHandlers } from "#/server/mcp/remote-route.server";
+import { createRemoteMcpHandlers } from "@dam/server-kit/mcp/remote-route.server";
 import type { RemoteDbConnection } from "./remote";
 import { DB_TOOLS } from "./tools";
 

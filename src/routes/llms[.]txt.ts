@@ -1,6 +1,6 @@
+import { ANONYMOUS_ACTOR } from "@dam/contracts/auth/actor";
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_NAME, SITE_URL } from "#/lib/seo";
-import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
 import { listBlogPosts } from "#/modules/blog/application/post-query.service.server";
 import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 import {

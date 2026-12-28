@@ -1,10 +1,10 @@
-import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import type {
 	McpAccessOverview,
 	McpUserAdminView,
 	McpViewerCapabilities,
-} from "#/modules/mcp/contracts/types";
+} from "@dam/contracts/mcp/types";
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 const createTokenSchema = z.object({
 	name: z

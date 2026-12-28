@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -28,8 +28,9 @@ rstest.mock("#/modules/blog/application/publish.service.server", () => ({
 	normalizeTags: rstest.fn(),
 }));
 
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import {
 	findBlogPostForActor,
@@ -46,7 +47,6 @@ import {
 } from "#/modules/blog/application/publish.service.server";
 import { Route as PostListRoute } from "#/routes/api/v1/posts";
 import { Route as PostSlugRoute } from "#/routes/api/v1/posts.$slug";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

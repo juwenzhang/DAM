@@ -1,3 +1,20 @@
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "@dam/domain/blog/post";
+import {
+	type ExperienceEntry,
+	type ExperienceType,
+	formatDateRange,
+	localizeExperienceEntry,
+} from "@dam/domain/experience/experience";
+import type { ProjectSeed, ProjectStatus } from "@dam/domain/projects/project";
+import type {
+	AboutLocalizedText,
+	AboutSkillIcon,
+	SiteAboutContent,
+} from "@dam/domain/site/about";
+import type { SiteProfileData } from "@dam/domain/site/profile";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import {
@@ -28,27 +45,7 @@ import {
 	jsonLdProfilePage,
 	pageHead,
 } from "#/lib/seo";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/modules/blog/domain/post";
-import {
-	type ExperienceEntry,
-	type ExperienceType,
-	formatDateRange,
-	localizeExperienceEntry,
-} from "#/modules/experience/domain/experience";
 import { getGithubProfile } from "#/modules/github/web/profile.functions";
-import type {
-	ProjectSeed,
-	ProjectStatus,
-} from "#/modules/projects/domain/project";
-import type {
-	AboutLocalizedText,
-	AboutSkillIcon,
-	SiteAboutContent,
-} from "#/modules/site/domain/about";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
 import {
 	useSiteAbout,
 	useSiteContent,

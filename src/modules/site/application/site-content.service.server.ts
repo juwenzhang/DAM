@@ -1,12 +1,8 @@
-import { z } from "zod";
-import type { Prisma } from "#/generated/prisma/client";
 import {
 	type Actor,
 	actorDisplayName,
 	assertPrimaryOwnerActor,
-} from "#/modules/auth/contracts/actor";
-import { seedExperiencesFromDefaults } from "#/modules/experience/application/experience.service.server";
-import { seedProjectsFromDefaults } from "#/modules/projects/application/project.service.server";
+} from "@dam/contracts/auth/actor";
 import type {
 	AboutFaqItem,
 	AboutLocalizedText,
@@ -15,15 +11,19 @@ import type {
 	SiteAboutContent,
 	SiteProfileData,
 	TechLogo,
-} from "#/modules/site/contracts/site";
-import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
-import { PROFILE } from "#/modules/site/seed/profile.seed";
+} from "@dam/contracts/site/site";
 import {
 	cacheGetJson,
 	cacheSetJson,
 	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import type { Prisma } from "@dam/server-kit/generated/prisma/client";
+import { z } from "zod";
+import { seedExperiencesFromDefaults } from "#/modules/experience/application/experience.service.server";
+import { seedProjectsFromDefaults } from "#/modules/projects/application/project.service.server";
+import { ABOUT_CONTENT_SEED } from "#/modules/site/seed/about.seed";
+import { PROFILE } from "#/modules/site/seed/profile.seed";
 
 const SITE_CACHE_VERSION = "v1";
 const SITE_CACHE_TTL_SECONDS = 300;

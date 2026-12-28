@@ -4,7 +4,7 @@ rstest.mock("#/modules/blog/application/publish.service.server", () => ({
 	getEditablePostForActor: rstest.fn(),
 }));
 
-rstest.mock("#/modules/collab/application/collab-token.server", () => ({
+rstest.mock("@dam/collab/collab-token.server", () => ({
 	getCollabTokenSecret: rstest.fn(),
 	getCollabWsUrl: rstest.fn(),
 	signCollabToken: rstest.fn(),
@@ -15,27 +15,27 @@ rstest.mock("#/modules/collab/application/collab-seed.server", () => ({
 	markdownToCollabState: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { SiteRole } from "#/generated/prisma/client";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
-import { getEditablePostForActor } from "#/modules/blog/application/publish.service.server";
-import { createCollabSessionForActor } from "#/modules/collab/application/collab.service.server";
 import {
 	authorizeCollabDocument,
 	loadCollabState,
 	saveCollabState,
-} from "#/modules/collab/application/collab-document.service.server";
-import { markdownToCollabState } from "#/modules/collab/application/collab-seed.server";
+} from "@dam/collab/collab-document.service.server";
 import {
 	getCollabTokenSecret,
 	getCollabWsUrl,
 	signCollabToken,
 	verifyCollabToken,
-} from "#/modules/collab/application/collab-token.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/collab/collab-token.server";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { SiteRole } from "@dam/server-kit/generated/prisma/client";
+import { getEditablePostForActor } from "#/modules/blog/application/publish.service.server";
+import { createCollabSessionForActor } from "#/modules/collab/application/collab.service.server";
+import { markdownToCollabState } from "#/modules/collab/application/collab-seed.server";
 import {
 	emptyActor,
 	ownerActor,

@@ -1,3 +1,4 @@
+import { socialIconUrl } from "@dam/domain/media/imagekit-paths";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import {
@@ -7,7 +8,6 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { useM } from "#/lib/locale";
-import { socialIconUrl } from "#/modules/media/domain/imagekit-paths";
 
 export type ContactKind = "qq" | "wechat";
 

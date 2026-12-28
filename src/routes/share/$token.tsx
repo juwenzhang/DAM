@@ -1,3 +1,7 @@
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "@dam/domain/blog/post";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Share2 } from "lucide-react";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
@@ -5,10 +9,6 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { useM } from "#/lib/locale";
 import { pageHead } from "#/lib/seo";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/modules/blog/domain/post";
 import { PostDetail } from "#/modules/blog/web/components";
 import { getSharedPostFn } from "#/modules/blog/web/functions/share.functions";
 import { m } from "#/paraglide/messages";

@@ -1,3 +1,4 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Github, MoveRight } from "lucide-react";
 import {
@@ -18,7 +19,6 @@ import {
 	ContributionsHeatmap,
 	GithubStatsStrip,
 } from "#/modules/github/web/components";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { useSiteContent } from "#/modules/site/web/profile-context";
 import { profileFromMatches } from "#/modules/site/web/root-data";
 import { m } from "#/paraglide/messages";

@@ -1,26 +1,26 @@
 import {
-	PostCollaboratorRole,
-	PostStatus,
-	PostVisibility,
-	type Prisma,
-} from "#/generated/prisma/client";
-import {
 	BLOG_CACHE_SCHEMA,
 	type Post,
 	type PostCollaboratorView,
 	type PostMeta,
 	type TocItem,
-} from "#/modules/blog/domain/post";
-import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
-import { fetchImageKitText } from "#/modules/media/infrastructure/imagekit.server";
+} from "@dam/domain/blog/post";
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
+import { fetchImageKitText } from "@dam/media/imagekit.server";
 import {
 	cacheGetJson,
 	cacheSetJson,
 	getBlogCacheVersion,
-} from "#/server/cache/redis.server";
-import { getMongoCollection } from "#/server/db/mongo.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getMongoCollection } from "@dam/server-kit/db/mongo.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostCollaboratorRole,
+	PostStatus,
+	PostVisibility,
+	type Prisma,
+} from "@dam/server-kit/generated/prisma/client";
+import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 
 export const postInclude = {
 	translations: true,

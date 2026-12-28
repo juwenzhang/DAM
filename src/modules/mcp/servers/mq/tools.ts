@@ -1,7 +1,7 @@
 import type {
 	RemoteEngineMeta,
 	RemoteToolInfo,
-} from "#/modules/mcp/contracts/remote";
+} from "@dam/contracts/mcp/remote";
 
 export type MqType = "kafka" | "rabbitmq" | "pulsar" | "mqtt";
 

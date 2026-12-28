@@ -1,13 +1,13 @@
+import {
+	localizedPostDescription,
+	localizedPostTitle,
+} from "@dam/domain/blog/post";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogListSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
 import { useM } from "#/lib/locale";
 import { jsonLdBreadcrumb, jsonLdItemList, pageHead } from "#/lib/seo";
-import {
-	localizedPostDescription,
-	localizedPostTitle,
-} from "#/modules/blog/domain/post";
 import { BlogBrowser } from "#/modules/blog/web/components";
 import { searchPostsFn } from "#/modules/blog/web/functions/read.functions";
 import { m } from "#/paraglide/messages";

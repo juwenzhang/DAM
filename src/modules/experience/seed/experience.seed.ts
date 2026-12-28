@@ -6,9 +6,9 @@
  * category 用于经历页分组：work 在左栏，campus / project / github 在右栏。
  */
 
-import type { ExperienceEntry } from "#/modules/experience/domain/experience";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
-import type { ProjectSeed } from "#/modules/projects/domain/project";
+import type { ExperienceEntry } from "@dam/domain/experience/experience";
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
+import type { ProjectSeed } from "@dam/domain/projects/project";
 import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
 
 const WORK_ENTRIES: ExperienceEntry[] = [

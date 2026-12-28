@@ -36,6 +36,7 @@
 - 外部接口失败时返回缓存或空状态，不能整页崩溃
 - 统一缓存、限流、错误降级
 - 类型安全，避免 any
+- Monorepo 分层：契约放 `@dam/contracts`、纯领域规则放 `@dam/domain`、通用服务端运行时放 `@dam/server-kit`、媒体能力放 `@dam/media`、通知 Outbox 邮件放 `@dam/notifications`；`@dam/worker` 与 `@dam/collab` 只依赖 `@dam/*` 包。应用层不得绕过包入口引用 `packages/*/src` 或旧的 `#/modules/*/contracts/*`、`#/modules/*/domain/*` 路径；分层规则由 `pnpm check`（`scripts/check-architecture.mjs`）强制校验，说明见 `docs/architecture/workspace-packages.md`。
 - 生产环境不要用 `fs.readFile` 读 `src/data` 相对路径（Nitro 产物无源文件），静态内容用 Vite `import.meta.glob` 构建期内联
 
 ## 4. ImageKit 职责边界
@@ -56,11 +57,11 @@ Markdown 文章：
 - 必须处理缓存刷新 / 版本参数（`blog:version` + `BLOG_CACHE_SCHEMA`），避免更新后读到旧内容；仓库内不再保留 `src/data/posts`、`posts-index.json` 或 `public/` 本地副本
 - 草稿不得放公开路径
 - 博客能力同时以远程 MCP 暴露于 `/api/blog`：站内 `/account/mcp` 申请限时令牌，PostgreSQL `mcp_users` / `mcp_access_tokens` / `mcp_idempotency_keys` 控制权限与写操作幂等（站长全权限，普通访客仅只读已发布文章），详见 `docs/guides/development.md`
-- 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/settings/manage?status=pending_review`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批；历史数据可用 `pnpm db:backfill` 幂等回填
+- 多用户与协作：`users` 统一用户信息与头像，`post_collaborators` 记录作者/协作者（卡片与详情页展示）；文章支持 `public` / `private` 可见性与 `pending_review` 审核状态：公开文章所有用户可见（未登录保留预览限制），私有文章仅站长与发布者可见且不上公开 ImageKit/缓存/搜索/分享；非站长作者发布需提交审核（`/settings/manage?status=pending_review`）；个人文章管理页 `/account/posts`；站内通知 + Header 铃铛 + 可选 Resend 邮件；访客权限申请在 `/account/mcp` 审批
 
 ## 4.1 站点内容（个人资料 / 关于页 / 作品集）数据规则
 
-- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）、`projects` 与 `experiences` 是站点文案的事实源；类型与默认文案分别位于 `src/modules/site/domain/`、`src/modules/site/seed/`、`src/modules/projects/domain/`、`src/modules/projects/seed/`、`src/modules/experience/domain/`、`src/modules/experience/seed/`，仅作为 seed / 类型 / DB 异常 fallback
+- PostgreSQL `site_profile`（单行 id=1，其中 `about_content` JSON 保存关于页双语内容）、`projects` 与 `experiences` 是站点文案的事实源；类型与默认文案分别位于 `@dam/domain/site/`（profile.ts / about.ts）、`@dam/domain/projects/project.ts`、`@dam/domain/experience/experience.ts` 与 `src/modules/site/seed/`、`src/modules/projects/seed/`、`src/modules/experience/seed/`，仅作为 seed / 类型 / DB 异常 fallback
 - 读取链路：Redis 缓存 `site:profile:v1`、`site:about:v1`、`site:projects:v1`、`site:projects:admin:v1`、`site:experience:v1`、`site:experience:admin:v1`（TTL 300s）→ PostgreSQL → seed fallback；写操作仅站点主所有者（`requirePrimaryOwnerActor()`），保存后失效缓存并刷新根布局
 - 后台入口：`/settings/manage?tab=profile`（个人信息，支持恢复默认 seed）、`/settings/about`（关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ，支持恢复默认 seed）、`/settings/manage?tab=projects`（作品集 CRUD、项目时间线、排序、精选 / 显隐、双语项目详情 Markdown（概览页渲染）；封面支持独立上传与作品集专用提示词 AI 生成，统一裁切为 1200×630 WebP 存入 ImageKit 并登记 `media_assets`；替换封面时清理旧托管文件；封面展示于 `/about/projects/github` 列表 / 详情、`/about` 精选项目与 `/about/experience` 项目经历卡片，缺省沿用原样式）与 `/settings/manage?tab=experience`（工作 / 实习、校园、GitHub 经历动态 CRUD、排序、显隐、双语字段、亮点、技术栈、链接与图片 URL）
 - 公开关于页 / 作品集 / 经历页对主所有者显示管理入口；首次部署执行 `pnpm db:push && pnpm db:seed-site` 幂等回填；全站（Header / Footer / 首页 / About / Experience / 简历分享 / GitHub 作品集 / llms.txt / sitemap / SEO JSON-LD）统一从 DB 数据渲染
@@ -81,6 +82,7 @@ Markdown 文章：
 - 产品范围：docs/product/prd.md
 - 分阶段路线图：docs/product/roadmap.md
 - 架构概览：docs/architecture/overview.md
+- Workspace 包与分层：docs/architecture/workspace-packages.md（各包说明见 packages/*/README.md）
 - 博客存储迁移设计：docs/architecture/blog-storage-migration.md
 - 架构决策记录：docs/adr/
   - ep: docs/adr/ep-1-use-file-router.md

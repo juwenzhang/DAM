@@ -128,7 +128,7 @@ export const parseMarkdownImportFn = createServerFn({ method: "POST" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const { parseImportedMarkdown } = await import(
 			"#/modules/blog/application/publish.service.server"
@@ -149,7 +149,7 @@ export const renderMarkdownPreviewFn = createServerFn({ method: "POST" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		if (!isSignedInActor(actor)) throw new Error("请先登录");
 		const { renderMarkdownForActor } = await import(
@@ -164,11 +164,9 @@ export const suggestCoverPromptFn = createServerFn({ method: "POST" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
-		const { resolveCoverPrompt } = await import(
-			"#/modules/media/infrastructure/cover.server"
-		);
+		const { resolveCoverPrompt } = await import("@dam/media/cover.server");
 		const resolved = await resolveCoverPrompt(ctx.data, { forceAI: true });
 		return {
 			prompt: resolved.rawPrompt,
@@ -182,7 +180,7 @@ export const generateCoverPreviewFn = createServerFn({ method: "POST" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		if (!isSignedInActor(await getRequestActor())) throw new Error("请先登录");
 		const input = ctx.data;
 		const cacheKey = JSON.stringify([
@@ -200,9 +198,7 @@ export const generateCoverPreviewFn = createServerFn({ method: "POST" })
 		}
 		if (cached) coverPreviewCache.delete(cacheKey);
 
-		const { generateCoverBuffer } = await import(
-			"#/modules/media/infrastructure/cover.server"
-		);
+		const { generateCoverBuffer } = await import("@dam/media/cover.server");
 		const generated = await generateCoverBuffer({
 			slug: input.slug,
 			title: input.title,
@@ -240,7 +236,7 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		if (!isSignedInActor(actor)) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
@@ -252,9 +248,7 @@ export const getEditablePostFn = createServerFn({ method: "GET" })
 		if (!post) {
 			return { allowed: false, post: null, coverImageUrl: undefined };
 		}
-		const { imagekitUrl } = await import(
-			"#/modules/media/domain/imagekit-paths"
-		);
+		const { imagekitUrl } = await import("@dam/domain/media/imagekit-paths");
 		return {
 			allowed: true,
 			post,
@@ -270,9 +264,7 @@ export const listAdminPostsFn = createServerFn({ method: "GET" }).handler(
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { hasActorPermission } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { hasActorPermission } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		if (!hasActorPermission(actor, "posts:read_draft")) {
 			return { allowed: false, posts: [] };

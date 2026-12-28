@@ -1,12 +1,12 @@
-import { SiteRole } from "#/generated/prisma/client";
-import { getViewer } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
 	ActorForbiddenError,
 	ANONYMOUS_ACTOR,
 	isPrimaryOwnerActor,
-} from "#/modules/auth/contracts/actor";
-import type { Viewer } from "#/modules/auth/contracts/viewer";
+} from "@dam/contracts/auth/actor";
+import type { Viewer } from "@dam/contracts/auth/viewer";
+import { SiteRole } from "@dam/server-kit/generated/prisma/client";
+import { getViewer } from "#/modules/auth/application/auth.service.server";
 import { getViewerMcpCapabilities } from "#/modules/mcp/application/capabilities.server";
 import {
 	ensureSiteUser,

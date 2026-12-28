@@ -14,27 +14,27 @@ rstest.mock(
 	}),
 );
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	bumpBlogCacheVersion: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/mongo.server", () => ({
+rstest.mock("@dam/server-kit/db/mongo.server", () => ({
 	getMongoCollection: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { bumpBlogCacheVersion } from "@dam/server-kit/cache/redis.server";
+import { getMongoCollection } from "@dam/server-kit/db/mongo.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import {
 	NotificationType,
 	PostStatus,
 	PostVisibility,
-} from "#/generated/prisma/client";
-import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/server-kit/generated/prisma/client";
 import {
 	getEditablePost,
 	listAdminPosts,
@@ -49,9 +49,6 @@ import {
 	createNotification,
 	notifyOwners,
 } from "#/modules/notifications/application/notification.service.server";
-import { bumpBlogCacheVersion } from "#/server/cache/redis.server";
-import { getMongoCollection } from "#/server/db/mongo.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import { ownerActor, standardViewer } from "../helpers/api-v1-route";
 
 const getEditablePostMock = rstest.mocked(getEditablePost);

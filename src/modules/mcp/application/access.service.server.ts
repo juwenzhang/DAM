@@ -2,14 +2,14 @@ import {
 	type Actor,
 	assertOwnerActor,
 	isSignedInActor,
-} from "#/modules/auth/contracts/actor";
-import type { McpRoleName } from "#/modules/mcp/contracts/permissions";
-import { resolveUserPermissions } from "#/modules/mcp/contracts/permissions";
+} from "@dam/contracts/auth/actor";
+import type { McpRoleName } from "@dam/contracts/mcp/permissions";
+import { resolveUserPermissions } from "@dam/contracts/mcp/permissions";
 import type {
 	McpAccessOverview,
 	McpAccessRequestView,
 	McpUserAdminView,
-} from "#/modules/mcp/contracts/types";
+} from "@dam/contracts/mcp/types";
 import {
 	createAccessRequest,
 	listAccessRequestsForOwner,

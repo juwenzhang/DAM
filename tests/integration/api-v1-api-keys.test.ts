@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -19,17 +19,17 @@ rstest.mock("#/modules/auth/application/api-key.service.server", () => ({
 	revokeApiKeyForActor: rstest.fn(),
 }));
 
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
 import {
 	createApiKeyForActor,
 	getApiKeyOverviewForActor,
 	revokeApiKeyForActor,
 } from "#/modules/auth/application/api-key.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import { Route as ApiKeyListRoute } from "#/routes/api/v1/api-keys";
 import { Route as ApiKeyIdRoute } from "#/routes/api/v1/api-keys.$id";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

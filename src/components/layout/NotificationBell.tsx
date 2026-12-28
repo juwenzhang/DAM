@@ -1,3 +1,4 @@
+import type { NotificationView } from "@dam/contracts/notifications/notification";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CheckCheck } from "lucide-react";
 import { useState } from "react";
@@ -11,7 +12,6 @@ import {
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import type { NotificationView } from "#/modules/notifications/contracts/notification";
 import {
 	getNotificationsFn,
 	markAllNotificationsReadFn,

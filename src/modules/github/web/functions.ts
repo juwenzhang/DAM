@@ -1,14 +1,14 @@
-import { Octokit } from "@octokit/rest";
-import { createServerFn } from "@tanstack/react-start";
-import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
-import { renderMarkdownForActor } from "#/modules/blog/application/markdown.service.server";
-import { getGithubRequestAuth } from "#/modules/github/infrastructure/request-auth.server";
-import { getPublicProjects } from "#/modules/projects/application/project.service.server";
+import { ANONYMOUS_ACTOR } from "@dam/contracts/auth/actor";
 import type {
 	ProjectSeed,
 	ProjectStar,
 	ProjectStatus,
-} from "#/modules/projects/domain/project";
+} from "@dam/domain/projects/project";
+import { Octokit } from "@octokit/rest";
+import { createServerFn } from "@tanstack/react-start";
+import { renderMarkdownForActor } from "#/modules/blog/application/markdown.service.server";
+import { getGithubRequestAuth } from "#/modules/github/infrastructure/request-auth.server";
+import { getPublicProjects } from "#/modules/projects/application/project.service.server";
 import { m } from "#/paraglide/messages";
 
 /**

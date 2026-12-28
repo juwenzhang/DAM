@@ -1,3 +1,5 @@
+import type { ProjectAdminView } from "@dam/contracts/projects/project";
+import type { ProjectStatus } from "@dam/domain/projects/project";
 import { useRouter } from "@tanstack/react-router";
 import {
 	ArrowDown,
@@ -23,8 +25,6 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { useM } from "#/lib/locale";
-import type { ProjectAdminView } from "#/modules/projects/contracts/project";
-import type { ProjectStatus } from "#/modules/projects/domain/project";
 import {
 	createProjectFn,
 	deleteProjectFn,

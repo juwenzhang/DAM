@@ -1,6 +1,6 @@
+import type { Actor } from "@dam/contracts/auth/actor";
+import type { McpAuthContext } from "@dam/contracts/mcp/types";
 import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
-import type { Actor } from "#/modules/auth/contracts/actor";
-import type { McpAuthContext } from "#/modules/mcp/contracts/types";
 
 /** 把 MCP Bearer Token 鉴权结果映射为统一 Actor */
 export function actorFromMcpAuth(

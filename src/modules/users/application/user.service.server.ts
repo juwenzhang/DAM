@@ -1,18 +1,22 @@
-import { McpRole, NotificationType, SiteRole } from "#/generated/prisma/client";
-import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
 import {
 	type Actor,
 	ActorForbiddenError,
 	assertOwnerActor,
-} from "#/modules/auth/contracts/actor";
-import { resolveUserPermissions } from "#/modules/mcp/contracts/permissions";
-import { createNotification } from "#/modules/notifications/application/notification.service.server";
+} from "@dam/contracts/auth/actor";
+import { resolveUserPermissions } from "@dam/contracts/mcp/permissions";
 import type {
 	SiteUserAdminView,
 	SiteUserRole,
 	UpdateSiteUserRoleInput,
-} from "#/modules/users/contracts/user";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/contracts/users/user";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	McpRole,
+	NotificationType,
+	SiteRole,
+} from "@dam/server-kit/generated/prisma/client";
+import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
+import { createNotification } from "#/modules/notifications/application/notification.service.server";
 
 function roleFromPrisma(role: SiteRole): SiteUserRole {
 	return role === SiteRole.OWNER ? "owner" : "user";

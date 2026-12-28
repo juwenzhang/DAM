@@ -1,3 +1,5 @@
+import { isSignedInActor } from "@dam/contracts/auth/actor";
+import { apiError, apiJson } from "@dam/server-kit/http/api-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
@@ -5,14 +7,12 @@ import {
 	apiKeyScopeError,
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
-import { isSignedInActor } from "#/modules/auth/contracts/actor";
 import {
 	getSiteAbout,
 	getSiteProfile,
 	resetSiteAbout,
 	resetSiteProfile,
 } from "#/modules/site/application/site-content.service.server";
-import { apiError, apiJson } from "#/server/http/api-response.server";
 
 const resetSiteSchema = z.object({
 	target: z.enum(["profile", "about"]),

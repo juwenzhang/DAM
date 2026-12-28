@@ -1,9 +1,9 @@
-import { type Actor, isSignedInActor } from "#/modules/auth/contracts/actor";
-import type { Viewer } from "#/modules/auth/contracts/viewer";
-import type { McpRoleName } from "#/modules/mcp/contracts/permissions";
-import { resolveUserPermissions } from "#/modules/mcp/contracts/permissions";
-import type { McpViewerCapabilities } from "#/modules/mcp/contracts/types";
-import { getPrisma } from "#/server/db/prisma.server";
+import { type Actor, isSignedInActor } from "@dam/contracts/auth/actor";
+import type { Viewer } from "@dam/contracts/auth/viewer";
+import type { McpRoleName } from "@dam/contracts/mcp/permissions";
+import { resolveUserPermissions } from "@dam/contracts/mcp/permissions";
+import type { McpViewerCapabilities } from "@dam/contracts/mcp/types";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 
 async function readMcpCapabilities(input: {
 	signedIn: boolean;

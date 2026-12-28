@@ -1,5 +1,5 @@
+import { getOpenApiDocument } from "@dam/server-kit/http/openapi.server";
 import { createFileRoute } from "@tanstack/react-router";
-import { getOpenApiDocument } from "#/server/http/openapi.server";
 
 export const Route = createFileRoute("/api/v1/openapi.json")({
 	server: {

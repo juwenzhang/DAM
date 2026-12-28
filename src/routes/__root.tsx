@@ -1,3 +1,4 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -14,7 +15,6 @@ import { Header } from "#/components/layout/Header";
 import { ThemeModeSwitcher } from "#/components/layout/ThemeModeSwitcher";
 import { useLocale } from "#/lib/locale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "#/lib/seo";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 import { getSiteBootstrapFn } from "#/modules/site/web/functions";
 import { SiteContentProvider } from "#/modules/site/web/profile-context";

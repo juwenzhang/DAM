@@ -10,7 +10,7 @@ try {
 const { seedSiteContentFromDefaults } = await import(
 	"../src/modules/site/application/site-content.service.server"
 );
-const { getPrisma } = await import("../src/server/db/prisma.server");
+const { getPrisma } = await import("@dam/server-kit/db/prisma.server");
 
 const result = await seedSiteContentFromDefaults();
 console.log(

@@ -1,4 +1,3 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	isValidPhotoTakenAt,
 	normalizePhotoAccent,
@@ -12,7 +11,8 @@ import {
 	photoYear,
 	resolvePhotoSpan,
 	splitPhotoTags,
-} from "#/modules/photos/domain/photo";
+} from "@dam/domain/photos/photo";
+import { describe, expect, test } from "@rstest/core";
 
 describe("resolvePhotoSpan", () => {
 	test("uses manual layout before aspect ratio", () => {

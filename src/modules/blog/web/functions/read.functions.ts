@@ -1,7 +1,7 @@
+import { ANONYMOUS_ACTOR } from "@dam/contracts/auth/actor";
+import type { Post, PostMeta } from "@dam/domain/blog/post";
+import { buildPostPreview } from "@dam/domain/blog/preview";
 import { createServerFn } from "@tanstack/react-start";
-import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
-import type { Post, PostMeta } from "#/modules/blog/domain/post";
-import { buildPostPreview } from "#/modules/blog/domain/preview";
 
 /**
  * 数据访问一律走 Server Functions：
@@ -30,7 +30,7 @@ export const getPostBySlug = createServerFn({ method: "GET" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		const { findBlogPostForActor } = await import(
 			"#/modules/blog/application/post-query.service.server"
 		);

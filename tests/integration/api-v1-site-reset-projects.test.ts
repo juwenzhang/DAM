@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -26,8 +26,9 @@ rstest.mock("#/modules/projects/application/project.service.server", () => ({
 	updateProject: rstest.fn(),
 }));
 
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import { getPublicProjectById } from "#/modules/projects/application/project.service.server";
 import {
@@ -38,7 +39,6 @@ import {
 } from "#/modules/site/application/site-content.service.server";
 import { Route as ProjectIdRoute } from "#/routes/api/v1/projects.$id";
 import { Route as SiteResetRoute } from "#/routes/api/v1/site.reset";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

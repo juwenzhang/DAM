@@ -38,7 +38,7 @@ export const getSharedPostFn = createServerFn({ method: "POST" })
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { isSignedInActor } = await import("#/modules/auth/contracts/actor");
+		const { isSignedInActor } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		const signedIn = isSignedInActor(actor);
 		const { resolveSharedPost, shareSeenCookieName } = await import(
