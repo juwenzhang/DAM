@@ -100,7 +100,7 @@ test.describe("关于页与经历页", () => {
 		).toBeVisible();
 
 		const tabs = page.getByRole("navigation", {
-			name: "关于、经历与作品集页签",
+			name: "关于、经历、作品集与照片墙页签",
 		});
 		await expect(tabs.getByRole("link", { name: "关于" })).toHaveAttribute(
 			"aria-current",
