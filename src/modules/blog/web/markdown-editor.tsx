@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { IndexeddbPersistence } from "y-indexeddb";
 import * as Y from "yjs";
-import { createBaseEditorExtensions } from "#/modules/blog/contracts/editor-extensions";
+import { createBaseEditorExtensions } from "#/modules/blog/editor-extensions";
 
 export interface EditorHeading {
 	id: string;

@@ -1,3 +1,4 @@
+import { imagekitUrl, socialIconUrl } from "@dam/domain/media/imagekit-paths";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
 	ChevronDown,
@@ -18,14 +19,11 @@ import {
 	type ContactKind,
 } from "#/components/layout/ContactDialog";
 import { NotificationBell } from "#/components/layout/NotificationBell";
+import { PwaInstallButton } from "#/components/pwa/PwaInstallButton";
 import { Button } from "#/components/ui/button";
 import { type Messages, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import {
-	imagekitUrl,
-	socialIconUrl,
-} from "#/modules/media/domain/imagekit-paths";
 import { useSiteProfile } from "#/modules/site/web/profile-context";
 
 function getNavItems(m: Messages) {
@@ -376,6 +374,7 @@ export function Header() {
 				<div className="flex items-center gap-1.5">
 					<LocaleSwitcher className="hidden sm:inline-flex" />
 					<ContactMenu className="hidden sm:block" />
+					<PwaInstallButton />
 					<AuthControls />
 					<Button
 						variant="ghost"

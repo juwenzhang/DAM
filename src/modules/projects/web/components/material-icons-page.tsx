@@ -1,3 +1,7 @@
+import {
+	materialIconsBaseUrl,
+	materialIconUrl,
+} from "@dam/domain/media/imagekit-paths";
 import { Check, Code2, Copy, ExternalLink, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -5,10 +9,6 @@ import {
 	type MaterialIconCategory,
 } from "#/data/material-icons";
 import { type Messages, useM } from "#/lib/locale";
-import {
-	materialIconsBaseUrl,
-	materialIconUrl,
-} from "#/modules/media/domain/imagekit-paths";
 
 type CategoryFilter = "all" | MaterialIconCategory;
 

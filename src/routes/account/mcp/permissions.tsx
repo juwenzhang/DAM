@@ -1,10 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
-import { pageHead } from "#/lib/seo";
 import type {
 	McpAccessRequestView,
 	McpUserAdminView,
-} from "#/modules/mcp/contracts/types";
+} from "@dam/contracts/mcp/types";
+import { createFileRoute } from "@tanstack/react-router";
+import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
+import { pageHead } from "#/lib/seo";
 import { AccessRequestPanel } from "#/modules/mcp/web/access-request-panel";
 import {
 	getMcpAccessOverviewFn,

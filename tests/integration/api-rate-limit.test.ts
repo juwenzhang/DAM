@@ -4,12 +4,12 @@ rstest.mock("#/modules/auth/infrastructure/session.server", () => ({
 	SESSION_COOKIE_NAME: "dam_session",
 }));
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	consumeRateLimitBucket: rstest.fn(),
 }));
 
-import { consumeRateLimitBucket } from "#/server/cache/redis.server";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
+import { consumeRateLimitBucket } from "@dam/server-kit/cache/redis.server";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { readJson } from "../helpers/api-v1-route";
 
 const consumeRateLimitBucketMock = rstest.mocked(consumeRateLimitBucket);

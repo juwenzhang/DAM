@@ -57,7 +57,7 @@ RESEND_NOTIFICATION_TEMPLATE_ID=dam-notification
 
 ### 模板复用策略
 
-当前所有站内通知共用一个 Resend 托管模板 `dam-notification`，不按事件复制多份 HTML。`src/modules/notifications/infrastructure/email.server.ts` 中的 `TYPE_META` 根据通知类型切换 `EYEBROW` / `BADGE` / `CTA` / `ACCENT`，因此新增事件只需扩展 `NotificationType` 与 `TYPE_META`，无需在 Resend 控制台新建模板。
+当前所有站内通知共用一个 Resend 托管模板 `dam-notification`，不按事件复制多份 HTML。`@dam/notifications/email.server.ts` 中的 `TYPE_META` 根据通知类型切换 `EYEBROW` / `BADGE` / `CTA` / `ACCENT`，因此新增事件只需扩展 `NotificationType` 与 `TYPE_META`，无需在 Resend 控制台新建模板。
 
 当前支持的事件类型：
 

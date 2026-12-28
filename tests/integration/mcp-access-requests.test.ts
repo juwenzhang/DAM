@@ -12,12 +12,16 @@ rstest.mock("#/modules/mcp/infrastructure/tokens.server", () => ({
 	ensureMcpUserForUser: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { McpRequestStatus, NotificationType } from "#/generated/prisma/client";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	McpRequestStatus,
+	NotificationType,
+} from "@dam/server-kit/generated/prisma/client";
 import { createAccessRequestForActor } from "#/modules/mcp/application/access.service.server";
 import {
 	createAccessRequest,
@@ -30,7 +34,6 @@ import {
 	createNotification,
 	notifyOwners,
 } from "#/modules/notifications/application/notification.service.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import {
 	emptyActor,
 	ownerActor,

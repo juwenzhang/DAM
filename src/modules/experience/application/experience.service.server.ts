@@ -1,28 +1,25 @@
-import { z } from "zod";
-import {
-	type Prisma,
-	type Experience as PrismaExperience,
-	ExperienceCategory as PrismaExperienceCategory,
-	ExperienceType as PrismaExperienceType,
-} from "#/generated/prisma/client";
-import {
-	type Actor,
-	assertPrimaryOwnerActor,
-} from "#/modules/auth/contracts/actor";
+import { type Actor, assertPrimaryOwnerActor } from "@dam/contracts/auth/actor";
 import type {
 	ExperienceAdminView,
 	ExperienceCategory,
 	ExperienceEntry,
 	ExperienceLink,
 	ExperienceType,
-} from "#/modules/experience/domain/experience";
-import { EXPERIENCE_SEED_ENTRIES } from "#/modules/experience/seed/experience.seed";
+} from "@dam/domain/experience/experience";
 import {
 	cacheGetJson,
 	cacheSetJson,
 	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	type Prisma,
+	type Experience as PrismaExperience,
+	ExperienceCategory as PrismaExperienceCategory,
+	ExperienceType as PrismaExperienceType,
+} from "@dam/server-kit/generated/prisma/client";
+import { z } from "zod";
+import { EXPERIENCE_SEED_ENTRIES } from "#/modules/experience/seed/experience.seed";
 
 const EXPERIENCE_CACHE_VERSION = "v1";
 const EXPERIENCE_CACHE_TTL_SECONDS = 300;

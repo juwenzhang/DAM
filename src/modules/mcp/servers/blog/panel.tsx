@@ -1,13 +1,13 @@
+import {
+	BLOG_MCP_TOOLS,
+	MCP_PERMISSION_META,
+} from "@dam/contracts/mcp/permissions";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, KeyRound, Play, ShieldCheck, Terminal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
 import { useLocale, useM } from "#/lib/locale";
-import {
-	BLOG_MCP_TOOLS,
-	MCP_PERMISSION_META,
-} from "#/modules/mcp/contracts/permissions";
 import { CopyButton } from "#/modules/mcp/web/components/shared";
 
 /** Blog MCP 套件面板：端点配置 + 令牌引导 + 工具清单 + 实时 Playground */

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { defineConfig } from "prisma/config";
-import { normalizePostgresUrl } from "./src/server/db/postgres-url";
+import { normalizePostgresUrl } from "./packages/server-kit/src/db/postgres-url";
 
 /**
  * Prisma 7 配置：

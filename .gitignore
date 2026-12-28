@@ -9,6 +9,7 @@ dist-ssr
 .wrangler
 .output
 src/generated
+packages/*/src/generated
 .vercel
 .vinxi
 __unconfig*

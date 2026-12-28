@@ -1,3 +1,5 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
+import type { SiteProfileData } from "@dam/domain/site/profile";
 import { describe, expect, test } from "@rstest/core";
 import {
 	absoluteUrl,
@@ -15,8 +17,6 @@ import {
 	SITE_NAME,
 	SITE_URL,
 } from "#/lib/seo";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
-import type { SiteProfileData } from "#/modules/site/domain/profile";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 
 function metaContent(

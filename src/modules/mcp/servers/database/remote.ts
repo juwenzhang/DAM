@@ -1,10 +1,13 @@
-import { operationErrorResult, textResult } from "#/server/mcp/result.server";
+import {
+	operationErrorResult,
+	textResult,
+} from "@dam/server-kit/mcp/result.server";
 import {
 	assertHostAllowed,
 	assertMongoSrvAllowed,
 	normalizeConnectionUrl,
 	resolveHttpEndpoint,
-} from "#/server/security/remote-network";
+} from "@dam/server-kit/security/remote-network";
 
 /**
  * 远程数据库 MCP 工具执行器（仅服务端使用）

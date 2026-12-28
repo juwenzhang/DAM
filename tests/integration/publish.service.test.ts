@@ -4,36 +4,50 @@ rstest.mock("#/modules/blog/infrastructure/markdown.server", () => ({
 	parseMarkdown: rstest.fn(),
 }));
 
-rstest.mock("#/modules/media/infrastructure/cover.server", () => ({
+rstest.mock("@dam/media/cover.server", () => ({
 	generateCoverBuffer: rstest.fn(),
 }));
 
-rstest.mock("#/modules/media/infrastructure/imagekit.server", () => ({
+rstest.mock("@dam/media/imagekit.server", () => ({
 	uploadToImageKit: rstest.fn(),
 	deleteImageKitFiles: rstest.fn(),
 	listImageKitFolderFileIds: rstest.fn(),
 	fetchImageKitText: rstest.fn(),
 }));
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	bumpBlogCacheVersion: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	getBlogCacheVersion: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/mongo.server", () => ({
+rstest.mock("@dam/server-kit/db/mongo.server", () => ({
 	getMongoCollection: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { PostStatus, PostVisibility } from "#/generated/prisma/client";
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { generateCoverBuffer } from "@dam/media/cover.server";
 import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
+	deleteImageKitFiles,
+	fetchImageKitText,
+	listImageKitFolderFileIds,
+	uploadToImageKit,
+} from "@dam/media/imagekit.server";
+import {
+	bumpBlogCacheVersion,
+	cacheSetJson,
+	getBlogCacheVersion,
+} from "@dam/server-kit/cache/redis.server";
+import { getMongoCollection } from "@dam/server-kit/db/mongo.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostStatus,
+	PostVisibility,
+} from "@dam/server-kit/generated/prisma/client";
 import {
 	assertCanSavePost,
 	deletePost,
@@ -43,20 +57,6 @@ import {
 	publishPost,
 } from "#/modules/blog/application/publish.service.server";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
-import { generateCoverBuffer } from "#/modules/media/infrastructure/cover.server";
-import {
-	deleteImageKitFiles,
-	fetchImageKitText,
-	listImageKitFolderFileIds,
-	uploadToImageKit,
-} from "#/modules/media/infrastructure/imagekit.server";
-import {
-	bumpBlogCacheVersion,
-	cacheSetJson,
-	getBlogCacheVersion,
-} from "#/server/cache/redis.server";
-import { getMongoCollection } from "#/server/db/mongo.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import {
 	emptyActor,
 	ownerActor,

@@ -1,3 +1,4 @@
+import type { PostCollaboratorView } from "@dam/domain/blog/post";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Eye, Loader2, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +14,6 @@ import {
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import { useViewer } from "#/modules/auth/web/use-viewer";
-import type { PostCollaboratorView } from "#/modules/blog/domain/post";
 import {
 	deleteMyPostFn,
 	setMyPostVisibilityFn,

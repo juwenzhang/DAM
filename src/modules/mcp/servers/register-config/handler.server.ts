@@ -1,5 +1,5 @@
-import type { RemoteMcpConnection } from "#/modules/mcp/contracts/remote";
-import { createRemoteMcpHandlers } from "#/server/mcp/remote-route.server";
+import type { RemoteMcpConnection } from "@dam/contracts/mcp/remote";
+import { createRemoteMcpHandlers } from "@dam/server-kit/mcp/remote-route.server";
 import { REGISTER_CONFIG_TOOLS } from "./tools";
 
 export const handlers = createRemoteMcpHandlers<RemoteMcpConnection>({

@@ -1,8 +1,11 @@
 import type {
 	RemoteMcpConnection,
 	RemoteToolResponse,
-} from "#/modules/mcp/contracts/remote";
-import { operationErrorResult, textResult } from "#/server/mcp/result.server";
+} from "@dam/contracts/mcp/remote";
+import {
+	operationErrorResult,
+	textResult,
+} from "@dam/server-kit/mcp/result.server";
 import {
 	assertHostAllowed,
 	basicAuthHeader,
@@ -13,7 +16,7 @@ import {
 	parseOptionalObject,
 	requireTrimmedString,
 	resolveHttpEndpoint,
-} from "#/server/security/remote-network";
+} from "@dam/server-kit/security/remote-network";
 import { MQ_TYPES, type MqType } from "./tools";
 
 const MQ_SCHEMES: Record<MqType, string[]> = {

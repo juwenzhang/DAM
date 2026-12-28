@@ -1,11 +1,11 @@
+import type { ExperienceEntry } from "@dam/domain/experience/experience";
+import type { ProjectSeed } from "@dam/domain/projects/project";
 import { describe, expect, test } from "@rstest/core";
-import type { ExperienceEntry } from "#/modules/experience/domain/experience";
 import {
 	buildExperienceEntries,
 	EXPERIENCE_ENTRIES,
 	EXPERIENCE_SEED_ENTRIES,
 } from "#/modules/experience/seed/experience.seed";
-import type { ProjectSeed } from "#/modules/projects/domain/project";
 
 const emptyStar = { situation: "", task: "", action: "", result: "" };
 

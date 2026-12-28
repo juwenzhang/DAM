@@ -223,7 +223,17 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 ## 📁 目录结构
 
 ```text
-src/
+packages/                    pnpm workspace 包（源码直出，exports 指向 src/*.ts）
+├─ contracts/                @dam/contracts 纯契约（类型 / zod / 共享常量，含 session 常量）
+├─ domain/                   @dam/domain 纯领域规则与 ImageKit 路径约定
+├─ server-kit/               @dam/server-kit 通用服务端运行时（Prisma / MongoDB / Redis / HTTP / MCP / Outbox / Mail）
+│  └─ src/generated/prisma/  Prisma Client 生成产物（不手改，已 gitignore）
+├─ media/                    @dam/media ImageKit 适配、封面生成与媒体上传
+├─ notifications/            @dam/notifications 通知邮件 Outbox 消费与模板变量
+├─ worker/                   @dam/worker Outbox 轮询常驻 worker（tsdown 独立产物）
+└─ collab/                   @dam/collab Hocuspocus 协作服务入口、令牌与文档服务（tsdown 独立产物）
+
+src/                         TanStack Start 应用层
 ├─ routes/                    TanStack Router 文件路由
 │  ├─ blog/                   博客列表 / 详情 / 写作 / 编辑 / 审核跳转
 │  ├─ account/
@@ -240,29 +250,22 @@ src/
 │  ├─ api/auth/               GitHub OAuth 回调 / 登出
 │  ├─ sitemap.xml / robots / llms.txt
 │  └─ __root.tsx / about / experience / sign-in
-├─ modules/                   业务域模块（domain / contracts / application / infrastructure / web）
+├─ modules/                   业务域应用层（application / infrastructure / web / servers / seed）
 │  ├─ auth/                   认证 Actor、API Key、会话、OAuth
-│  ├─ blog/                   文章发布、读取、搜索、分享、审核、MCP 工具与权限
-│  ├─ media/                  ImageKit、封面生成、媒体上传
-│  ├─ mcp/                    MCP 运行时、工具协议与远程套件
-│  ├─ notifications/          站内通知、Outbox、邮件 Provider
+│  ├─ blog/                   文章发布、读取、搜索、分享、审核、MCP 工具与权限（editor-extensions 保留在此）
+│  ├─ mcp/                    MCP 平台入口、工具协议与远程套件
+│  ├─ notifications/          站内通知应用服务（邮件 Outbox 在 @dam/notifications）
 │  ├─ projects/               作品集数据与站长管理
 │  ├─ site/                   个人资料 / 关于页 / 站点内容
 │  ├─ users/                  统一站点用户与角色管理
 │  ├─ experience/             经历模型、seed 与展示
-│  └─ github/                 GitHub 统计、作品集与贡献图
-├─ server/                    平台基础设施
-│  ├─ cache/                  Redis 缓存 / 限流 Lua
-│  ├─ db/                     Prisma / MongoDB
-│  ├─ http/                   API 响应信封、OpenAPI 文档、分层限流
-│  ├─ mail/                   Resend 邮件 Provider
-│  ├─ mcp/                    MCP HTTP 处理与限流
-│  ├─ outbox/                 Outbox 入队、领取与重试
-│  └─ security/               SSRF / 只读守卫等安全工具
+│  ├─ photos/                 照片墙与照片集
+│  ├─ collab/                 协作应用入口（服务实现与令牌在 @dam/collab）
+│  ├─ github/                 GitHub 统计、作品集与贡献图
+│  └─ 契约（contracts/）与纯领域（domain/）已分别迁至 packages/contracts、packages/domain
 ├─ components/                layout / ui / auth / decor
 ├─ lib/                       seo / date / locale / utils 等通用工具
 ├─ data/                      material icons 静态映射
-├─ generated/prisma/          Prisma Client 生成产物（不手改）
 ├─ paraglide/                 Paraglide 生成产物（不手改）
 └─ server.ts / router.tsx     TanStack Start 入口与路由实例
 ```
@@ -288,8 +291,7 @@ cp .env.example .env.local
 # 3. 同步数据库 schema（Prisma）
 pnpm db:push
 
-# 4. 回填历史数据并初始化站点内容（均幂等，可重复执行）
-pnpm db:backfill
+# 4. 初始化站点内容（幂等，可重复执行）
 pnpm db:seed-site
 
 # 5. 启动开发服务器
@@ -340,30 +342,26 @@ pnpm local:down  # 停止
 
 ## 🛠️ 常用命令
 
-| 命令                                                   | 说明                                                                    |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `pnpm dev`                                             | 启动本地开发服务器（端口 3000）                                         |
-| `pnpm dev:domain`                                      | 监听 0.0.0.0，配合 Caddy 本地域名 HTTPS 开发                            |
-| `pnpm dev:https`                                       | Vite + mkcert 直连 HTTPS（需 `VITE_DEV_HTTPS=true`）                    |
-| `pnpm local:up` / `local:down` / `local:ca`            | 本地 docker compose 一键启动 / 停止 / 信任 Caddy 根证书                 |
-| `pnpm build`                                           | `prisma generate && build:services && vite build`                       |
-| `pnpm build:services`                                  | tsdown 打包 `@dam/worker` 与 `@dam/collab`                              |
-| `pnpm preview`                                         | 预览生产构建                                                            |
-| `pnpm exec tsc --noEmit`                               | TypeScript 类型检查                                                     |
-| `pnpm check` / `pnpm lint` / `pnpm format`             | Biome 检查 / lint / 格式化                                              |
-| `pnpm format:md` / `pnpm lint:md`                      | Prettier 格式化 / 检查 Markdown 与 MDX                                  |
-| `pnpm spell`                                           | cspell 检查文档与代码拼写                                               |
-| `pnpm db:push`                                         | 同步 Prisma schema 到 PostgreSQL                                        |
-| `pnpm db:generate`                                     | 生成 Prisma Client                                                      |
-| `pnpm db:backfill`                                     | 历史数据幂等回填（用户关联、作者/协作者、searchText、Mongo visibility） |
-| `pnpm db:seed-site`                                    | 幂等初始化站点个人资料 / 关于页 / 作品集内容                            |
-| `pnpm outbox:process`                                  | 本地 / 脚本执行 Outbox 补偿 worker                                      |
-| `pnpm outbox:worker`                                   | 构建并运行 `@dam/worker`（Railway / 本地 Outbox 常驻轮询）              |
-| `pnpm collab:server`                                   | 构建并运行 `@dam/collab`（Hocuspocus / Yjs WebSocket 协作服务）         |
-| `pnpm blog:publish <file.md> [--draft]`                | 通过服务端发布流程导入 Markdown                                         |
-| `pnpm assets:upload-imagekit [-- --material-icons]`    | 上传 `public/` 素材到 ImageKit                                          |
-| `pnpm generate-covers` / `generate-bg` / `generate-og` | 本地生成博客封面 / 背景 / OG 图                                         |
-| `pnpm sync-icons`                                      | 同步 Material Icons                                                     |
+| 命令                                        | 说明                                                            |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                                  | 启动本地开发服务器（端口 3000）                                 |
+| `pnpm dev:domain`                           | 监听 0.0.0.0，配合 Caddy 本地域名 HTTPS 开发                    |
+| `pnpm dev:https`                            | Vite + mkcert 直连 HTTPS（需 `VITE_DEV_HTTPS=true`）            |
+| `pnpm local:up` / `local:down` / `local:ca` | 本地 docker compose 一键启动 / 停止 / 信任 Caddy 根证书         |
+| `pnpm build`                                | `prisma generate && build:services && vite build`               |
+| `pnpm build:services`                       | tsdown 打包 `@dam/worker` 与 `@dam/collab`                      |
+| `pnpm preview`                              | 预览生产构建                                                    |
+| `pnpm exec tsc --noEmit`                    | TypeScript 类型检查                                             |
+| `pnpm check`                                | Biome 检查 + 架构分层检查（`pnpm check:arch` 可单独执行）       |
+| `pnpm format:md` / `pnpm lint:md`           | Prettier 格式化 / 检查 Markdown 与 MDX                          |
+| `pnpm spell`                                | cspell 检查文档与代码拼写                                       |
+| `pnpm db:push`                              | 同步 Prisma schema 到 PostgreSQL                                |
+| `pnpm db:generate`                          | 生成 Prisma Client                                              |
+| `pnpm db:seed-site`                         | 幂等初始化站点个人资料 / 关于页 / 作品集内容                    |
+| `pnpm outbox:process`                       | 本地 / 脚本执行 Outbox 补偿 worker                              |
+| `pnpm outbox:worker`                        | 构建并运行 `@dam/worker`（Railway / 本地 Outbox 常驻轮询）      |
+| `pnpm collab:server`                        | 构建并运行 `@dam/collab`（Hocuspocus / Yjs WebSocket 协作服务） |
+| `pnpm blog:publish <file.md> [--draft]`     | 通过服务端发布流程导入 Markdown                                 |
 
 ---
 
@@ -417,6 +415,8 @@ pnpm local:down  # 停止
 - 产品范围：[`docs/product/prd.md`](docs/product/prd.md)
 - 分阶段路线图：[`docs/product/roadmap.md`](docs/product/roadmap.md)
 - 架构概览：[`docs/architecture/overview.md`](docs/architecture/overview.md)
+- Workspace 包与分层：[`docs/architecture/workspace-packages.md`](docs/architecture/workspace-packages.md)
+  - [`@dam/contracts`](packages/contracts/README.md) · [`@dam/domain`](packages/domain/README.md) · [`@dam/server-kit`](packages/server-kit/README.md) · [`@dam/media`](packages/media/README.md) · [`@dam/notifications`](packages/notifications/README.md) · [`@dam/worker`](packages/worker/README.md) · [`@dam/collab`](packages/collab/README.md)
 - 博客存储迁移设计：[`docs/architecture/blog-storage-migration.md`](docs/architecture/blog-storage-migration.md)
 - 架构决策记录：[`docs/adr/`](docs/adr/)
   - [`ep-1-use-file-router.md`](docs/adr/ep-1-use-file-router.md)
@@ -432,6 +432,7 @@ pnpm local:down  # 停止
 - ImageKit 目录与操作：[`docs/guides/imagekit-operations.md`](docs/guides/imagekit-operations.md)
 - 自定义域名实操：[`docs/guides/custom-domain.md`](docs/guides/custom-domain.md)
 - 视觉素材与 OG 图：[`docs/guides/visual-assets.md`](docs/guides/visual-assets.md)
+- PWA（可安装 Web App）：[`docs/guides/pwa.md`](docs/guides/pwa.md)
 
 ---
 
@@ -439,7 +440,7 @@ pnpm local:down  # 停止
 
 1. 将仓库连接到 Vercel，Framework Preset 自动识别 TanStack Start / Nitro；
 2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（Production / Preview 按需），包括 `REDIS_URL`、`CRON_SECRET` 等；
-3. 数据库 schema 变更时在本地执行 `pnpm db:push`，数据回填执行 `pnpm db:backfill`，站点文案初始化执行 `pnpm db:seed-site`；
+3. 数据库 schema 变更时在本地执行 `pnpm db:push`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/api-docs`、`/api/v1/openapi.json`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID` 与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台创建并发布，详见 `docs/guides/resend-email.md`；
 6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。

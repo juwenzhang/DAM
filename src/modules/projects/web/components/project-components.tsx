@@ -1,3 +1,4 @@
+import type { ProjectStar, ProjectStatus } from "@dam/domain/projects/project";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ExternalLink, GitFork, Star } from "lucide-react";
 import { MarkdownContent } from "#/components/markdown-content";
@@ -8,10 +9,6 @@ import type {
 	ProjectReadme,
 	ProjectRepo,
 } from "#/modules/github/web/functions";
-import type {
-	ProjectStar,
-	ProjectStatus,
-} from "#/modules/projects/domain/project";
 
 export function formatMonth(iso: string): string {
 	if (!iso) return "—";

@@ -1,3 +1,4 @@
+import { apiJson } from "@dam/server-kit/http/api-response.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { apiErrorFromUnknown } from "#/modules/auth/application/api-key-actor.server";
 import {
@@ -5,7 +6,6 @@ import {
 	resolveGithubRestActor,
 } from "#/modules/github/application/github-rest.server";
 import { getProjectRepos } from "#/modules/github/web/functions";
-import { apiJson } from "#/server/http/api-response.server";
 
 export const Route = createFileRoute("/api/v1/github/projects")({
 	server: {

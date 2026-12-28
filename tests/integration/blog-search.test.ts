@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	cacheGetJson: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	deleteCacheKey: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import { searchPublicPosts } from "#/modules/blog/infrastructure/search.repository.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 const getPrismaMock = rstest.mocked(getPrisma);
 

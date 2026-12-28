@@ -4,7 +4,7 @@ import {
 	assertSignedInActor,
 	isSignedInActor,
 	requireActorUserId,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
 import {
 	API_KEY_SCOPES,
 	type ApiKeyOverview,
@@ -12,7 +12,7 @@ import {
 	type CreateApiKeyInput,
 	type CreateApiKeyResult,
 	normalizeApiKeyScopes,
-} from "#/modules/auth/contracts/api-key";
+} from "@dam/contracts/auth/api-key";
 import {
 	API_KEY_MAX_TTL_DAYS,
 	createApiKeyRecord,

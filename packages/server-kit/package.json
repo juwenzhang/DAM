@@ -1,0 +1,21 @@
+{
+	"name": "@dam/server-kit",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "DAM 的通用服务端运行时：数据库、Redis、HTTP、MCP、Outbox、邮件与远程网络安全",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@dam/contracts": "workspace:*",
+		"@modelcontextprotocol/sdk": "^1.32.3",
+		"@prisma/adapter-pg": "^7.10.1",
+		"@prisma/client": "7.10.1",
+		"ioredis": "^6.2.0",
+		"mongodb": "^7.10.1",
+		"pg": "^8.23.1",
+		"resend": "^6.51.2",
+		"zod": "^4.6.7"
+	}
+}

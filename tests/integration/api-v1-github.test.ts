@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -23,6 +23,7 @@ rstest.mock("#/modules/github/web/functions", () => ({
 	getProjectRepos: rstest.fn(),
 }));
 
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import {
@@ -42,7 +43,6 @@ import { Route as GithubCodeRoute } from "#/routes/api/v1/github.repos.$owner.$r
 import { Route as GithubCommitsRoute } from "#/routes/api/v1/github.repos.$owner.$repo.commits";
 import { Route as GithubCommitRoute } from "#/routes/api/v1/github.repos.$owner.$repo.commits.$sha";
 import { Route as GithubReadmeRoute } from "#/routes/api/v1/github.repos.$owner.$repo.readme";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

@@ -1,18 +1,10 @@
 import { createHash } from "node:crypto";
-import matter from "gray-matter";
-import { z } from "zod";
-import {
-	PostCollaboratorRole,
-	PostStatus,
-	PostVisibility,
-} from "#/generated/prisma/client";
-import { formatDateInTimeZone } from "#/lib/date";
 import {
 	type Actor,
 	ActorForbiddenError,
 	assertSignedInActor,
 	hasActorPermission,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
 import type {
 	DeletePostResult,
 	MarkdownParseResult,
@@ -20,9 +12,8 @@ import type {
 	PostEditorStatus,
 	PostEditorVisibility,
 	PublishResult,
-} from "#/modules/blog/contracts/post";
-import { BLOG_CACHE_SCHEMA, type TocItem } from "#/modules/blog/domain/post";
-import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
+} from "@dam/contracts/blog/post";
+import { BLOG_CACHE_SCHEMA, type TocItem } from "@dam/domain/blog/post";
 import {
 	blogCoverFolder,
 	blogCoverPath,
@@ -31,20 +22,29 @@ import {
 	normalizeImageKitPath,
 	postMarkdownFolder,
 	postMarkdownPath,
-} from "#/modules/media/domain/imagekit-paths";
-import { generateCoverBuffer } from "#/modules/media/infrastructure/cover.server";
+} from "@dam/domain/media/imagekit-paths";
+import { generateCoverBuffer } from "@dam/media/cover.server";
 import {
 	deleteImageKitFiles,
 	listImageKitFolderFileIds,
 	uploadToImageKit,
-} from "#/modules/media/infrastructure/imagekit.server";
+} from "@dam/media/imagekit.server";
 import {
 	bumpBlogCacheVersion,
 	cacheSetJson,
 	getBlogCacheVersion,
-} from "#/server/cache/redis.server";
-import { getMongoCollection } from "#/server/db/mongo.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getMongoCollection } from "@dam/server-kit/db/mongo.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostCollaboratorRole,
+	PostStatus,
+	PostVisibility,
+} from "@dam/server-kit/generated/prisma/client";
+import matter from "gray-matter";
+import { z } from "zod";
+import { formatDateInTimeZone } from "#/lib/date";
+import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 
 const postInputSchema = z.object({
 	slug: z
@@ -181,7 +181,7 @@ export type {
 	PostEditorStatus,
 	PostEditorVisibility,
 	PublishResult,
-} from "#/modules/blog/contracts/post";
+} from "@dam/contracts/blog/post";
 
 interface PostDocument {
 	_id: string;
@@ -1022,9 +1022,7 @@ export async function getEditablePost(
 		}
 	}
 	if (!sourceMarkdown && post.markdownPath) {
-		const { fetchImageKitText } = await import(
-			"#/modules/media/infrastructure/imagekit.server"
-		);
+		const { fetchImageKitText } = await import("@dam/media/imagekit.server");
 		sourceMarkdown = (await fetchImageKitText(post.markdownPath)) || "";
 	}
 

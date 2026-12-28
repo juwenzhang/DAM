@@ -1,15 +1,15 @@
 // Hocuspocus 协作服务：校验短时令牌，并把 Yjs 文档快照持久化到 PostgreSQL。
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseCollabDocumentName } from "@dam/contracts/collab/collab";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
 import {
 	authorizeCollabDocument,
 	loadCollabState,
 	saveCollabState,
-} from "#/modules/collab/application/collab-document.service.server";
-import { parseCollabDocumentName } from "#/modules/collab/contracts/collab";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "./collab-document.service.server";
 
 function loadLocalEnv(): void {
 	if (process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV) return;

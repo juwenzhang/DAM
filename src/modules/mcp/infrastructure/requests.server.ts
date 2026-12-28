@@ -1,25 +1,25 @@
 import {
-	type McpAccessRequest,
-	McpRequestStatus,
-	NotificationType,
-} from "#/generated/prisma/client";
-import {
 	type Actor,
 	assertOwnerActor,
 	assertSignedInActor,
 	requireActorUserId,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
 import {
 	MCP_PERMISSIONS,
 	type McpPermission,
 	normalizePermissionList,
-} from "#/modules/mcp/contracts/permissions";
-import type { McpAccessRequestView } from "#/modules/mcp/contracts/types";
+} from "@dam/contracts/mcp/permissions";
+import type { McpAccessRequestView } from "@dam/contracts/mcp/types";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	type McpAccessRequest,
+	McpRequestStatus,
+	NotificationType,
+} from "@dam/server-kit/generated/prisma/client";
 import {
 	createNotification,
 	notifyOwners,
 } from "#/modules/notifications/application/notification.service.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import { ensureMcpUserForUser } from "./tokens.server";
 
 function mapStatus(status: McpRequestStatus): McpAccessRequestView["status"] {

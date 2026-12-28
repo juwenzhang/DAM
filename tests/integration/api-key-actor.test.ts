@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -12,11 +12,14 @@ rstest.mock("#/modules/auth/application/auth.service.server", () => ({
 	isOwnerIdentity: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { SiteRole } from "#/generated/prisma/client";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { SiteRole } from "@dam/server-kit/generated/prisma/client";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
 import {
 	apiErrorFromUnknown,
@@ -25,10 +28,7 @@ import {
 	resolveApiRequestActor,
 } from "#/modules/auth/application/api-key-actor.server";
 import { isOwnerIdentity } from "#/modules/auth/application/auth.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { hashApiKey } from "#/modules/auth/infrastructure/api-keys.server";
-import { getPrisma } from "#/server/db/prisma.server";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	makeApiKeyActor,
 	ownerActor,

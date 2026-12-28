@@ -1,4 +1,9 @@
 import {
+	type PhotoSetView,
+	type PhotoWallItemView,
+	photoLocalizedText,
+} from "@dam/domain/photos/photo";
+import {
 	CalendarDays,
 	ChevronLeft,
 	ChevronRight,
@@ -17,11 +22,6 @@ import {
 } from "#/components/ui/dialog";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import {
-	type PhotoSetView,
-	type PhotoWallItemView,
-	photoLocalizedText,
-} from "#/modules/photos/domain/photo";
 
 export interface PhotoLightboxProps {
 	items: PhotoWallItemView[];

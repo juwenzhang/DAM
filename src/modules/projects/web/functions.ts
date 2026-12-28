@@ -6,9 +6,7 @@ export const listProjectsAdminFn = createServerFn({ method: "GET" }).handler(
 			"#/modules/auth/application/actor.service.server"
 		);
 		const actor = await getRequestActor();
-		const { isPrimaryOwnerActor } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { isPrimaryOwnerActor } = await import("@dam/contracts/auth/actor");
 		if (!isPrimaryOwnerActor(actor)) {
 			return { allowed: false as const, projects: [] };
 		}
@@ -165,7 +163,7 @@ export const getProjectDetailFn = createServerFn({ method: "GET" })
 		const { renderMarkdownForActor } = await import(
 			"#/modules/blog/application/markdown.service.server"
 		);
-		const { ANONYMOUS_ACTOR } = await import("#/modules/auth/contracts/actor");
+		const { ANONYMOUS_ACTOR } = await import("@dam/contracts/auth/actor");
 		const projects = await getPublicProjects();
 		const project = projects.find(
 			(item) => item.owner === ctx.data.owner && item.repo === ctx.data.repo,

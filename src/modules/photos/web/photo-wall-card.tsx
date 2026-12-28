@@ -1,4 +1,12 @@
 import {
+	PHOTO_ACCENT_COLORS,
+	type PhotoWallItemView,
+	photoLocalizedText,
+	photoOffsetPx,
+	photoTiltDegrees,
+	photoYear,
+} from "@dam/domain/photos/photo";
+import {
 	ArrowDown,
 	ArrowUp,
 	Eye,
@@ -11,14 +19,6 @@ import type { CSSProperties } from "react";
 import { Button } from "#/components/ui/button";
 import { useLocale, useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import {
-	PHOTO_ACCENT_COLORS,
-	type PhotoWallItemView,
-	photoLocalizedText,
-	photoOffsetPx,
-	photoTiltDegrees,
-	photoYear,
-} from "#/modules/photos/domain/photo";
 
 const SPAN_CLASSES: Record<PhotoWallItemView["span"], string> = {
 	square: "col-span-1 row-span-4",

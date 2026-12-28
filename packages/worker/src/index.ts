@@ -1,8 +1,8 @@
 // Outbox 常驻 worker：轮询 PostgreSQL 投递通知邮件，失败按现有退避策略重试。
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { processNotificationEmailOutbox } from "#/modules/notifications/application/outbox.server";
-import { getPrisma } from "#/server/db/prisma.server";
+import { processNotificationEmailOutbox } from "@dam/notifications/outbox.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 
 function loadLocalEnv(): void {
 	if (process.env.RAILWAY_ENVIRONMENT || process.env.NODE_ENV) return;

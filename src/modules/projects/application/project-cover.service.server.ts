@@ -1,29 +1,26 @@
 import { createHash } from "node:crypto";
-import sharp from "sharp";
-import { z } from "zod";
-import {
-	type Actor,
-	assertPrimaryOwnerActor,
-} from "#/modules/auth/contracts/actor";
+import { type Actor, assertPrimaryOwnerActor } from "@dam/contracts/auth/actor";
+import type {
+	ProjectCoverPreviewResult,
+	ProjectCoverUploadResult,
+} from "@dam/contracts/projects/cover";
 import {
 	imagekitUrl,
 	projectCoverFolder,
-} from "#/modules/media/domain/imagekit-paths";
+} from "@dam/domain/media/imagekit-paths";
 import {
 	type GeneratedCover,
 	generateProjectCoverBuffer,
 	type ProjectCoverPromptInput,
 	resolveProjectCoverPrompt,
-} from "#/modules/media/infrastructure/cover.server";
+} from "@dam/media/cover.server";
 import {
 	isImageKitConfigured,
 	uploadToImageKit,
-} from "#/modules/media/infrastructure/imagekit.server";
-import type {
-	ProjectCoverPreviewResult,
-	ProjectCoverUploadResult,
-} from "#/modules/projects/contracts/cover";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/media/imagekit.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import sharp from "sharp";
+import { z } from "zod";
 
 const MAX_PROJECT_COVER_DATA_URL_LENGTH = 12 * 1024 * 1024;
 

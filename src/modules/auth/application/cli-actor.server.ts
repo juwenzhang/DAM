@@ -1,4 +1,4 @@
-import type { Actor } from "#/modules/auth/contracts/actor";
+import type { Actor } from "@dam/contracts/auth/actor";
 
 /**
  * 本地维护脚本使用的站长 Actor（例如 pnpm blog:publish / 数据回填）。

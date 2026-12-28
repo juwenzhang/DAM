@@ -1,5 +1,5 @@
+import type { Viewer } from "@dam/contracts/auth/viewer";
 import { getRequest } from "@tanstack/react-start/server";
-import type { Viewer } from "#/modules/auth/contracts/viewer";
 import {
 	parseCookieHeader,
 	SESSION_COOKIE_NAME,

@@ -1,5 +1,5 @@
+import type { Viewer } from "@dam/contracts/auth/viewer";
 import { createServerFn } from "@tanstack/react-start";
-import type { Viewer } from "#/modules/auth/contracts/viewer";
 
 export const getViewerFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<Viewer> => {

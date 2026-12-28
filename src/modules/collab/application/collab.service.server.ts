@@ -1,21 +1,21 @@
+import { loadCollabState } from "@dam/collab/collab-document.service.server";
+import {
+	getCollabTokenSecret,
+	getCollabWsUrl,
+	signCollabToken,
+} from "@dam/collab/collab-token.server";
 import {
 	type Actor,
 	ActorForbiddenError,
 	actorDisplayName,
 	assertSignedInActor,
-} from "#/modules/auth/contracts/actor";
-import { getEditablePostForActor } from "#/modules/blog/application/publish.service.server";
-import { loadCollabState } from "#/modules/collab/application/collab-document.service.server";
-import {
-	getCollabTokenSecret,
-	getCollabWsUrl,
-	signCollabToken,
-} from "#/modules/collab/application/collab-token.server";
+} from "@dam/contracts/auth/actor";
 import {
 	type CollabActiveSession,
 	collabDocumentName,
-} from "#/modules/collab/contracts/collab";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/contracts/collab/collab";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { getEditablePostForActor } from "#/modules/blog/application/publish.service.server";
 
 export type CollabSessionResult =
 	| CollabActiveSession

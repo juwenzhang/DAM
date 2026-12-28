@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -21,8 +21,9 @@ rstest.mock("#/modules/blog/application/share.service.server", () => ({
 	deleteShareTokenById: rstest.fn(),
 }));
 
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import {
 	createPostShareLink,
@@ -33,7 +34,6 @@ import {
 } from "#/modules/blog/application/share.service.server";
 import { Route as ShareLinkListRoute } from "#/routes/api/v1/share-links";
 import { Route as ShareLinkIdRoute } from "#/routes/api/v1/share-links.$id";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

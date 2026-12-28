@@ -1,16 +1,16 @@
 import { createHmac } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test } from "@rstest/core";
 import {
 	getCollabTokenSecret,
 	getCollabWsUrl,
 	signCollabToken,
 	verifyCollabToken,
-} from "#/modules/collab/application/collab-token.server";
+} from "@dam/collab/collab-token.server";
 import {
 	COLLAB_TOKEN_TTL_SECONDS,
 	collabDocumentName,
 	parseCollabDocumentName,
-} from "#/modules/collab/contracts/collab";
+} from "@dam/contracts/collab/collab";
+import { afterEach, beforeEach, describe, expect, test } from "@rstest/core";
 
 const originalEnv = {
 	COLLAB_TOKEN_SECRET: process.env.COLLAB_TOKEN_SECRET,

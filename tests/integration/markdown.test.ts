@@ -1,5 +1,5 @@
+import { ANONYMOUS_ACTOR } from "@dam/contracts/auth/actor";
 import { describe, expect, test } from "@rstest/core";
-import { ANONYMOUS_ACTOR } from "#/modules/auth/contracts/actor";
 import { renderMarkdownForActor } from "#/modules/blog/application/markdown.service.server";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 

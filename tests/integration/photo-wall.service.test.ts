@@ -1,31 +1,34 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 import sharp from "sharp";
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	cacheGetJson: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	deleteCacheKey: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-rstest.mock("#/modules/media/infrastructure/imagekit.server", () => ({
+rstest.mock("@dam/media/imagekit.server", () => ({
 	isImageKitConfigured: rstest.fn(),
 	uploadToImageKit: rstest.fn(),
 	deleteImageKitFiles: rstest.fn(),
 }));
 
-import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
 import {
 	deleteImageKitFiles,
 	isImageKitConfigured,
 	uploadToImageKit,
-} from "#/modules/media/infrastructure/imagekit.server";
+} from "@dam/media/imagekit.server";
+import {
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import {
 	addPhotoSetItemForActor,
 	createPhotoForActor,
@@ -40,12 +43,6 @@ import {
 	updatePhotoForActor,
 	updatePhotoSetForActor,
 } from "#/modules/photos/application/photo-wall.service.server";
-import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
 import { ownerActor, standardViewer } from "../helpers/api-v1-route";
 
 const cacheGetJsonMock = rstest.mocked(cacheGetJson);

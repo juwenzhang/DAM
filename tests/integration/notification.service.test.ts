@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/modules/notifications/application/outbox.server", () => ({
+rstest.mock("@dam/notifications/outbox.server", () => ({
 	NOTIFICATION_EMAIL_OUTBOX: "notification.email",
 	scheduleNotificationEmailOutbox: rstest.fn(),
 }));
@@ -9,22 +9,33 @@ rstest.mock("#/modules/users/infrastructure/users.server", () => ({
 	getPrimaryOwnerUser: rstest.fn(),
 }));
 
-rstest.mock("#/server/cache/redis.server", () => ({
+rstest.mock("@dam/server-kit/cache/redis.server", () => ({
 	cacheGetJson: rstest.fn(),
 	cacheSetJson: rstest.fn(),
 	deleteCacheKey: rstest.fn(),
 }));
 
-rstest.mock("#/server/outbox/outbox.server", () => ({
+rstest.mock("@dam/server-kit/outbox/outbox.server", () => ({
 	enqueueOutboxEvent: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-import { NotificationType } from "#/generated/prisma/client";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import {
+	NOTIFICATION_EMAIL_OUTBOX,
+	scheduleNotificationEmailOutbox,
+} from "@dam/notifications/outbox.server";
+import {
+	cacheGetJson,
+	cacheSetJson,
+	deleteCacheKey,
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { NotificationType } from "@dam/server-kit/generated/prisma/client";
+import { enqueueOutboxEvent } from "@dam/server-kit/outbox/outbox.server";
 import {
 	createNotification,
 	getNotificationSummaryForActor,
@@ -38,18 +49,7 @@ import {
 	notifyOwners,
 	notifyUserRegistered,
 } from "#/modules/notifications/application/notification.service.server";
-import {
-	NOTIFICATION_EMAIL_OUTBOX,
-	scheduleNotificationEmailOutbox,
-} from "#/modules/notifications/application/outbox.server";
 import { getPrimaryOwnerUser } from "#/modules/users/infrastructure/users.server";
-import {
-	cacheGetJson,
-	cacheSetJson,
-	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
-import { enqueueOutboxEvent } from "#/server/outbox/outbox.server";
 import {
 	emptyActor,
 	ownerActor,

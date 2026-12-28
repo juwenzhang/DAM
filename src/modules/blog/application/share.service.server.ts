@@ -1,15 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
-	PostStatus,
-	PostVisibility,
-	type Prisma,
-} from "#/generated/prisma/client";
-import {
 	type Actor,
 	assertOwnerActor,
 	assertSignedInActor,
 	isSignedInActor,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
 import type {
 	CreateShareLinkOptions,
 	CreateShareLinkResult,
@@ -18,9 +13,14 @@ import type {
 	SharedPostResult,
 	ShareTokenAdminView,
 	ShareTokenStatus,
-} from "#/modules/blog/contracts/share";
+} from "@dam/contracts/blog/share";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostStatus,
+	PostVisibility,
+	type Prisma,
+} from "@dam/server-kit/generated/prisma/client";
 import { findPublishedPost } from "#/modules/blog/infrastructure/post.repository.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 // 兼容旧导入路径：类型事实源位于 contracts/share.ts
 export type {
@@ -32,7 +32,7 @@ export type {
 	SharedPostResult,
 	ShareTokenAdminView,
 	ShareTokenStatus,
-} from "#/modules/blog/contracts/share";
+} from "@dam/contracts/blog/share";
 
 export const SHARE_TOKEN_MAX_USES = 10;
 export const SHARE_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;

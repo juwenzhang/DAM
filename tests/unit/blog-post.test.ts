@@ -1,11 +1,11 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	FALLBACK_COLLABORATOR,
 	localizedPostDescription,
 	localizedPostTitle,
 	type PostMeta,
 	resolvePostCollaborators,
-} from "#/modules/blog/domain/post";
+} from "@dam/domain/blog/post";
+import { describe, expect, test } from "@rstest/core";
 
 const basePost: PostMeta = {
 	slug: "hello-world",

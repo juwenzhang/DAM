@@ -6,9 +6,7 @@ export const listPendingReviewsFn = createServerFn({ method: "GET" }).handler(
 		const { getRequestActor } = await import(
 			"#/modules/auth/application/actor.service.server"
 		);
-		const { hasActorPermission } = await import(
-			"#/modules/auth/contracts/actor"
-		);
+		const { hasActorPermission } = await import("@dam/contracts/auth/actor");
 		const actor = await getRequestActor();
 		if (!hasActorPermission(actor, "posts:review")) {
 			return { allowed: false as const, posts: [] };

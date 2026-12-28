@@ -1,9 +1,34 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
+import type { Actor } from "@dam/contracts/auth/actor";
+import type { PostEditorInput } from "@dam/contracts/blog/post";
+import {
+	BLOG_MCP_TOOLS,
+	type BlogMcpToolInfo,
+	getBlogMcpToolInfo,
+	type McpPermission,
+} from "@dam/contracts/mcp/permissions";
+import type { McpAuthContext } from "@dam/contracts/mcp/types";
+import {
+	blogCoverFolder,
+	IMAGEKIT_DIRS,
+	imagekitUrl,
+	normalizeImageKitPath,
+} from "@dam/domain/media/imagekit-paths";
+import { generateCoverBuffer } from "@dam/media/cover.server";
+import {
+	isImageKitConfigured,
+	uploadToImageKit,
+} from "@dam/media/imagekit.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	PostStatus,
+	PostVisibility,
+} from "@dam/server-kit/generated/prisma/client";
+import { executeWithIdempotency } from "@dam/server-kit/mcp/idempotency.server";
+import { assertHostAllowed } from "@dam/server-kit/security/remote-network";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { PostStatus, PostVisibility } from "#/generated/prisma/client";
-import type { Actor } from "#/modules/auth/contracts/actor";
 import {
 	findPublishedBlogPostForActor,
 	getHotSearchTermsForActor,
@@ -25,30 +50,8 @@ import {
 	submitPostForReview,
 } from "#/modules/blog/application/review.service.server";
 import { createPostShareLink } from "#/modules/blog/application/share.service.server";
-import type { PostEditorInput } from "#/modules/blog/contracts/post";
 import { actorFromMcpAuth } from "#/modules/mcp/application/actor.server";
-import {
-	BLOG_MCP_TOOLS,
-	type BlogMcpToolInfo,
-	getBlogMcpToolInfo,
-	type McpPermission,
-} from "#/modules/mcp/contracts/permissions";
-import type { McpAuthContext } from "#/modules/mcp/contracts/types";
-import {
-	blogCoverFolder,
-	IMAGEKIT_DIRS,
-	imagekitUrl,
-	normalizeImageKitPath,
-} from "#/modules/media/domain/imagekit-paths";
-import { generateCoverBuffer } from "#/modules/media/infrastructure/cover.server";
-import {
-	isImageKitConfigured,
-	uploadToImageKit,
-} from "#/modules/media/infrastructure/imagekit.server";
 import { getUsersByLogins } from "#/modules/users/infrastructure/users.server";
-import { getPrisma } from "#/server/db/prisma.server";
-import { executeWithIdempotency } from "#/server/mcp/idempotency.server";
-import { assertHostAllowed } from "#/server/security/remote-network";
 import { buildArticleWritingPrompt } from "./writing-guide";
 
 const MAX_COVER_DATA_URL_LENGTH = 8 * 1024 * 1024;

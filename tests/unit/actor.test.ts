@@ -1,4 +1,3 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	type Actor,
 	ActorForbiddenError,
@@ -12,7 +11,8 @@ import {
 	isPrimaryOwnerActor,
 	isSignedInActor,
 	requireActorUserId,
-} from "#/modules/auth/contracts/actor";
+} from "@dam/contracts/auth/actor";
+import { describe, expect, test } from "@rstest/core";
 
 const owner: Actor = {
 	kind: "viewer",

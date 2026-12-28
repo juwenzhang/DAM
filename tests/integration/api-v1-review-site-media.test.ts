@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/server/http/api-rate-limit.server", () => ({
+rstest.mock("@dam/server-kit/http/api-rate-limit.server", () => ({
 	enforceApiRateLimit: rstest.fn(),
 }));
 
@@ -30,13 +30,15 @@ rstest.mock("#/modules/site/application/site-content.service.server", () => ({
 	updateSiteProfile: rstest.fn(),
 }));
 
-rstest.mock("#/modules/media/application/media.service.server", () => ({
+rstest.mock("@dam/media/media.service.server", () => ({
 	MEDIA_UPLOAD_MAX_BYTES: 8,
 	uploadMediaForActor: rstest.fn(),
 }));
 
+import { ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { uploadMediaForActor } from "@dam/media/media.service.server";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
-import { ActorForbiddenError } from "#/modules/auth/contracts/actor";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import { getEditablePost } from "#/modules/blog/application/publish.service.server";
 import {
@@ -44,7 +46,6 @@ import {
 	reviewPost,
 	submitPostForReview,
 } from "#/modules/blog/application/review.service.server";
-import { uploadMediaForActor } from "#/modules/media/application/media.service.server";
 import {
 	getSiteAbout,
 	getSiteProfile,
@@ -54,7 +55,6 @@ import {
 import { Route as MediaRoute } from "#/routes/api/v1/media";
 import { Route as ReviewsRoute } from "#/routes/api/v1/reviews";
 import { Route as SiteRoute } from "#/routes/api/v1/site";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
 import {
 	emptyActor,
 	getRouteHandlers,

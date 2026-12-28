@@ -1,3 +1,4 @@
+import { BLOG_MCP_TOOLS } from "@dam/contracts/mcp/permissions";
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
@@ -19,7 +20,6 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { useM } from "#/lib/locale";
 import { SITE_URL } from "#/lib/seo";
-import { BLOG_MCP_TOOLS } from "#/modules/mcp/contracts/permissions";
 import { DB_TOOLS, DB_TYPES } from "#/modules/mcp/servers/database/tools";
 import { MCP_TOOLS } from "#/modules/mcp/servers/github/tools";
 import { MQ_ENGINES, MQ_TOOLS } from "#/modules/mcp/servers/mq/tools";

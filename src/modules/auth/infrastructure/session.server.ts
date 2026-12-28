@@ -1,8 +1,15 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+	OAUTH_STATE_COOKIE_NAME,
+	SESSION_COOKIE_NAME,
+	SESSION_MAX_AGE_SECONDS,
+} from "@dam/contracts/auth/session";
 
-export const SESSION_COOKIE_NAME = "dam_session";
-export const OAUTH_STATE_COOKIE_NAME = "dam_oauth_state";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+export {
+	OAUTH_STATE_COOKIE_NAME,
+	SESSION_COOKIE_NAME,
+	SESSION_MAX_AGE_SECONDS,
+};
 const OAUTH_STATE_MAX_AGE_SECONDS = 60 * 10;
 
 export interface SessionUser {

@@ -1,3 +1,4 @@
+import type { CollabActiveSession } from "@dam/contracts/collab/collab";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
 	ArrowLeft,
@@ -42,7 +43,6 @@ import {
 	MarkdownEditor,
 	type MarkdownEditorCollabConfig,
 } from "#/modules/blog/web/markdown-editor";
-import type { CollabActiveSession } from "#/modules/collab/contracts/collab";
 import { createCollabSessionFn } from "#/modules/collab/web/functions";
 
 const inputClass =

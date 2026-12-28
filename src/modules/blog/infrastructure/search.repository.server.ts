@@ -1,12 +1,10 @@
+import type { PostCollaboratorView, PostMeta } from "@dam/domain/blog/post";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import {
 	PostStatus,
 	PostVisibility,
 	type Prisma,
-} from "#/generated/prisma/client";
-import type {
-	PostCollaboratorView,
-	PostMeta,
-} from "#/modules/blog/domain/post";
+} from "@dam/server-kit/generated/prisma/client";
 import {
 	mapPostToMeta,
 	type PostWithRelations,
@@ -16,7 +14,6 @@ import {
 	getHotSearchTerms,
 	type HotSearchTerm,
 } from "#/modules/blog/infrastructure/search-terms.repository.server";
-import { getPrisma } from "#/server/db/prisma.server";
 
 export interface BlogSearchParams {
 	q?: string;

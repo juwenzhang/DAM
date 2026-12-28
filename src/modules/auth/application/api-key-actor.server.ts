@@ -1,14 +1,11 @@
+import { type Actor, ActorForbiddenError } from "@dam/contracts/auth/actor";
+import { enforceApiRateLimit } from "@dam/server-kit/http/api-rate-limit.server";
+import { apiError } from "@dam/server-kit/http/api-response.server";
 import { getRequestActor } from "#/modules/auth/application/actor.service.server";
-import {
-	type Actor,
-	ActorForbiddenError,
-} from "#/modules/auth/contracts/actor";
 import {
 	API_KEY_PREFIX,
 	resolveApiKeyActor,
 } from "#/modules/auth/infrastructure/api-keys.server";
-import { enforceApiRateLimit } from "#/server/http/api-rate-limit.server";
-import { apiError } from "#/server/http/api-response.server";
 
 export type ApiActorResolution =
 	| { ok: true; actor: Actor }

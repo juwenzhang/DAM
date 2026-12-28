@@ -1,5 +1,5 @@
-import type { Actor } from "#/modules/auth/contracts/actor";
-import type { TocItem } from "#/modules/blog/contracts/post";
+import type { Actor } from "@dam/contracts/auth/actor";
+import type { TocItem } from "@dam/contracts/blog/post";
 import { parseMarkdown } from "#/modules/blog/infrastructure/markdown.server";
 
 /** 服务端 Markdown 渲染入口（Web 编辑预览、GitHub README 等共用） */

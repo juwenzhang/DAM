@@ -1,4 +1,16 @@
 import {
+	PHOTO_ACCENT_COLORS,
+	PHOTO_ACCENTS,
+	PHOTO_LAYOUTS,
+	PHOTO_SET_MAX_ITEMS,
+	type PhotoAccent,
+	type PhotoLayout,
+	type PhotoSetView,
+	type PhotoWallItemView,
+	photoLocalizedText,
+	splitPhotoTags,
+} from "@dam/domain/photos/photo";
+import {
 	ChevronLeft,
 	ChevronRight,
 	ImagePlus,
@@ -16,18 +28,6 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { useLocale, useM } from "#/lib/locale";
-import {
-	PHOTO_ACCENT_COLORS,
-	PHOTO_ACCENTS,
-	PHOTO_LAYOUTS,
-	PHOTO_SET_MAX_ITEMS,
-	type PhotoAccent,
-	type PhotoLayout,
-	type PhotoSetView,
-	type PhotoWallItemView,
-	photoLocalizedText,
-	splitPhotoTags,
-} from "#/modules/photos/domain/photo";
 import { compressPhotoToDataUrl } from "#/modules/photos/web/compress-photo";
 import {
 	addPhotoSetItemFn,

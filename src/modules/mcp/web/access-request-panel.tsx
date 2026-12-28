@@ -1,3 +1,12 @@
+import {
+	MCP_PERMISSION_META,
+	MCP_PERMISSIONS,
+	type McpPermission,
+} from "@dam/contracts/mcp/permissions";
+import type {
+	McpAccessRequestView,
+	McpUserAdminView,
+} from "@dam/contracts/mcp/types";
 import { Check, Loader2, ShieldCheck, Users, X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "#/components/ui/badge";
@@ -5,15 +14,6 @@ import { Button } from "#/components/ui/button";
 import { Card } from "#/components/ui/card";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import {
-	MCP_PERMISSION_META,
-	MCP_PERMISSIONS,
-	type McpPermission,
-} from "#/modules/mcp/contracts/permissions";
-import type {
-	McpAccessRequestView,
-	McpUserAdminView,
-} from "#/modules/mcp/contracts/types";
 import {
 	createMcpAccessRequestFn,
 	reviewMcpAccessRequestFn,

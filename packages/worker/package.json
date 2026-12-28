@@ -4,12 +4,17 @@
   "private": true,
   "type": "module",
   "description": "DAM 的 Outbox 常驻 worker",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
     "start": "node dist/index.mjs"
   },
   "dependencies": {
+    "@dam/notifications": "workspace:*",
+    "@dam/server-kit": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "pg": "^8.23.1",

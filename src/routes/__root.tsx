@@ -1,3 +1,4 @@
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -12,9 +13,9 @@ import { ExternalLinkGuard } from "#/components/layout/ExternalLinkGuard";
 import { Footer } from "#/components/layout/Footer";
 import { Header } from "#/components/layout/Header";
 import { ThemeModeSwitcher } from "#/components/layout/ThemeModeSwitcher";
+import { PwaProvider } from "#/components/pwa/pwa-context";
 import { useLocale } from "#/lib/locale";
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "#/lib/seo";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
 import { PROFILE } from "#/modules/site/seed/profile.seed";
 import { getSiteBootstrapFn } from "#/modules/site/web/functions";
 import { SiteContentProvider } from "#/modules/site/web/profile-context";
@@ -56,6 +57,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 					content: "width=device-width, initial-scale=1, viewport-fit=cover",
 				},
 				{ name: "theme-color", content: "#221819" },
+				{ name: "application-name", content: SITE_NAME },
+				{ name: "mobile-web-app-capable", content: "yes" },
+				{ name: "apple-mobile-web-app-capable", content: "yes" },
+				{ name: "apple-mobile-web-app-title", content: SITE_NAME },
+				{
+					name: "apple-mobile-web-app-status-bar-style",
+					content: "default",
+				},
 				{ title },
 				{ name: "description", content: description },
 				{ name: "author", content: profile.name },
@@ -88,7 +97,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 					href: imagekitUrl("dam-site/avatar.webp"),
 					type: "image/webp",
 				},
-				{ rel: "apple-touch-icon", href: imagekitUrl("dam-site/avatar.webp") },
+				{ rel: "manifest", href: "/manifest.webmanifest" },
+				{ rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
 				{ rel: "preconnect", href: "https://fonts.googleapis.com" },
 				{
 					rel: "preconnect",
@@ -131,12 +141,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			</head>
 			<body className="flex min-h-screen flex-col">
 				<SiteContentProvider value={siteContent}>
-					<Header />
-					<main className="flex-1 w-full">{children}</main>
-					<Footer />
-					<ExternalLinkGuard />
-					<ThemeModeSwitcher />
-					<BackToTop />
+					<PwaProvider>
+						<Header />
+						<main className="flex-1 w-full">{children}</main>
+						<Footer />
+						<ExternalLinkGuard />
+						<ThemeModeSwitcher />
+						<BackToTop />
+					</PwaProvider>
 					<TanStackDevtools
 						config={{ position: "bottom-right" }}
 						plugins={[

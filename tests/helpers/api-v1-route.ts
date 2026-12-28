@@ -1,4 +1,4 @@
-import type { Actor } from "#/modules/auth/contracts/actor";
+import type { Actor } from "@dam/contracts/auth/actor";
 
 export interface RouteHandlerContext {
 	request: Request;

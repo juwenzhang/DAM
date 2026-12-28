@@ -1,6 +1,6 @@
+import type { TocItem } from "@dam/domain/blog/post";
+import { buildPostPreview } from "@dam/domain/blog/preview";
 import { describe, expect, test } from "@rstest/core";
-import type { TocItem } from "#/modules/blog/domain/post";
-import { buildPostPreview } from "#/modules/blog/domain/preview";
 
 const toc: TocItem[] = [
 	{ id: "section-1", text: "Section 1", level: 2 },

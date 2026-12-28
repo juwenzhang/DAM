@@ -1,9 +1,9 @@
-import { describe, expect, test } from "@rstest/core";
 import {
 	API_KEY_SCOPE_META,
 	API_KEY_SCOPES,
-} from "#/modules/auth/contracts/api-key";
-import { getOpenApiDocument } from "#/server/http/openapi.server";
+} from "@dam/contracts/auth/api-key";
+import { getOpenApiDocument } from "@dam/server-kit/http/openapi.server";
+import { describe, expect, test } from "@rstest/core";
 
 describe("API contract sync", () => {
 	test("API key scope metadata covers every declared scope", () => {

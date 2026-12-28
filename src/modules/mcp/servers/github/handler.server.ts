@@ -1,3 +1,11 @@
+import {
+	createStatelessMcpHandlers,
+	jsonRpcError,
+} from "@dam/server-kit/mcp/http-handler.server";
+import {
+	operationErrorResult,
+	textResult,
+} from "@dam/server-kit/mcp/result.server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -13,11 +21,6 @@ import {
 	getProjectReadme,
 	getProjectRepos,
 } from "#/modules/github/web/functions";
-import {
-	createStatelessMcpHandlers,
-	jsonRpcError,
-} from "#/server/mcp/http-handler.server";
-import { operationErrorResult, textResult } from "#/server/mcp/result.server";
 import { getMcpToolInfo } from "./tools";
 
 const OWNER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;

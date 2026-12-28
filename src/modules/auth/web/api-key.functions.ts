@@ -1,6 +1,6 @@
+import type { ApiKeyOverview } from "@dam/contracts/auth/api-key";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { ApiKeyOverview } from "#/modules/auth/contracts/api-key";
 
 const createApiKeySchema = z.object({
 	name: z.string().trim().min(1, "请填写 API Key 名称").max(64),

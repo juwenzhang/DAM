@@ -1,26 +1,26 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
-rstest.mock("#/modules/notifications/infrastructure/email.server", () => ({
+rstest.mock("@dam/notifications/email.server", () => ({
 	sendNotificationEmail: rstest.fn(),
 }));
 
-rstest.mock("#/server/db/prisma.server", () => ({
+rstest.mock("@dam/server-kit/db/prisma.server", () => ({
 	getPrisma: rstest.fn(),
 }));
 
-rstest.mock("#/server/outbox/outbox.server", () => ({
+rstest.mock("@dam/server-kit/outbox/outbox.server", () => ({
 	processOutboxBatch: rstest.fn(),
 }));
 
-import type { OutboxEvent } from "#/generated/prisma/client";
+import { sendNotificationEmail } from "@dam/notifications/email.server";
 import {
 	NOTIFICATION_EMAIL_OUTBOX,
 	processNotificationEmailOutbox,
 	scheduleNotificationEmailOutbox,
-} from "#/modules/notifications/application/outbox.server";
-import { sendNotificationEmail } from "#/modules/notifications/infrastructure/email.server";
-import { getPrisma } from "#/server/db/prisma.server";
-import { processOutboxBatch } from "#/server/outbox/outbox.server";
+} from "@dam/notifications/outbox.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import type { OutboxEvent } from "@dam/server-kit/generated/prisma/client";
+import { processOutboxBatch } from "@dam/server-kit/outbox/outbox.server";
 
 const sendNotificationEmailMock = rstest.mocked(sendNotificationEmail);
 const getPrismaMock = rstest.mocked(getPrisma);

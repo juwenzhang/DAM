@@ -1,3 +1,4 @@
+import { MCP_PERMISSIONS } from "@dam/contracts/mcp/permissions";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { KeyRound, Terminal } from "lucide-react";
@@ -10,7 +11,6 @@ import {
 	DialogTitle,
 } from "#/components/ui/dialog";
 import { useM } from "#/lib/locale";
-import { MCP_PERMISSIONS } from "#/modules/mcp/contracts/permissions";
 import { CopyButton } from "#/modules/mcp/web/components/shared";
 import { getMcpViewerCapabilitiesFn } from "./functions";
 

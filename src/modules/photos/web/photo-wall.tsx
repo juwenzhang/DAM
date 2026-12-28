@@ -1,3 +1,9 @@
+import {
+	type PhotoSetView,
+	type PhotoWallEntryView,
+	type PhotoWallItemView,
+	photoYear,
+} from "@dam/domain/photos/photo";
 import { useRouter } from "@tanstack/react-router";
 import {
 	Check,
@@ -11,12 +17,6 @@ import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { useM } from "#/lib/locale";
 import { cn } from "#/lib/utils";
-import {
-	type PhotoSetView,
-	type PhotoWallEntryView,
-	type PhotoWallItemView,
-	photoYear,
-} from "#/modules/photos/domain/photo";
 import {
 	deletePhotoFn,
 	deletePhotoSetFn,

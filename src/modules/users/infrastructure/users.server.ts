@@ -1,12 +1,12 @@
-import { SiteRole, type User } from "#/generated/prisma/client";
+import type { Viewer } from "@dam/contracts/auth/viewer";
+import { imagekitUrl } from "@dam/domain/media/imagekit-paths";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import { SiteRole, type User } from "@dam/server-kit/generated/prisma/client";
 import {
 	getOwnerEmails,
 	getOwnerGithubUsernames,
 	isOwnerIdentity,
 } from "#/modules/auth/application/auth.service.server";
-import type { Viewer } from "#/modules/auth/contracts/viewer";
-import { imagekitUrl } from "#/modules/media/domain/imagekit-paths";
-import { getPrisma } from "#/server/db/prisma.server";
 
 const SITE_AVATAR_URL = imagekitUrl("dam-site/avatar.webp");
 

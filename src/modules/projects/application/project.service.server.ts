@@ -1,27 +1,24 @@
-import { z } from "zod";
-import {
-	type Prisma,
-	ProjectStatus as PrismaProjectStatus,
-} from "#/generated/prisma/client";
-import {
-	type Actor,
-	assertPrimaryOwnerActor,
-} from "#/modules/auth/contracts/actor";
+import { type Actor, assertPrimaryOwnerActor } from "@dam/contracts/auth/actor";
 import type {
 	ProjectAdminView,
 	ProjectSeed,
 	ProjectStar,
 	ProjectStatus,
-} from "#/modules/projects/contracts/project";
-import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
+} from "@dam/contracts/projects/project";
 import {
 	cacheGetJson,
 	cacheSetJson,
 	deleteCacheKey,
-} from "#/server/cache/redis.server";
-import { getPrisma } from "#/server/db/prisma.server";
+} from "@dam/server-kit/cache/redis.server";
+import { getPrisma } from "@dam/server-kit/db/prisma.server";
+import {
+	type Prisma,
+	ProjectStatus as PrismaProjectStatus,
+} from "@dam/server-kit/generated/prisma/client";
+import { z } from "zod";
+import { PROJECT_SEEDS } from "#/modules/projects/seed/projects.seed";
 
-export type { ProjectAdminView } from "#/modules/projects/contracts/project";
+export type { ProjectAdminView } from "@dam/contracts/projects/project";
 
 const SITE_CACHE_VERSION = "v1";
 const SITE_CACHE_TTL_SECONDS = 300;
@@ -373,9 +370,7 @@ async function cleanupReplacedProjectCover(
 		) {
 			return;
 		}
-		const { deleteImageKitFiles } = await import(
-			"#/modules/media/infrastructure/imagekit.server"
-		);
+		const { deleteImageKitFiles } = await import("@dam/media/imagekit.server");
 		if (asset.fileId) await deleteImageKitFiles([asset.fileId]);
 		await prisma.mediaAsset.deleteMany({ where: { path: oldPath } });
 	} catch (error) {

@@ -1,15 +1,15 @@
-import { ExternalLink } from "lucide-react";
-import { Badge } from "#/components/ui/badge";
-import { Card } from "#/components/ui/card";
-import { type Messages, useLocale, useM } from "#/lib/locale";
-import { cn } from "#/lib/utils";
 import {
 	type ExperienceCategory,
 	type ExperienceEntry,
 	type ExperienceType,
 	formatDateRange,
 	localizeExperienceEntry,
-} from "#/modules/experience/domain/experience";
+} from "@dam/domain/experience/experience";
+import { ExternalLink } from "lucide-react";
+import { Badge } from "#/components/ui/badge";
+import { Card } from "#/components/ui/card";
+import { type Messages, useLocale, useM } from "#/lib/locale";
+import { cn } from "#/lib/utils";
 
 export type ExperienceFilterKey = ExperienceCategory | "all";
 
