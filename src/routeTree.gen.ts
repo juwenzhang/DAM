@@ -39,6 +39,8 @@ import { Route as ProjectsSplatRouteImport } from './routes/projects/$'
 import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as SettingsManageRouteImport } from './routes/settings/manage'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
+import { Route as ToolsIndexRouteImport } from './routes/tools/index'
+import { Route as ToolsRagRouteImport } from './routes/tools/rag'
 import { Route as AboutProjectsIndexRouteImport } from './routes/about/projects/index'
 import { Route as AboutProjectsMaterialIconsRouteImport } from './routes/about/projects/material-icons'
 import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
@@ -76,6 +78,7 @@ import { Route as AboutProjectsMcpGithubRouteImport } from './routes/about/proje
 import { Route as AboutProjectsMcpMqRouteImport } from './routes/about/projects/mcp/mq'
 import { Route as AboutProjectsMcpRegisterConfigRouteImport } from './routes/about/projects/mcp/register-config'
 import { Route as AboutProjectsMcpVectorRouteImport } from './routes/about/projects/mcp/vector'
+import { Route as ApiToolsRagChatRouteImport } from './routes/api/tools/rag/chat'
 import { Route as ApiV1ApiKeysIdRouteImport } from './routes/api/v1/api-keys.$id'
 import { Route as ApiV1ExperiencesIdRouteImport } from './routes/api/v1/experiences.$id'
 import { Route as ApiV1ExperiencesReorderRouteImport } from './routes/api/v1/experiences.reorder'
@@ -252,6 +255,16 @@ const SettingsManageRoute = SettingsManageRouteImport.update({
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
   path: '/share/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsIndexRoute = ToolsIndexRouteImport.update({
+  id: '/tools/',
+  path: '/tools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsRagRoute = ToolsRagRouteImport.update({
+  id: '/tools/rag',
+  path: '/tools/rag',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutProjectsIndexRoute = AboutProjectsIndexRouteImport.update({
@@ -444,6 +457,11 @@ const AboutProjectsMcpVectorRoute = AboutProjectsMcpVectorRouteImport.update({
   path: '/mcp/vector',
   getParentRoute: () => AboutProjectsRouteRoute,
 } as any)
+const ApiToolsRagChatRoute = ApiToolsRagChatRouteImport.update({
+  id: '/api/tools/rag/chat',
+  path: '/api/tools/rag/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ApiKeysIdRoute = ApiV1ApiKeysIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -625,9 +643,11 @@ export interface FileRoutesByFullPath {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/rag': typeof ToolsRagRoute
   '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/tools/': typeof ToolsIndexRoute
   '/about/projects/material-icons': typeof AboutProjectsMaterialIconsRoute
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
@@ -663,6 +683,7 @@ export interface FileRoutesByFullPath {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -717,9 +738,11 @@ export interface FileRoutesByTo {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/rag': typeof ToolsRagRoute
   '/about': typeof AboutIndexRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/tools': typeof ToolsIndexRoute
   '/about/projects/material-icons': typeof AboutProjectsMaterialIconsRoute
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
@@ -754,6 +777,7 @@ export interface FileRoutesByTo {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -812,9 +836,11 @@ export interface FileRoutesById {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
+  '/tools/rag': typeof ToolsRagRoute
   '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/tools/': typeof ToolsIndexRoute
   '/about/projects/material-icons': typeof AboutProjectsMaterialIconsRoute
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
@@ -850,6 +876,7 @@ export interface FileRoutesById {
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
+  '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -910,9 +937,11 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/tools/rag'
     | '/about/'
     | '/blog/'
     | '/projects/'
+    | '/tools/'
     | '/about/projects/material-icons'
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
@@ -948,6 +977,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1002,9 +1032,11 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/tools/rag'
     | '/about'
     | '/blog'
     | '/projects'
+    | '/tools'
     | '/about/projects/material-icons'
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
@@ -1039,6 +1071,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1096,9 +1129,11 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/manage'
     | '/share/$token'
+    | '/tools/rag'
     | '/about/'
     | '/blog/'
     | '/projects/'
+    | '/tools/'
     | '/about/projects/material-icons'
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
@@ -1134,6 +1169,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
     | '/about/projects/mcp/vector'
+    | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1187,7 +1223,9 @@ export interface RootRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsManageRoute: typeof SettingsManageRoute
   ShareTokenRoute: typeof ShareTokenRoute
+  ToolsRagRoute: typeof ToolsRagRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  ToolsIndexRoute: typeof ToolsIndexRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
   ApimcpGithubRoute: typeof ApimcpGithubRoute
@@ -1209,6 +1247,7 @@ export interface RootRouteChildren {
   ApiV1ShareLinksRoute: typeof ApiV1ShareLinksRouteWithChildren
   ApiV1SiteRoute: typeof ApiV1SiteRouteWithChildren
   ApiV1UsersRoute: typeof ApiV1UsersRouteWithChildren
+  ApiToolsRagChatRoute: typeof ApiToolsRagChatRoute
   ApiV1GithubLanguageStatsRoute: typeof ApiV1GithubLanguageStatsRoute
   ApiV1GithubProjectsRoute: typeof ApiV1GithubProjectsRoute
   ApiV1GithubReposOwnerRepoRoute: typeof ApiV1GithubReposOwnerRepoRouteWithChildren
@@ -1424,6 +1463,20 @@ declare module '@tanstack/react-router' {
       path: '/share/$token'
       fullPath: '/share/$token'
       preLoaderRoute: typeof ShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/': {
+      id: '/tools/'
+      path: '/tools'
+      fullPath: '/tools/'
+      preLoaderRoute: typeof ToolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/rag': {
+      id: '/tools/rag'
+      path: '/tools/rag'
+      fullPath: '/tools/rag'
+      preLoaderRoute: typeof ToolsRagRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about/projects/': {
@@ -1684,6 +1737,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/about/projects/mcp/vector'
       preLoaderRoute: typeof AboutProjectsMcpVectorRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
+    }
+    '/api/tools/rag/chat': {
+      id: '/api/tools/rag/chat'
+      path: '/api/tools/rag/chat'
+      fullPath: '/api/tools/rag/chat'
+      preLoaderRoute: typeof ApiToolsRagChatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/v1/api-keys/$id': {
       id: '/api/v1/api-keys/$id'
@@ -2169,7 +2229,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsManageRoute: SettingsManageRoute,
   ShareTokenRoute: ShareTokenRoute,
+  ToolsRagRoute: ToolsRagRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  ToolsIndexRoute: ToolsIndexRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
   ApimcpGithubRoute: ApimcpGithubRoute,
@@ -2191,6 +2253,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1ShareLinksRoute: ApiV1ShareLinksRouteWithChildren,
   ApiV1SiteRoute: ApiV1SiteRouteWithChildren,
   ApiV1UsersRoute: ApiV1UsersRouteWithChildren,
+  ApiToolsRagChatRoute: ApiToolsRagChatRoute,
   ApiV1GithubLanguageStatsRoute: ApiV1GithubLanguageStatsRoute,
   ApiV1GithubProjectsRoute: ApiV1GithubProjectsRoute,
   ApiV1GithubReposOwnerRepoRoute: ApiV1GithubReposOwnerRepoRouteWithChildren,
