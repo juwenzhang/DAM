@@ -8,6 +8,16 @@ import type {
 	RagConversationDeleteResult,
 	RagConversationDetail,
 	RagConversationSummary,
+	RagEvalCaseDeleteResult,
+	RagEvalCaseInput,
+	RagEvalCaseRefInput,
+	RagEvalCaseView,
+	RagEvalOverview,
+	RagEvalRunDeleteInput,
+	RagEvalRunDeleteResult,
+	RagEvalRunInput,
+	RagEvalRunParams,
+	RagEvalRunSummary,
 	RagModelConfigInput,
 	RagModelRole,
 	RagModelTestResult,
@@ -21,7 +31,11 @@ import type {
 	RagWorkspaceSummary,
 	RagWorkspaceUpdateInput,
 } from "@dam/contracts/knowledge/knowledge";
-import { RAG_MODEL_ROLES } from "@dam/contracts/knowledge/knowledge";
+import {
+	KNOWLEDGE_DEFAULT_TOP_K,
+	KNOWLEDGE_SCOPES,
+	RAG_MODEL_ROLES,
+} from "@dam/contracts/knowledge/knowledge";
 import { createServerFn } from "@tanstack/react-start";
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -382,4 +396,130 @@ export const getWorkspaceAnalyticsFn = createServerFn({ method: "POST" })
 		);
 		const actor = await getRequestActor();
 		return getWorkspaceAnalyticsForActor(actor, ctx.data.workspaceId);
+	});
+
+function parseEvalParams(value: unknown): RagEvalRunParams {
+	const payload = asRecord(value);
+	const rawTopK = payload.topK;
+	const topK =
+		typeof rawTopK === "number" && Number.isFinite(rawTopK)
+			? Math.round(rawTopK)
+			: KNOWLEDGE_DEFAULT_TOP_K;
+	const scope =
+		typeof payload.scope === "string" &&
+		KNOWLEDGE_SCOPES.includes(
+			payload.scope as (typeof KNOWLEDGE_SCOPES)[number],
+		)
+			? (payload.scope as RagEvalRunParams["scope"])
+			: "all";
+	return {
+		topK,
+		scope,
+		useRerank: payload.useRerank === true,
+		useQueryRewrite: payload.useQueryRewrite === true,
+	};
+}
+
+function parseEvalCaseInput(data: unknown): RagEvalCaseInput {
+	const payload = asRecord(data);
+	return {
+		workspaceId: requireString(payload.workspaceId, "缺少工作区 ID"),
+		question: requireString(payload.question, "评测问题不能为空"),
+		expectedKeywords: optionalString(payload.expectedKeywords),
+		expectedAnswer: optionalString(payload.expectedAnswer),
+	};
+}
+
+export const getRagEvalOverviewFn = createServerFn({ method: "POST" })
+	.validator((data: unknown): { workspaceId: string } => {
+		const payload = asRecord(data);
+		return { workspaceId: requireString(payload.workspaceId, "缺少工作区 ID") };
+	})
+	.handler(async (ctx): Promise<RagEvalOverview> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { getRagEvalOverviewForActor } = await import(
+			"#/modules/knowledge/application/knowledge.service.server"
+		);
+		const actor = await getRequestActor();
+		return getRagEvalOverviewForActor(actor, ctx.data.workspaceId);
+	});
+
+export const createRagEvalCaseFn = createServerFn({ method: "POST" })
+	.validator((data: unknown): RagEvalCaseInput => parseEvalCaseInput(data))
+	.handler(async (ctx): Promise<RagEvalCaseView> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { createRagEvalCaseForActor } = await import(
+			"#/modules/knowledge/application/knowledge.service.server"
+		);
+		const actor = await getRequestActor();
+		return createRagEvalCaseForActor(actor, ctx.data);
+	});
+
+export const deleteRagEvalCaseFn = createServerFn({ method: "POST" })
+	.validator((data: unknown): RagEvalCaseRefInput => {
+		const payload = asRecord(data);
+		return {
+			workspaceId: requireString(payload.workspaceId, "缺少工作区 ID"),
+			caseId: requireString(payload.caseId, "缺少用例 ID"),
+		};
+	})
+	.handler(async (ctx): Promise<RagEvalCaseDeleteResult> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { deleteRagEvalCaseForActor } = await import(
+			"#/modules/knowledge/application/knowledge.service.server"
+		);
+		const actor = await getRequestActor();
+		return deleteRagEvalCaseForActor(actor, ctx.data);
+	});
+
+export const runRagEvalFn = createServerFn({ method: "POST" })
+	.validator((data: unknown): RagEvalRunInput => {
+		const payload = asRecord(data);
+		const caseIds = Array.isArray(payload.caseIds)
+			? payload.caseIds.filter(
+					(item): item is string =>
+						typeof item === "string" && item.trim() !== "",
+				)
+			: undefined;
+		return {
+			workspaceId: requireString(payload.workspaceId, "缺少工作区 ID"),
+			name: optionalString(payload.name),
+			caseIds,
+			params: parseEvalParams(payload.params),
+		};
+	})
+	.handler(async (ctx): Promise<RagEvalRunSummary> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { runRagEvalForActor } = await import(
+			"#/modules/knowledge/application/knowledge.service.server"
+		);
+		const actor = await getRequestActor();
+		return runRagEvalForActor(actor, ctx.data);
+	});
+
+export const deleteRagEvalRunFn = createServerFn({ method: "POST" })
+	.validator((data: unknown): RagEvalRunDeleteInput => {
+		const payload = asRecord(data);
+		return {
+			workspaceId: requireString(payload.workspaceId, "缺少工作区 ID"),
+			runId: requireString(payload.runId, "缺少评测记录 ID"),
+		};
+	})
+	.handler(async (ctx): Promise<RagEvalRunDeleteResult> => {
+		const { getRequestActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { deleteRagEvalRunForActor } = await import(
+			"#/modules/knowledge/application/knowledge.service.server"
+		);
+		const actor = await getRequestActor();
+		return deleteRagEvalRunForActor(actor, ctx.data);
 	});

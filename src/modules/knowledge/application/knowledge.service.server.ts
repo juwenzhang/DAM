@@ -20,6 +20,16 @@ import type {
 	RagConversationDeleteResult,
 	RagConversationDetail,
 	RagConversationSummary,
+	RagEvalCaseDeleteResult,
+	RagEvalCaseInput,
+	RagEvalCaseRefInput,
+	RagEvalCaseView,
+	RagEvalOverview,
+	RagEvalRunDeleteInput,
+	RagEvalRunDeleteResult,
+	RagEvalRunInput,
+	RagEvalRunParams,
+	RagEvalRunSummary,
 	RagModelConfigInput,
 	RagModelRole,
 	RagModelTestResult,
@@ -36,6 +46,12 @@ import type {
 import {
 	KNOWLEDGE_MAX_QUESTION_CHARS,
 	KNOWLEDGE_SCOPES,
+	RAG_EVAL_EXPECTED_ANSWER_MAX,
+	RAG_EVAL_EXPECTED_KEYWORDS_MAX,
+	RAG_EVAL_MAX_CASES_PER_RUN,
+	RAG_EVAL_QUESTION_MAX,
+	RAG_EVAL_TOP_K_MAX,
+	RAG_EVAL_TOP_K_MIN,
 	RAG_MAX_WORKSPACES,
 	RAG_MODEL_ROLES,
 	RAG_WORKSPACE_NAME_MAX,
@@ -54,6 +70,15 @@ import {
 	listConversations,
 	titleFromQuestion,
 } from "@dam/knowledge/conversations.server";
+import {
+	createEvalCase,
+	createEvalRun,
+	deleteEvalCase,
+	deleteEvalRun,
+	evaluateGoldenSet,
+	listEvalCases,
+	listEvalRuns,
+} from "@dam/knowledge/evaluation.server";
 import { ingestUploadedKnowledgeDocument } from "@dam/knowledge/personal-ingest.server";
 import { reindexPlatformKnowledge } from "@dam/knowledge/platform-index.server";
 import {
@@ -405,6 +430,161 @@ export async function getWorkspaceAnalyticsForActor(
 ): Promise<RagAnalytics> {
 	await requireWorkspaceForActor(actor, workspaceId);
 	return getWorkspaceAnalytics(workspaceId);
+}
+
+function normalizeEvalParams(input: RagEvalRunParams): RagEvalRunParams {
+	const topK = Number(input.topK);
+	if (
+		!Number.isFinite(topK) ||
+		topK < RAG_EVAL_TOP_K_MIN ||
+		topK > RAG_EVAL_TOP_K_MAX
+	) {
+		throw new Error(
+			`topK 必须在 ${RAG_EVAL_TOP_K_MIN} - ${RAG_EVAL_TOP_K_MAX} 之间`,
+		);
+	}
+	const scope: KnowledgeScope = KNOWLEDGE_SCOPES.includes(
+		input.scope as KnowledgeScope,
+	)
+		? (input.scope as KnowledgeScope)
+		: "all";
+	return {
+		topK: Math.round(topK),
+		scope,
+		useRerank: input.useRerank === true,
+		useQueryRewrite: input.useQueryRewrite === true,
+	};
+}
+
+export async function getRagEvalOverviewForActor(
+	actor: Actor,
+	workspaceId: string,
+): Promise<RagEvalOverview> {
+	const { workspace } = await requireWorkspaceForActor(actor, workspaceId);
+	const providers = resolveWorkspaceProviders(
+		parseStoredWorkspaceConfig(workspace.config),
+	);
+	const [cases, runs] = await Promise.all([
+		listEvalCases(workspace.id),
+		listEvalRuns(workspace.id),
+	]);
+	return { cases, runs, judgeConfigured: Boolean(providers.judge) };
+}
+
+export async function createRagEvalCaseForActor(
+	actor: Actor,
+	input: RagEvalCaseInput,
+): Promise<RagEvalCaseView> {
+	const { workspace } = await requireWorkspaceForActor(
+		actor,
+		input.workspaceId,
+	);
+	const question = input.question?.trim() ?? "";
+	if (!question) throw new Error("评测问题不能为空");
+	if (question.length > RAG_EVAL_QUESTION_MAX) {
+		throw new Error(`评测问题不能超过 ${RAG_EVAL_QUESTION_MAX} 个字符`);
+	}
+	const expectedKeywords = input.expectedKeywords?.trim() ?? "";
+	if (expectedKeywords.length > RAG_EVAL_EXPECTED_KEYWORDS_MAX) {
+		throw new Error(
+			`期望关键词不能超过 ${RAG_EVAL_EXPECTED_KEYWORDS_MAX} 个字符`,
+		);
+	}
+	const expectedAnswer = input.expectedAnswer?.trim() ?? "";
+	if (expectedAnswer.length > RAG_EVAL_EXPECTED_ANSWER_MAX) {
+		throw new Error(`参考答案不能超过 ${RAG_EVAL_EXPECTED_ANSWER_MAX} 个字符`);
+	}
+	return createEvalCase(workspace.id, {
+		question,
+		expectedKeywords,
+		expectedAnswer,
+	});
+}
+
+export async function deleteRagEvalCaseForActor(
+	actor: Actor,
+	input: RagEvalCaseRefInput,
+): Promise<RagEvalCaseDeleteResult> {
+	const { workspace } = await requireWorkspaceForActor(
+		actor,
+		input.workspaceId,
+	);
+	const ok = await deleteEvalCase(workspace.id, input.caseId);
+	return ok ? { ok: true } : { ok: false, error: "评测用例不存在" };
+}
+
+export async function runRagEvalForActor(
+	actor: Actor,
+	input: RagEvalRunInput,
+): Promise<RagEvalRunSummary> {
+	const { userId, workspace } = await requireWorkspaceForActor(
+		actor,
+		input.workspaceId,
+	);
+	const stored = parseStoredWorkspaceConfig(workspace.config);
+	const providers = resolveWorkspaceProviders(stored);
+	if (!providers.chat || !providers.embedding) {
+		throw new Error(
+			"必要模型尚未配置完整，请先在配置页完成对话模型与向量模型配置",
+		);
+	}
+	const params = normalizeEvalParams(input.params);
+	const allCases = await listEvalCases(workspace.id);
+	const caseIdSet =
+		input.caseIds && input.caseIds.length > 0 ? new Set(input.caseIds) : null;
+	const cases = caseIdSet
+		? allCases.filter((item) => caseIdSet.has(item.id))
+		: allCases;
+	if (cases.length === 0) {
+		throw new Error("请先在黄金集中添加评测用例");
+	}
+	if (cases.length > RAG_EVAL_MAX_CASES_PER_RUN) {
+		throw new Error(
+			`单次评测最多选择 ${RAG_EVAL_MAX_CASES_PER_RUN} 条用例，请减少选择数量`,
+		);
+	}
+
+	const platformBase = await findPlatformBase();
+	const workspaceBase =
+		params.scope === "platform"
+			? null
+			: await findOrCreateWorkspaceBase(workspace.id, userId);
+	const baseIds: string[] = [];
+	if (params.scope !== "personal" && platformBase) {
+		baseIds.push(platformBase.id);
+	}
+	if (params.scope !== "platform" && workspaceBase) {
+		baseIds.push(workspaceBase.id);
+	}
+
+	const { metrics, results } = await evaluateGoldenSet({
+		cases,
+		params,
+		baseIds,
+		providers,
+	});
+	const rawName = input.name?.trim() ?? "";
+	const name =
+		rawName ||
+		`评测 ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
+	return createEvalRun(workspace.id, {
+		name: name.slice(0, 60),
+		params,
+		metrics,
+		results,
+	});
+}
+
+export async function deleteRagEvalRunForActor(
+	actor: Actor,
+	input: RagEvalRunDeleteInput,
+): Promise<RagEvalRunDeleteResult> {
+	const { workspace } = await requireWorkspaceForActor(
+		actor,
+		input.workspaceId,
+	);
+	const ok = await deleteEvalRun(workspace.id, input.runId);
+	return ok ? { ok: true } : { ok: false, error: "评测记录不存在" };
 }
 
 export interface RagChatStreamHandlers {
