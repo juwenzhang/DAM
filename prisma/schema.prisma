@@ -657,9 +657,38 @@ model RagWorkspace {
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
   conversations   RagConversation[]
+  evalCases       RagEvalCase[]
+  evalRuns        RagEvalRun[]
 
   @@index([ownerUserId])
   @@map("rag_workspaces")
+}
+
+model RagEvalCase {
+  id               String       @id @default(uuid()) @db.Uuid
+  workspaceId      String       @map("workspace_id") @db.Uuid
+  workspace        RagWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  question         String
+  expectedKeywords String       @default("") @map("expected_keywords")
+  expectedAnswer   String       @default("") @map("expected_answer")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("rag_eval_cases")
+}
+
+model RagEvalRun {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  workspace   RagWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  params      Json         @default("{}")
+  metrics     Json         @default("{}")
+  results     Json         @default("[]")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("rag_eval_runs")
 }
 
 model RagConversation {

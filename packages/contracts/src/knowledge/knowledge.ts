@@ -24,6 +24,13 @@ export const KNOWLEDGE_DEFAULT_TOP_K = 6;
 /** 工作区上限与名称长度 */
 export const RAG_MAX_WORKSPACES = 10;
 export const RAG_WORKSPACE_NAME_MAX = 40;
+export const RAG_EVAL_MAX_CASES = 50;
+export const RAG_EVAL_MAX_CASES_PER_RUN = 10;
+export const RAG_EVAL_QUESTION_MAX = 400;
+export const RAG_EVAL_EXPECTED_KEYWORDS_MAX = 400;
+export const RAG_EVAL_EXPECTED_ANSWER_MAX = 800;
+export const RAG_EVAL_TOP_K_MIN = 1;
+export const RAG_EVAL_TOP_K_MAX = 12;
 
 export type KnowledgeRetrievalMode = "hybrid" | "keyword";
 
@@ -298,6 +305,99 @@ export type RagAnswerStreamEvent =
 			latencyMs: number;
 	  }
 	| { type: "error"; message: string };
+
+// ───────────────────────── 黄金集评测与参数实验 ─────────────────────────
+
+export interface RagEvalCaseInput {
+	workspaceId: string;
+	question: string;
+	expectedKeywords?: string;
+	expectedAnswer?: string;
+}
+
+export interface RagEvalCaseRefInput {
+	workspaceId: string;
+	caseId: string;
+}
+
+export interface RagEvalCaseView {
+	id: string;
+	question: string;
+	expectedKeywords: string;
+	expectedAnswer: string;
+	createdAt: string;
+}
+
+export interface RagEvalCaseDeleteResult {
+	ok: boolean;
+	error?: string;
+}
+
+export interface RagEvalRunParams {
+	topK: number;
+	scope: KnowledgeScope;
+	useRerank: boolean;
+	useQueryRewrite: boolean;
+}
+
+export interface RagEvalRunInput {
+	workspaceId: string;
+	name?: string;
+	caseIds?: string[];
+	params: RagEvalRunParams;
+}
+
+export interface RagEvalCaseResult {
+	caseId: string;
+	question: string;
+	answer: string;
+	citationsCount: number;
+	retrievalMode: KnowledgeRetrievalMode;
+	chatUsed: boolean;
+	keywordHitRate: number;
+	keywordHits: string[];
+	keywordMisses: string[];
+	judgeScore: number | null;
+	judgeReason: string | null;
+	latencyMs: number;
+	error: string | null;
+}
+
+export interface RagEvalRunMetrics {
+	caseCount: number;
+	keywordHitRate: number;
+	avgJudgeScore: number | null;
+	avgCitations: number;
+	chatUsedRate: number;
+	citationCoverageRate: number;
+	avgLatencyMs: number;
+	errorCount: number;
+}
+
+export interface RagEvalRunSummary {
+	id: string;
+	name: string;
+	params: RagEvalRunParams;
+	metrics: RagEvalRunMetrics;
+	results: RagEvalCaseResult[];
+	createdAt: string;
+}
+
+export interface RagEvalRunDeleteInput {
+	workspaceId: string;
+	runId: string;
+}
+
+export interface RagEvalRunDeleteResult {
+	ok: boolean;
+	error?: string;
+}
+
+export interface RagEvalOverview {
+	cases: RagEvalCaseView[];
+	runs: RagEvalRunSummary[];
+	judgeConfigured: boolean;
+}
 
 // ───────────────────────── 使用沉淀分析（动态评测） ─────────────────────────
 

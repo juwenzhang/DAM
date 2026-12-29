@@ -125,6 +125,8 @@ export interface AnswerKnowledgeStreamInput {
 	history?: readonly KnowledgeHistoryMessage[];
 	onEvent?: (event: RagAnswerStreamEvent) => void | Promise<void>;
 	signal?: AbortSignal;
+	/** 评测等内部调用不需要写入使用埋点日志 */
+	skipLog?: boolean;
 }
 
 export async function answerKnowledgeQuestionStream(
@@ -180,18 +182,20 @@ export async function answerKnowledgeQuestionStream(
 			chatUsed: false,
 			latencyMs,
 		});
-		await createKnowledgeQueryLog({
-			userId: input.userId,
-			workspaceId: input.workspaceId,
-			question: input.question,
-			scope: input.scope,
-			answer: NO_RESULTS_ANSWER,
-			citations: [],
-			citationsCount: 0,
-			retrievalMode: mode,
-			chatUsed: false,
-			latencyMs,
-		});
+		if (!input.skipLog) {
+			await createKnowledgeQueryLog({
+				userId: input.userId,
+				workspaceId: input.workspaceId,
+				question: input.question,
+				scope: input.scope,
+				answer: NO_RESULTS_ANSWER,
+				citations: [],
+				citationsCount: 0,
+				retrievalMode: mode,
+				chatUsed: false,
+				latencyMs,
+			});
+		}
 		return {
 			answer: NO_RESULTS_ANSWER,
 			citations: [],
@@ -277,18 +281,20 @@ export async function answerKnowledgeQuestionStream(
 		chatUsed,
 		latencyMs,
 	});
-	await createKnowledgeQueryLog({
-		userId: input.userId,
-		workspaceId: input.workspaceId,
-		question: input.question,
-		scope: input.scope,
-		answer: answerText,
-		citations: citations as unknown,
-		citationsCount: citations.length,
-		retrievalMode,
-		chatUsed,
-		latencyMs,
-	});
+	if (!input.skipLog) {
+		await createKnowledgeQueryLog({
+			userId: input.userId,
+			workspaceId: input.workspaceId,
+			question: input.question,
+			scope: input.scope,
+			answer: answerText,
+			citations: citations as unknown,
+			citationsCount: citations.length,
+			retrievalMode,
+			chatUsed,
+			latencyMs,
+		});
+	}
 
 	return {
 		answer: answerText,

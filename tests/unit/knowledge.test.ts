@@ -4,6 +4,12 @@ import {
 	type KnowledgeBlock,
 } from "@dam/domain/knowledge/blocks";
 import {
+	evaluateKeywordCoverage,
+	parseExpectedKeywords,
+	parseJudgeScore,
+	summarizeEvalResults,
+} from "@dam/domain/knowledge/evaluation";
+import {
 	ndcgAtK,
 	precisionAtK,
 	recallAtK,
@@ -446,5 +452,86 @@ describe("rag analytics aggregation", () => {
 			count: 2,
 		});
 		expect(analytics.recent[0]?.id).toBe("1");
+	});
+});
+
+describe("rag golden set evaluation", () => {
+	test("parses expected keywords with dedupe and mixed separators", () => {
+		expect(
+			parseExpectedKeywords("PWA，离线缓存、Service Worker; pwa\n  "),
+		).toEqual(["PWA", "离线缓存", "Service Worker"]);
+		expect(parseExpectedKeywords("")).toEqual([]);
+	});
+
+	test("evaluates keyword coverage across answer and citations", () => {
+		const result = evaluateKeywordCoverage(
+			"站点支持 PWA 离线访问。",
+			["Service Worker 缓存策略"],
+			["PWA", "Service Worker", "数据库分片"],
+		);
+		expect(result.hits).toEqual(["PWA", "Service Worker"]);
+		expect(result.misses).toEqual(["数据库分片"]);
+		expect(result.hitRate).toBe(0.667);
+		expect(evaluateKeywordCoverage("任意回答", [], []).hitRate).toBe(0);
+	});
+
+	test("parses judge model JSON and plain text scores", () => {
+		expect(parseJudgeScore('{"score": 8.5, "reason": "引用完整"}')).toEqual({
+			score: 8.5,
+			reason: "引用完整",
+		});
+		expect(
+			parseJudgeScore('```json\n{"score": 12, "reason": "满分"}\n```'),
+		).toEqual({ score: 10, reason: "满分" });
+		expect(parseJudgeScore("评分：7/10，回答基本准确")).toEqual({
+			score: 7,
+			reason: "评分：7/10，回答基本准确",
+		});
+		expect(parseJudgeScore("模型没有返回数字")).toEqual({
+			score: null,
+			reason: "模型没有返回数字",
+		});
+		expect(parseJudgeScore(null)).toEqual({ score: null, reason: null });
+	});
+
+	test("aggregates evaluation results and ignores rows without keywords in keyword rate", () => {
+		const metrics = summarizeEvalResults([
+			{
+				keywordHitRate: 1,
+				keywordTotal: 2,
+				judgeScore: 8,
+				citationsCount: 3,
+				chatUsed: true,
+				latencyMs: 100,
+				error: null,
+			},
+			{
+				keywordHitRate: 0.5,
+				keywordTotal: 2,
+				judgeScore: 6,
+				citationsCount: 1,
+				chatUsed: false,
+				latencyMs: 300,
+				error: null,
+			},
+			{
+				keywordHitRate: 0,
+				keywordTotal: 0,
+				judgeScore: null,
+				citationsCount: 0,
+				chatUsed: false,
+				latencyMs: 200,
+				error: "模型调用失败",
+			},
+		]);
+		expect(metrics.caseCount).toBe(3);
+		expect(metrics.keywordHitRate).toBe(0.75);
+		expect(metrics.avgJudgeScore).toBe(7);
+		expect(metrics.avgCitations).toBe(2);
+		expect(metrics.chatUsedRate).toBe(0.333);
+		expect(metrics.citationCoverageRate).toBe(0.667);
+		expect(metrics.avgLatencyMs).toBe(200);
+		expect(metrics.errorCount).toBe(1);
+		expect(summarizeEvalResults([]).avgJudgeScore).toBeNull();
 	});
 });
