@@ -76,6 +76,7 @@ Markdown 文章：
 - 开发指南：docs/guides/development.md
 - 内容发布流程：docs/guides/content-workflow.md
 - PWA 可安装 Web App：docs/guides/pwa.md
+- 知识库 RAG（工具集）：docs/guides/rag.md
 - 环境变量模板：.env.example
 
 规则：只在当前任务涉及对应领域时读取相关文档；不要每次加载全部 docs。

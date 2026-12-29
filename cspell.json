@@ -161,7 +161,7 @@
 		"rstackjs",
 		"rstest",
 		"ruok",
-		"r\u00e9sum\u00e9",
+		"résumé",
 		"sakura",
 		"sasl",
 		"scard",
@@ -190,6 +190,20 @@
 		"yyyymmddthhmmssz",
 		"zcard",
 		"zrange",
-		"zset"
+		"zset",
+		"hnsw",
+		"ndcg",
+		"pgvector",
+		"reindexing",
+		"reranker",
+		"unconfigured",
+		"unpdf",
+		"wordprocessingml",
+		"rerank",
+		"Rerank",
+		"Jina",
+		"jina",
+		"youtu",
+		"bilibili"
 	]
 }

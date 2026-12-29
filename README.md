@@ -433,6 +433,7 @@ pnpm local:down  # 停止
 - 自定义域名实操：[`docs/guides/custom-domain.md`](docs/guides/custom-domain.md)
 - 视觉素材与 OG 图：[`docs/guides/visual-assets.md`](docs/guides/visual-assets.md)
 - PWA（可安装 Web App）：[`docs/guides/pwa.md`](docs/guides/pwa.md)
+- 知识库 RAG（工具集）：[`docs/guides/rag.md`](docs/guides/rag.md)
 
 ---
 
