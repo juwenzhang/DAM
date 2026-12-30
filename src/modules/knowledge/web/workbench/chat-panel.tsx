@@ -31,6 +31,7 @@ import {
 	getConversationFn,
 	listConversationsFn,
 } from "../functions";
+import { ChatMarkdown } from "./chat-markdown";
 import {
 	errorMessage,
 	wbCardClass,
@@ -524,9 +525,7 @@ export function ChatPanel({
 													)}
 												</div>
 												{message.content ? (
-													<p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-7 text-(--ink)">
-														{message.content}
-													</p>
+													<ChatMarkdown content={message.content} />
 												) : (
 													<p className="mt-2.5 flex items-center gap-2 text-xs text-(--ink-soft)">
 														<Loader2
@@ -548,41 +547,53 @@ export function ChatPanel({
 														</p>
 													)}
 												{message.citations.length > 0 && (
-													<div className="mt-3 border-t border-(--chip-line) pt-3">
-														<p className="text-[0.66rem] font-medium uppercase tracking-[0.1em] text-(--ink-soft)">
+													<div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-(--chip-line) pt-2.5">
+														<span className="text-[0.6rem] font-medium uppercase tracking-[0.1em] text-(--ink-soft)">
 															{m.rag_citations_title()}
-														</p>
-														<ol className="mt-2 space-y-2">
-															{message.citations.map((citation, index) => (
-																<li
-																	key={`${message.id}-${citation.chunkId || citation.title}`}
-																	className="rounded-lg border border-(--chip-line) bg-(--chip-bg) px-2.5 py-2"
+														</span>
+														{message.citations.map((citation, index) => {
+															const meta = [
+																citation.headingPath,
+																citation.page
+																	? m.rag_citation_page({
+																			page: citation.page,
+																		})
+																	: "",
+															].filter(Boolean);
+															const label = `[${index + 1}] ${citation.title}${
+																meta.length > 0 ? ` · ${meta.join(" · ")}` : ""
+															}`;
+															const tooltip = [
+																citation.title,
+																citation.headingPath,
+																citation.snippet,
+															]
+																.filter(Boolean)
+																.join("\n");
+															const pillClass =
+																"inline-flex max-w-[220px] items-center rounded-full border border-(--chip-line) bg-(--chip-bg) px-2 py-0.5 text-[0.64rem] text-(--ink-soft) transition hover:border-(--sakura)/40 hover:text-(--ink)";
+															const key = `${message.id}-${citation.chunkId || citation.title}`;
+															return citation.sourceUrl ? (
+																<a
+																	key={key}
+																	href={citation.sourceUrl}
+																	target="_blank"
+																	rel="noopener noreferrer"
+																	title={tooltip}
+																	className={pillClass}
 																>
-																	<p className="text-[0.7rem] font-medium text-(--ink)">
-																		[{index + 1}]{" "}
-																		{citation.sourceUrl ? (
-																			<a
-																				href={citation.sourceUrl}
-																				className="text-(--ink) underline decoration-(--chip-line) underline-offset-2"
-																			>
-																				{citation.title}
-																			</a>
-																		) : (
-																			citation.title
-																		)}
-																		{citation.headingPath
-																			? ` · ${citation.headingPath}`
-																			: ""}
-																		{citation.page
-																			? ` · ${m.rag_citation_page({ page: citation.page })}`
-																			: ""}
-																	</p>
-																	<p className="mt-1 text-[0.68rem] leading-5 text-(--ink-soft)">
-																		{citation.snippet}
-																	</p>
-																</li>
-															))}
-														</ol>
+																	<span className="truncate">{label}</span>
+																</a>
+															) : (
+																<span
+																	key={key}
+																	title={tooltip}
+																	className={pillClass}
+																>
+																	<span className="truncate">{label}</span>
+																</span>
+															);
+														})}
 													</div>
 												)}
 											</div>
