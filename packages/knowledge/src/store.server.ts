@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { getPrisma } from "@dam/server-kit/db/prisma.server";
 import {
 	KnowledgeBaseScope,
 	KnowledgeDocumentStatus,
 	Prisma,
 } from "@dam/server-kit/generated/prisma/client";
+import { replaceDataStoreDocumentChunks } from "./data-store.server";
 
 export const PLATFORM_BASE_SLUG = "platform";
 export const DEFAULT_WORKSPACE_NAME = "默认工作区";
@@ -30,6 +32,8 @@ export interface UpsertDocumentInput {
 	contentHash: string;
 	metadata?: Prisma.InputJsonValue;
 	chunks: readonly UpsertChunkInput[];
+	/** 配置了自定义 data-store 时，分块正文写入该 Postgres 而非平台库 */
+	externalDataStoreUrl?: string | null;
 }
 
 export async function ensurePlatformBase() {
@@ -278,9 +282,10 @@ export async function pruneBaseDocuments(
 
 export async function upsertKnowledgeDocument(
 	input: UpsertDocumentInput,
-): Promise<{ documentId: string; chunkCount: number }> {
+): Promise<{ documentId: string; chunkCount: number; chunkIds: string[] }> {
 	const prisma = getPrisma();
-	return prisma.$transaction(
+	const chunkIds = input.chunks.map(() => randomUUID());
+	const result = await prisma.$transaction(
 		async (tx) => {
 			const existing = await tx.knowledgeDocument.findUnique({
 				where: {
@@ -327,9 +332,10 @@ export async function upsertKnowledgeDocument(
 				});
 				documentId = created.id;
 			}
-			if (input.chunks.length > 0) {
+			if (input.chunks.length > 0 && !input.externalDataStoreUrl) {
 				await tx.knowledgeChunk.createMany({
 					data: input.chunks.map((chunk, index) => ({
+						id: chunkIds[index],
 						documentId,
 						baseId: input.baseId,
 						chunkIndex: index,
@@ -349,6 +355,34 @@ export async function upsertKnowledgeDocument(
 		},
 		{ timeout: 30_000 },
 	);
+	if (input.externalDataStoreUrl && input.chunks.length > 0) {
+		try {
+			await replaceDataStoreDocumentChunks(input.externalDataStoreUrl, {
+				baseId: input.baseId,
+				documentId: result.documentId,
+				chunks: input.chunks.map((chunk, index) => ({
+					chunkId: chunkIds[index] ?? "",
+					baseId: input.baseId,
+					documentId: result.documentId,
+					chunkIndex: index,
+					content: chunk.content,
+					headingPath: chunk.headingPath,
+					page: chunk.page ?? null,
+					embedding: chunk.embedding ?? null,
+					title: input.title,
+					sourceType: input.sourceType,
+					sourceUrl: input.sourceUrl ?? null,
+				})),
+			});
+		} catch (error) {
+			// 自定义 data-store 写入失败时回滚平台文档记录，避免产生空文档
+			await prisma.knowledgeDocument
+				.delete({ where: { id: result.documentId } })
+				.catch(() => undefined);
+			throw error;
+		}
+	}
+	return { ...result, chunkIds };
 }
 
 export interface RetrievalCandidate {
@@ -447,17 +481,31 @@ export async function rankKeywordChunks(input: {
 	}));
 }
 
-/** 向量检索只需 id 与向量列，不回传正文 */
+/** 向量检索只需 id 与向量列，只加载非空且维度匹配的向量 */
 export async function findVectorCandidates(
 	baseIds: readonly string[],
+	dimension?: number,
 ): Promise<VectorSearchRow[]> {
 	if (baseIds.length === 0) return [];
-	const rows = await getPrisma().knowledgeChunk.findMany({
-		where: { baseId: { in: [...baseIds] } },
-		select: { id: true, embedding: true },
-		take: 4000,
-	});
-	return rows.map((row) => ({ chunkId: row.id, embedding: row.embedding }));
+	const rows = await getPrisma().$queryRaw<
+		Array<{ id: string; embedding: number[] | null }>
+	>(
+		Prisma.sql`
+			SELECT id, embedding FROM knowledge_chunks
+			WHERE base_id IN (${Prisma.join([...baseIds])})
+				AND array_length(embedding, 1) IS NOT NULL
+				${
+					dimension
+						? Prisma.sql`AND array_length(embedding, 1) = ${dimension}`
+						: Prisma.sql``
+				}
+			LIMIT 4000
+		`,
+	);
+	return rows.map((row) => ({
+		chunkId: row.id,
+		embedding: Array.isArray(row.embedding) ? row.embedding.map(Number) : [],
+	}));
 }
 
 export async function getRetrievalCandidatesByIds(

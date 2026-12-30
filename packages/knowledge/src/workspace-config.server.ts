@@ -21,6 +21,8 @@ import {
 	RAG_REQUIRED_MODEL_ROLES,
 } from "@dam/contracts/knowledge/knowledge";
 import { assertHostAllowed } from "@dam/server-kit/security/remote-network";
+import { pingDataStore } from "./data-store.server";
+import { createGraphStoreAdapter } from "./graph-store.server";
 import {
 	type ChatConfig,
 	completeChat,
@@ -28,10 +30,19 @@ import {
 	embedTexts,
 	rerankDocuments,
 } from "./providers.server";
+import {
+	describeStorageUrl,
+	parseStorageUrl,
+	sanitizeStorageError,
+} from "./storage-urls";
+import {
+	createVectorStoreAdapter,
+	vectorStoreDriverLabel,
+} from "./vector-store.server";
 
 const ENCRYPTION_PREFIX = "v1:";
 const STORAGE_NOTE =
-	"第三方存储地址会加密保存；当前版本的索引与检索仍读写平台内置 Postgres 存储，自定义 Postgres + pgvector 读写将在后续版本切换。";
+	"自定义存储地址会加密保存并实际生效：data-store（Postgres）保存工作区文档分块正文与关键词索引；vector-store 支持 pgvector / Qdrant / Milvus / Weaviate / Pinecone，保存工作区文档向量；graph-store（Neo4j）保存分块与检索词的图谱关系用于第三路召回。平台知识库始终保存在平台内置 Postgres；检索时外部存储异常会自动降级。";
 const ROLE_LABELS: Record<RagModelRole, string> = {
 	chat: "对话模型",
 	embedding: "向量模型",
@@ -54,6 +65,7 @@ export interface StoredModelEntry {
 export interface StoredStorageConfig {
 	dataStoreUrlEncrypted?: string;
 	vectorStoreUrlEncrypted?: string;
+	graphStoreUrlEncrypted?: string;
 }
 
 export interface StoredWorkspaceConfig {
@@ -75,7 +87,11 @@ export interface ResolvedWorkspaceProviders {
 	vision: ResolvedRoleConfig | null;
 	video: ResolvedRoleConfig | null;
 	audio: ResolvedRoleConfig | null;
-	storage: { dataStoreUrl: string | null; vectorStoreUrl: string | null };
+	storage: {
+		dataStoreUrl: string | null;
+		vectorStoreUrl: string | null;
+		graphStoreUrl: string | null;
+	};
 }
 
 function configSecret(): string {
@@ -134,6 +150,7 @@ export function inferProvider(baseUrl: string): string {
 		if (host.endsWith("openai.com")) return "openai";
 		if (host.endsWith("openrouter.ai")) return "openrouter";
 		if (host.endsWith("siliconflow.cn")) return "siliconflow";
+		if (host.endsWith("deepseek.com")) return "deepseek";
 		return host;
 	} catch {
 		return "custom";
@@ -184,10 +201,16 @@ export function parseStoredWorkspaceConfig(
 	const vectorStoreUrlEncrypted = trimmedString(
 		storageRaw.vectorStoreUrlEncrypted,
 	);
+	const graphStoreUrlEncrypted = trimmedString(
+		storageRaw.graphStoreUrlEncrypted,
+	);
 	if (dataStoreUrlEncrypted)
 		storage.dataStoreUrlEncrypted = dataStoreUrlEncrypted;
 	if (vectorStoreUrlEncrypted) {
 		storage.vectorStoreUrlEncrypted = vectorStoreUrlEncrypted;
+	}
+	if (graphStoreUrlEncrypted) {
+		storage.graphStoreUrlEncrypted = graphStoreUrlEncrypted;
 	}
 	return { models, storage };
 }
@@ -217,6 +240,9 @@ export function storedConfigToJson(
 	}
 	if (stored.storage?.vectorStoreUrlEncrypted) {
 		storage.vectorStoreUrlEncrypted = stored.storage.vectorStoreUrlEncrypted;
+	}
+	if (stored.storage?.graphStoreUrlEncrypted) {
+		storage.graphStoreUrlEncrypted = stored.storage.graphStoreUrlEncrypted;
 	}
 	return { models, storage };
 }
@@ -310,6 +336,8 @@ export function resolveWorkspaceProviders(
 				decryptSecret(stored.storage?.dataStoreUrlEncrypted) ?? null,
 			vectorStoreUrl:
 				decryptSecret(stored.storage?.vectorStoreUrlEncrypted) ?? null,
+			graphStoreUrl:
+				decryptSecret(stored.storage?.graphStoreUrlEncrypted) ?? null,
 		},
 	};
 }
@@ -364,11 +392,22 @@ export function buildStorageView(
 ): RagStorageConfigView {
 	const dataStoreUrl = decryptSecret(stored.storage?.dataStoreUrlEncrypted);
 	const vectorStoreUrl = decryptSecret(stored.storage?.vectorStoreUrlEncrypted);
+	const graphStoreUrl = decryptSecret(stored.storage?.graphStoreUrlEncrypted);
+	const dataInfo = describeStorageUrl("data", dataStoreUrl);
+	const vectorInfo = describeStorageUrl("vector", vectorStoreUrl);
+	const graphInfo = describeStorageUrl("graph", graphStoreUrl);
 	return {
 		dataStoreConfigured: Boolean(dataStoreUrl),
-		dataStoreHost: storageHost(dataStoreUrl),
+		dataStoreHost: dataInfo.host ?? storageHost(dataStoreUrl),
+		dataStoreDriver: dataStoreUrl ? "postgres" : null,
 		vectorStoreConfigured: Boolean(vectorStoreUrl),
-		vectorStoreHost: storageHost(vectorStoreUrl),
+		vectorStoreHost: vectorInfo.host ?? storageHost(vectorStoreUrl),
+		vectorStoreDriver: vectorStoreUrl
+			? (vectorInfo.driver as RagStorageConfigView["vectorStoreDriver"])
+			: null,
+		graphStoreConfigured: Boolean(graphStoreUrl),
+		graphStoreHost: graphInfo.host ?? storageHost(graphStoreUrl),
+		graphStoreDriver: graphStoreUrl ? "neo4j" : null,
 		note: STORAGE_NOTE,
 	};
 }
@@ -427,25 +466,19 @@ function validateModelUrlSync(baseUrl: string): URL {
 	return parsed;
 }
 
-function validateStorageUrlSync(kind: RagStorageKind, rawUrl: string): URL {
-	let parsed: URL;
+/** 校验存储连接串并返回主机名，供 SSRF 检查使用 */
+function validateStorageHost(kind: RagStorageKind, rawUrl: string): string {
+	parseStorageUrl(kind, rawUrl);
 	try {
-		parsed = new URL(rawUrl);
-	} catch {
+		const parsed = new URL(trimUrl(rawUrl));
+		if (!parsed.hostname) throw new Error("存储地址缺少主机名");
+		return parsed.hostname;
+	} catch (error) {
+		if (error instanceof Error && error.message === "存储地址缺少主机名") {
+			throw error;
+		}
 		throw new Error("存储地址不是合法 URL");
 	}
-	const allowed =
-		kind === "data"
-			? ["postgres:", "postgresql:"]
-			: ["postgres:", "postgresql:", "http:", "https:"];
-	if (!allowed.includes(parsed.protocol)) {
-		throw new Error(
-			kind === "data"
-				? "data-store 目前仅支持 postgres / postgresql 连接串"
-				: "vector-store 支持 postgres / postgresql 或 http(s) 地址",
-		);
-	}
-	return parsed;
 }
 
 function trimUrl(value: string): string {
@@ -545,8 +578,8 @@ export async function mergeWorkspaceConfig(
 					: "";
 			if (rawUrl) {
 				try {
-					const parsed = validateStorageUrlSync("data", rawUrl);
-					await assertHostAllowed(parsed.hostname);
+					const hostname = validateStorageHost("data", rawUrl);
+					await assertHostAllowed(hostname);
 					nextStorage.dataStoreUrlEncrypted = encryptSecret(rawUrl);
 				} catch (error) {
 					return {
@@ -565,13 +598,33 @@ export async function mergeWorkspaceConfig(
 					: "";
 			if (rawUrl) {
 				try {
-					const parsed = validateStorageUrlSync("vector", rawUrl);
-					await assertHostAllowed(parsed.hostname);
+					const hostname = validateStorageHost("vector", rawUrl);
+					await assertHostAllowed(hostname);
 					nextStorage.vectorStoreUrlEncrypted = encryptSecret(rawUrl);
 				} catch (error) {
 					return {
 						ok: false,
 						error: `vector-store：${error instanceof Error ? error.message : "地址无效"}`,
+					};
+				}
+			}
+		}
+		if (storageInput.clearGraphStore) {
+			delete nextStorage.graphStoreUrlEncrypted;
+		} else {
+			const rawUrl =
+				typeof storageInput.graphStoreUrl === "string"
+					? trimUrl(storageInput.graphStoreUrl)
+					: "";
+			if (rawUrl) {
+				try {
+					const hostname = validateStorageHost("graph", rawUrl);
+					await assertHostAllowed(hostname);
+					nextStorage.graphStoreUrlEncrypted = encryptSecret(rawUrl);
+				} catch (error) {
+					return {
+						ok: false,
+						error: `graph-store：${error instanceof Error ? error.message : "地址无效"}`,
 					};
 				}
 			}
@@ -604,8 +657,22 @@ export async function testModelConfig(
 		}
 		if (role === "embedding") {
 			const result = await embedTexts(["ping"], config as EmbeddingConfig);
-			if (!result)
-				return { ok: false, message: "连接失败，请检查地址、密钥与模型名" };
+			if (!result) {
+				let isDeepseek = false;
+				try {
+					isDeepseek = /(^|\.)deepseek\.com$/i.test(
+						new URL(config.baseUrl).hostname,
+					);
+				} catch {
+					isDeepseek = false;
+				}
+				return {
+					ok: false,
+					message: isDeepseek
+						? "连接失败：DeepSeek 官方 API 目前不提供 embeddings 接口，向量模型请改用 OpenAI 兼容的 embedding 服务"
+						: "连接失败，请检查地址、密钥与模型名",
+				};
+			}
 			return { ok: true, message: `连接成功：${config.model}` };
 		}
 		if (role === "rerank") {
@@ -614,9 +681,10 @@ export async function testModelConfig(
 				return { ok: false, message: "连接失败，请检查地址、密钥与模型名" };
 			return { ok: true, message: `连接成功：${config.model}` };
 		}
+		// maxTokens 放宽以兼容会输出思考内容的推理模型（如 deepseek-reasoner）
 		const result = await completeChat(
 			[{ role: "user", content: "Reply with: pong" }],
-			{ config, maxTokens: 16, temperature: 0 },
+			{ config, maxTokens: 128, temperature: 0, timeoutMs: 30_000 },
 		);
 		if (!result)
 			return { ok: false, message: "连接失败，请检查地址、密钥与模型名" };
@@ -629,57 +697,52 @@ export async function testModelConfig(
 	}
 }
 
-function sanitizeConnectionError(error: unknown): string {
-	const raw = error instanceof Error ? error.message : "未知错误";
-	return raw.replace(/\b(?:postgres|postgresql|https?):\/\/\S+/gi, "<url>");
-}
-
 export async function testStorageConnection(
 	kind: RagStorageKind,
 	rawUrl: string,
 ): Promise<RagStorageTestResult> {
 	const url = trimUrl(rawUrl);
 	try {
-		const parsed = validateStorageUrlSync(kind, url);
-		await assertHostAllowed(parsed.hostname);
-		if (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") {
-			const { Client } = await import("pg");
-			const needsSsl =
-				parsed.searchParams.get("sslmode") === "require" ||
-				parsed.hostname.includes("supabase") ||
-				parsed.hostname.includes("neon");
-			const client = new Client({
-				connectionString: url,
-				connectionTimeoutMillis: 8000,
-				...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-			});
-			try {
-				await client.connect();
-				await client.query("SELECT 1");
-			} finally {
-				await client.end().catch(() => undefined);
-			}
+		const hostname = validateStorageHost(kind, url);
+		await assertHostAllowed(hostname);
+		const parsed = parseStorageUrl(kind, url);
+		if (parsed.kind === "data") {
+			await pingDataStore(parsed.connectionString);
 			return { ok: true, message: "连接成功，PostgreSQL 可用" };
 		}
-		const response = await fetch(url, {
-			method: "GET",
-			redirect: "manual",
-			signal: AbortSignal.timeout(8000),
-		});
-		if (response.status >= 500) {
+		if (parsed.kind === "graph") {
+			const adapter = createGraphStoreAdapter(parsed);
+			await adapter.ping();
+			return { ok: true, message: "连接成功，Neo4j 可用" };
+		}
+		if (parsed.driver === "http") {
+			const response = await fetch(parsed.endpoint, {
+				method: "GET",
+				redirect: "manual",
+				signal: AbortSignal.timeout(8000),
+			});
+			if (response.status >= 500) {
+				return {
+					ok: false,
+					message: `服务返回异常状态：${response.status}`,
+				};
+			}
 			return {
-				ok: false,
-				message: `服务返回异常状态：${response.status}`,
+				ok: true,
+				message: `服务可达（HTTP ${response.status}）`,
 			};
 		}
+		const adapter = createVectorStoreAdapter(parsed);
+		if (!adapter) return { ok: false, message: "不支持的向量存储类型" };
+		await adapter.ping();
 		return {
 			ok: true,
-			message: `服务可达（HTTP ${response.status}）`,
+			message: `连接成功，${vectorStoreDriverLabel(parsed.driver)} 可用`,
 		};
 	} catch (error) {
 		return {
 			ok: false,
-			message: `连接失败：${sanitizeConnectionError(error)}`,
+			message: `连接失败：${sanitizeStorageError(error)}`,
 		};
 	}
 }

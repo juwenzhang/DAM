@@ -160,6 +160,8 @@ export interface CompleteChatOptions {
 	/** 不传时回退平台环境变量；传 null 表示明确不可用 */
 	config?: ChatConfig | null;
 	signal?: AbortSignal;
+	/** 请求超时（毫秒），默认 20s；推理模型测试连接时可放宽 */
+	timeoutMs?: number;
 }
 
 /** OpenAI 兼容对话补全；未配置或失败时返回 null，调用方走降级文案 */
@@ -181,7 +183,7 @@ export async function completeChat(
 				max_tokens: options.maxTokens ?? 900,
 				stream: false,
 			}),
-			signal: combineSignal(options.signal, 20_000),
+			signal: combineSignal(options.signal, options.timeoutMs ?? 20_000),
 		});
 		if (!response.ok) {
 			console.warn(

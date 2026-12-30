@@ -236,6 +236,7 @@ export async function evaluateGoldenSet(input: {
 	cases: readonly RagEvalCaseView[];
 	params: RagEvalRunParams;
 	baseIds: readonly string[];
+	workspaceBaseIds?: readonly string[];
 	providers: ResolvedWorkspaceProviders;
 }): Promise<{ metrics: RagEvalRunMetrics; results: RagEvalCaseResult[] }> {
 	const effectiveProviders: ResolvedWorkspaceProviders = {
@@ -253,6 +254,7 @@ export async function evaluateGoldenSet(input: {
 			const ask = await answerKnowledgeQuestionStream({
 				question: item.question,
 				baseIds: input.baseIds,
+				workspaceBaseIds: input.workspaceBaseIds,
 				topK: input.params.topK,
 				scope: input.params.scope,
 				providers: effectiveProviders,

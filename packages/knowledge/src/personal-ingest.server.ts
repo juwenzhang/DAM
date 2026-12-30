@@ -10,17 +10,22 @@ import {
 	embeddingTextForChunk,
 	hashContent,
 } from "./chunking";
+import { createGraphStoreAdapterFromUrl } from "./graph-store.server";
 import {
 	detectKnowledgeDocumentKind,
 	loadKnowledgeDocumentBlocks,
 } from "./loaders.server";
 import { embedTexts } from "./providers.server";
 import { detectMediaFileKind, profileDocumentResources } from "./resources";
+import { removeDocumentFromExternalStores } from "./storage-cleanup.server";
+import { sanitizeStorageError } from "./storage-urls";
 import {
+	deleteDocumentById,
 	findDocumentById,
 	findOrCreateWorkspaceBase,
 	upsertKnowledgeDocument,
 } from "./store.server";
+import { createVectorStoreAdapterFromUrl } from "./vector-store.server";
 import { toDocumentSummary } from "./views.server";
 import {
 	missingRolesForResources,
@@ -159,7 +164,8 @@ export async function ingestUploadedKnowledgeDocument(
 		const contentHash = hashContent(
 			blocks.map((block) => block.text).join("\n"),
 		);
-		const { documentId } = await upsertKnowledgeDocument({
+		const storage = providers.storage;
+		const { documentId, chunkIds } = await upsertKnowledgeDocument({
 			baseId: base.id,
 			sourceKey: `upload:${randomUUID()}`,
 			title,
@@ -170,6 +176,7 @@ export async function ingestUploadedKnowledgeDocument(
 				embeddingModel: usedModel,
 				resourceLabels: profile.labels,
 			},
+			externalDataStoreUrl: storage.dataStoreUrl,
 			chunks: chunks.map((chunk, index) => ({
 				content: chunk.content,
 				headingPath: chunk.headingPath,
@@ -182,6 +189,60 @@ export async function ingestUploadedKnowledgeDocument(
 				metadata: {},
 			})),
 		});
+		try {
+			const vectorAdapter = createVectorStoreAdapterFromUrl(
+				storage.vectorStoreUrl,
+			);
+			if (vectorAdapter) {
+				const records = chunks
+					.map((_, index) => ({
+						chunkId: chunkIds[index] ?? "",
+						baseId: base.id,
+						documentId,
+						workspaceId: input.workspaceId,
+						embedding: embeddings?.vectors[index] ?? [],
+					}))
+					.filter(
+						(record) => record.chunkId !== "" && record.embedding.length > 0,
+					);
+				if (records.length > 0) {
+					const dimension = records[0]?.embedding.length ?? 0;
+					if (dimension > 0) await vectorAdapter.ensure(dimension);
+					await vectorAdapter.upsert(records);
+				}
+			}
+			const graphAdapter = createGraphStoreAdapterFromUrl(
+				storage.graphStoreUrl,
+			);
+			if (graphAdapter) {
+				const graphChunks = chunks
+					.map((chunk, index) => ({
+						chunkId: chunkIds[index] ?? "",
+						baseId: base.id,
+						workspaceId: input.workspaceId,
+						documentId,
+						title,
+						headingPath: chunk.headingPath,
+						page: chunk.page ?? null,
+						content: chunk.content,
+					}))
+					.filter((chunk) => chunk.chunkId !== "");
+				await graphAdapter.replaceDocumentChunks({
+					baseId: base.id,
+					workspaceId: input.workspaceId,
+					documentId,
+					chunks: graphChunks,
+				});
+			}
+		} catch (error) {
+			// 外部存储写入失败时回滚平台文档与已写入的外部数据
+			await deleteDocumentById(documentId).catch(() => undefined);
+			await removeDocumentFromExternalStores({ documentId, storage });
+			return {
+				ok: false,
+				error: `写入外部存储失败：${sanitizeStorageError(error)}`,
+			};
+		}
 		const row = await findDocumentById(documentId);
 		if (!row) return { ok: false, error: "文档已保存但读取失败" };
 		const document: KnowledgeDocumentSummary = toDocumentSummary(row);
@@ -189,7 +250,8 @@ export async function ingestUploadedKnowledgeDocument(
 	} catch (error) {
 		return {
 			ok: false,
-			error: error instanceof Error ? error.message : "文档解析失败",
+			error:
+				error instanceof Error ? sanitizeStorageError(error) : "文档解析失败",
 		};
 	}
 }

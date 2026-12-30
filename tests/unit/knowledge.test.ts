@@ -26,6 +26,10 @@ import {
 	embeddingTextForChunk,
 } from "@dam/knowledge/chunking";
 import {
+	extractGraphTerms,
+	extractQueryGraphTerms,
+} from "@dam/knowledge/graph-store.server";
+import {
 	detectKnowledgeDocumentKind,
 	loadHtmlBlocks,
 	loadMarkdownBlocks,
@@ -36,9 +40,15 @@ import {
 	profileDocumentResources,
 } from "@dam/knowledge/resources";
 import {
+	describeStorageUrl,
+	parseStorageUrl,
+	sanitizeStorageError,
+} from "@dam/knowledge/storage-urls";
+import {
 	buildWorkspaceConfigView,
 	decryptSecret,
 	encryptSecret,
+	inferProvider,
 	maskSecret,
 	missingRolesForResources,
 	parseStoredWorkspaceConfig,
@@ -533,5 +543,174 @@ describe("rag golden set evaluation", () => {
 		expect(metrics.avgLatencyMs).toBe(200);
 		expect(metrics.errorCount).toBe(1);
 		expect(summarizeEvalResults([]).avgJudgeScore).toBeNull();
+	});
+});
+
+describe("custom rag storage", () => {
+	test("parses data, vector drivers and neo4j connection urls", () => {
+		const qdrant = parseStorageUrl(
+			"vector",
+			"qdrant://secret-key@q.example.com:6333?collection=my_docs",
+		);
+		expect(qdrant.kind).toBe("vector");
+		if (qdrant.kind === "vector") {
+			expect(qdrant.driver).toBe("qdrant");
+			expect(qdrant.endpoint).toBe("http://q.example.com:6333");
+			expect(qdrant.apiKey).toBe("secret-key");
+			expect(qdrant.collection).toBe("my_docs");
+		}
+
+		const milvus = parseStorageUrl(
+			"vector",
+			"milvus://token-123@m.example.com",
+		);
+		if (milvus.kind === "vector") {
+			expect(milvus.driver).toBe("milvus");
+			expect(milvus.endpoint).toBe("http://m.example.com:19530");
+			expect(milvus.apiKey).toBe("token-123");
+			expect(milvus.collection).toBe("dam_rag_chunks");
+		}
+
+		const weaviate = parseStorageUrl(
+			"vector",
+			"weaviate://user:pass@w.example.com?tls=true",
+		);
+		if (weaviate.kind === "vector") {
+			expect(weaviate.driver).toBe("weaviate");
+			expect(weaviate.endpoint).toBe("https://w.example.com:443");
+			expect(weaviate.username).toBe("user");
+			expect(weaviate.password).toBe("pass");
+		}
+
+		const pinecone = parseStorageUrl(
+			"vector",
+			"pinecone://pc-key@idx.example.pinecone.io",
+		);
+		if (pinecone.kind === "vector") {
+			expect(pinecone.driver).toBe("pinecone");
+			expect(pinecone.endpoint).toBe("https://idx.example.pinecone.io");
+			expect(pinecone.apiKey).toBe("pc-key");
+		}
+
+		const pgvector = parseStorageUrl(
+			"vector",
+			"postgresql://user:pass@vec.example.com:5432/vec",
+		);
+		if (pgvector.kind === "vector") {
+			expect(pgvector.driver).toBe("pgvector");
+			expect(pgvector.host).toBe("vec.example.com:5432");
+		}
+
+		const http = parseStorageUrl("vector", "https://vec.example.com/");
+		if (http.kind === "vector") {
+			expect(http.driver).toBe("http");
+			expect(http.endpoint).toBe("https://vec.example.com");
+		}
+	});
+
+	test("parses neo4j graph store urls and rejects unsupported schemes", () => {
+		const graph = parseStorageUrl(
+			"graph",
+			"neo4j://neo4j:secret@neo.example.com:7474/db/neo4j",
+		);
+		expect(graph.kind).toBe("graph");
+		if (graph.kind === "graph") {
+			expect(graph.driver).toBe("neo4j");
+			expect(graph.endpoint).toBe("http://neo.example.com:7474/db/neo4j");
+			expect(graph.database).toBe("neo4j");
+			expect(graph.host).toBe("neo.example.com:7474");
+		}
+		const secure = parseStorageUrl(
+			"graph",
+			"neo4j+s://neo4j:secret@neo.example.com:7474?database=rag",
+		);
+		if (secure.kind === "graph") {
+			expect(secure.endpoint).toBe("https://neo.example.com:7474/db/rag");
+			expect(secure.database).toBe("rag");
+		}
+		expect(() =>
+			parseStorageUrl("graph", "bolt://neo4j:secret@neo.example.com:7687"),
+		).toThrow(/不支持 bolt/);
+		expect(() =>
+			parseStorageUrl("graph", "neo4j://neo.example.com:7474"),
+		).toThrow(/用户名和密码/);
+		expect(() =>
+			parseStorageUrl("data", "mysql://user:pass@db.example.com/app"),
+		).toThrow(/仅支持 postgres/);
+		expect(() =>
+			parseStorageUrl("vector", "qdrant://host:6333?collection=bad%20name"),
+		).toThrow(/collection/);
+		expect(() =>
+			parseStorageUrl("vector", "pinecone://idx.example.pinecone.io"),
+		).toThrow(/apiKey|pinecone/);
+	});
+
+	test("describes storage drivers without exposing credentials", () => {
+		expect(
+			describeStorageUrl("vector", "qdrant://secret-key@q.example.com:6333"),
+		).toEqual({ driver: "qdrant", host: "q.example.com:6333" });
+		expect(
+			describeStorageUrl(
+				"graph",
+				"neo4j://neo4j:secret@neo.example.com:7474/db/neo4j",
+			),
+		).toEqual({ driver: "neo4j", host: "neo.example.com:7474" });
+		const sanitized = sanitizeStorageError(
+			new Error(
+				"connect qdrant://secret@q.example.com failed and postgresql://u:p@db/x",
+			),
+		);
+		expect(sanitized).not.toContain("secret@");
+		expect(sanitized).not.toContain("u:p@");
+		expect(sanitized).toContain("<url>");
+
+		const stored = parseStoredWorkspaceConfig({
+			models: {
+				chat: {
+					baseUrl: "https://api.deepseek.com/v1",
+					model: "deepseek-chat",
+					apiKeyEncrypted: encryptSecret("sk-deepseek-secret"),
+				},
+				embedding: {
+					baseUrl: "https://api.openai.com/v1",
+					model: "text-embedding-3-small",
+					apiKeyEncrypted: encryptSecret("sk-openai-secret"),
+				},
+			},
+			storage: {
+				vectorStoreUrlEncrypted: encryptSecret(
+					"qdrant://key@q.example.com:6333",
+				),
+				graphStoreUrlEncrypted: encryptSecret(
+					"neo4j://neo4j:secret@neo.example.com:7474/db/neo4j",
+				),
+			},
+		});
+		const view = buildWorkspaceConfigView(stored);
+		expect(view.models.chat?.provider).toBe("deepseek");
+		expect(view.storage.vectorStoreDriver).toBe("qdrant");
+		expect(view.storage.vectorStoreHost).toBe("q.example.com:6333");
+		expect(view.storage.graphStoreConfigured).toBe(true);
+		expect(view.storage.graphStoreDriver).toBe("neo4j");
+		expect(view.storage.graphStoreHost).toBe("neo.example.com:7474");
+		expect(JSON.stringify(view)).not.toContain("neo4j:secret");
+		expect(inferProvider("https://api.deepseek.com/v1")).toBe("deepseek");
+	});
+
+	test("extracts bounded graph terms for chunks and queries", () => {
+		const terms = extractGraphTerms({
+			title: "PWA 离线缓存",
+			headingPath: "缓存策略",
+			content: "Service Worker 离线缓存策略与版本控制",
+		});
+		expect(terms).toContain("pwa");
+		expect(terms).toContain("离线");
+		expect(terms).toContain("service");
+		expect(new Set(terms).size).toBe(terms.length);
+		expect(terms.length).toBeLessThanOrEqual(40);
+		const queryTerms = extractQueryGraphTerms("PWA 离线缓存");
+		expect(queryTerms).toContain("pwa");
+		expect(queryTerms).toContain("离线");
+		expect(extractQueryGraphTerms("")).toEqual([]);
 	});
 });

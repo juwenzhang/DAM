@@ -116,6 +116,8 @@ export interface KnowledgeHistoryMessage {
 export interface AnswerKnowledgeStreamInput {
 	question: string;
 	baseIds: readonly string[];
+	/** 归属当前工作区的 base ID；用于区分平台知识库与自定义存储 */
+	workspaceBaseIds?: readonly string[];
 	topK?: number;
 	userId?: string | null;
 	workspaceId?: string | null;
@@ -154,10 +156,12 @@ export async function answerKnowledgeQuestionStream(
 
 	const { chunks, mode } = await retrieveKnowledgeChunks({
 		baseIds: input.baseIds,
+		workspaceBaseIds: input.workspaceBaseIds,
 		query: searchQuery,
 		queryEmbedding,
 		topK,
 		rerank: input.providers.rerank,
+		storage: input.providers.storage,
 	});
 
 	const baseMeta = input.conversationId

@@ -8,7 +8,7 @@
 工具集 /tools → /tools/rag（全屏工作台，隐藏全站 Header / Footer）
   ├─ RAG Chat：SSE 流式多轮会话 + 引用来源 + 检索范围
   ├─ 离线构建：工作区文档上传 / 删除 + 平台知识库索引状态与重建
-  ├─ 配置：chat / embedding（必选）与 rerank / judge / queryRewrite / vision / video / audio（可选）+ data-store / vector-store
+  ├─ 配置：chat / embedding（必选）与 rerank / judge / queryRewrite / vision / video / audio（可选）+ data-store / vector-store / graph-store
   └─ 评测调参：基于 knowledge_query_logs 动态聚合指标与趋势
 
 文档来源
@@ -19,9 +19,13 @@
 资源画像（resources.ts）：图片 / 扫描 PDF / 视频 / 音频 → 校验对应模型能力，缺少则拦截上传
         │
         ▼
-loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模型向量化 → knowledge_chunks
+loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模型向量化
+        ├─ 平台库：文档元数据 + 默认写入 knowledge_chunks
+        ├─ data-store（Postgres）：分块正文、元数据与关键词索引
+        ├─ vector-store（pgvector / Qdrant / Milvus / Weaviate / Pinecone）：分块向量
+        └─ graph-store（Neo4j）：分块节点与检索词实体关系
         │
-问题 → 查询改写（可选）→ 向量 + 关键词召回 → RRF 融合 → rerank（可选）→ topK
+问题 → 查询改写（可选）→ 向量 + 关键词 + 图谱召回 → RRF 融合 → rerank（可选）→ topK
         │
         ▼
 流式对话（OpenRouter / OpenAI 兼容接口）+ 多轮历史 + 引用 → SSE 事件 meta / citations / delta / done / error
@@ -39,7 +43,9 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 - 必要模型：`chat`（对话）与 `embedding`（向量），缺少任一则工作区未就绪，Chat 与上传会被阻止并引导到配置页。
 - 可选模型：`rerank`（兼容 `/rerank` 接口）、`judge`（评测阶段）、`queryRewrite`（检索前改写问题）、`vision`（图片 / 扫描 PDF）、`video`、`audio`。
 - 每个角色可单独填写接口地址、模型名、API Key 与（对话类）`temperature`，支持「测试连接」。工作区未自定义时，`chat` / `embedding` 可回退平台环境变量（`OPENROUTER_API_KEY` 与 `EMBEDDING_API_KEY`）。
-- 接口地址统一为 OpenAI 兼容风格：`{baseUrl}/chat/completions`、`{baseUrl}/embeddings`、`{baseUrl}/rerank`。
+- 接口地址统一为 OpenAI 兼容风格：`{baseUrl}/chat/completions`、`{baseUrl}/embeddings`、`{baseUrl}/rerank`；自动处理末尾斜杠与已包含完整路径的地址。
+- DeepSeek 兼容：`chat` / `judge` / `queryRewrite` 等对话角色可直接填 `https://api.deepseek.com` 或 `https://api.deepseek.com/v1`（兼容其 `deepseek-chat` / `deepseek-reasoner` 的 OpenAI 风格补全与 SSE 流式返回）；DeepSeek 官方暂不提供 embeddings 接口，`embedding` 需另配 OpenAI 兼容服务。
+- 测试连接：由服务端发起真实请求且不落库。对话 / 判定 / 改写 / 视觉等角色调用 `/chat/completions`（`Reply with: pong`，`max_tokens=128`、30s 超时，兼容输出思考过程的推理模型）；embedding 调用 `/embeddings` 发送 `ping`；rerank 调用 `/rerank`；失败返回统一提示，DeepSeek embedding 会提示无该接口。
 
 ## 上传与资源拦截
 
@@ -51,7 +57,8 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 
 ## 检索、流式问答与多轮会话
 
-- 召回：向量余弦相似度 + 关键词打分（中文二元组 + 英文单词，标题 / 标题路径 / 正文加权）各取前 60，经 RRF（k=60）融合；配置 `rerank` 时取更多候选并重排，失败自动保留 RRF 结果；配置 `queryRewrite` 时先改写检索查询。关键词过滤与打分在数据库侧完成，正文只对最终入选 chunk 按 id 回取，避免远程 Postgres 下全量正文传输导致的首包延迟。
+- 召回：向量余弦相似度 + 关键词打分（中文二元组 + 英文单词，标题 / 标题路径 / 正文加权）+ 图谱召回（Neo4j 按检索词命中分块数量排序）各取前 60，经 RRF（k=60）融合（权重：关键词 1.1 / 向量 1 / 图谱 0.9）；配置 `rerank` 时取更多候选并重排，失败自动保留 RRF 结果；配置 `queryRewrite` 时先改写检索查询。
+- 多存储路由：平台知识库始终在平台 Postgres 检索；工作区配置 data-store 时关键词过滤、打分与正文回取在该库完成，配置 vector-store 时向量召回走对应适配器，配置 graph-store 时追加图谱召回。外部存储调用失败只记录告警并降级为其余召回，不阻塞回答；正文只对最终入选 chunk 按 id 回取，避免远程 Postgres 下全量正文传输导致的首包延迟。
 - SSE：`POST /api/tools/rag/chat` 返回 `text/event-stream`，事件依次为 `meta`（会话 ID、检索模式）、`citations`、`delta`（流式增量的回答内容）、`done`（最终回答、引用、耗时、是否模型回答）与 `error`。客户端断开时中止上游生成。
 - 会话：`rag_conversations` / `rag_messages` 保存多轮历史，回答时带上最近若干轮消息作为上下文；支持切换历史会话、新建与删除。
 - 降级：对话模型未配置或流式失败时 `chatUsed=false`，直接把最相关片段拼接为回答并返回 `delta`；embedding 失败时降级为纯关键词检索。
@@ -66,7 +73,19 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 
 ## 自定义存储
 
-配置页支持提供自定义 `data-store`（Postgres）与 `vector-store`（Postgres + pgvector 或 HTTP 地址），保存前校验证书与公网主机可达，测试连接支持 PostgreSQL `SELECT 1` 或 HTTP 可达性探测。当前版本第三方存储为保存与测试阶段，索引与检索实际仍读写平台内置 Postgres；后续批次切换实际读写与 pgvector 索引。
+配置页支持由用户提供三类存储，地址加密保存并实际用于工作区索引读写；保存与测试时校验公网主机可达（拒绝 localhost / 内网 IP 等 SSRF 目标）：
+
+- **data-store（Postgres）**：连接串 `postgres(ql)://user:password@host:5432/db`。保存工作区文档的分块正文、标题、标题路径、来源与 embedding（JSONB 兜底）；上传时建表 `dam_rag_chunks` 并替换写入，删除文档 / 工作区时同步清理；关键词检索与正文回取在该库执行。控制面数据（工作区、配置、文档元数据、会话、埋点、评测记录）仍在平台 Postgres，平台知识库也始终使用平台 Postgres。
+- **vector-store**：按连接串 scheme 识别驱动：
+  - `postgres(ql)://...` → PostgreSQL + pgvector（表 `dam_rag_vectors`，需数据库启用 `CREATE EXTENSION vector`）
+  - `qdrant://<apiKey>@host:6333?collection=dam_rag_chunks`（`qdrant+s://` 或 `?tls=true` 使用 HTTPS）
+  - `milvus://<token>@host:19530?collection=dam_rag_chunks`（REST v2，`milvus+s://` 使用 HTTPS，`?db=` 指定库）
+  - `weaviate://<user>:<pass>@host:8080?tls=true&apiKey=...`（REST + GraphQL，class `DamRagChunk`）
+  - `pinecone://<apiKey>@index-host`（索引需提前创建且维度与 embedding 模型一致）
+  - `http(s)://...` 仅保留为连通性探测，不参与索引（Query `?collection=` 可自定义集合名）
+- **graph-store（Neo4j）**：`neo4j://user:password@host:7474/db/neo4j`（`neo4j+s://` 走 HTTPS，也兼容 `http(s)://user:password@host:7474`；使用 Neo4j HTTP 事务接口，不支持 `bolt://`）。上传时写入 `DamChunk` 节点与 `DamTerm` 检索词实体及 `MENTIONS` 关系（每分块最多 40 个检索词），检索时作为第三路召回；删除文档 / 工作区时同步删除图谱节点。
+- **写入与降级**：上传时先写平台文档元数据与 data-store，再写 vector-store 与 graph-store；任一步失败会回滚平台文档与已写入的外部数据并返回明确错误（错误信息会抹掉连接串与凭据）。检索时外部存储异常自动降级为其余召回。
+- **测试连接**：data-store 执行 `SELECT 1`；pgvector 额外验证 `vector` 类型可用；Qdrant / Milvus / Weaviate / Pinecone 调用各自健康接口；Neo4j 执行 `RETURN 1`。
 
 ## 环境变量
 
@@ -78,21 +97,22 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 
 ## 代码落点
 
-| 位置                                            | 职责                                                                                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/contracts/src/knowledge/knowledge.ts` | 工作区、模型角色与视图、文档、引用、会话、SSE 事件、埋点分析等契约                                                                      |
-| `packages/domain/src/knowledge/`                | 规范化块切分、RRF / 余弦 / 关键词打分、评测指标（纯函数）                                                                               |
-| `packages/knowledge/src/`                       | loaders、resources、chunking、providers（含流式 / rerank）、workspace-config、store、retrieval、answer、会话、analytics、平台索引、上传 |
-| `src/modules/knowledge/`                        | 权限校验与业务编排、Server Functions、`web/workbench/*` 全屏工作台组件                                                                  |
-| `src/routes/tools/`                             | `/tools` 工具列表与 `/tools/rag` 工作台路由                                                                                             |
-| `src/routes/api/tools/rag/chat.ts`              | SSE 流式问答路由                                                                                                                        |
-| `scripts/reindex-knowledge.ts`                  | `pnpm rag:reindex` 平台知识库重建脚本                                                                                                   |
+| 位置                                            | 职责                                                                                                                                                                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/contracts/src/knowledge/knowledge.ts` | 工作区、模型角色与视图、文档、引用、会话、SSE 事件、埋点分析等契约                                                                                                                                                |
+| `packages/domain/src/knowledge/`                | 规范化块切分、RRF / 余弦 / 关键词打分、评测指标（纯函数）                                                                                                                                                         |
+| `packages/knowledge/src/`                       | loaders、resources、chunking、providers（含流式 / rerank）、workspace-config、storage-urls、pg、data-store、vector-store、graph-store、storage-cleanup、store、retrieval、answer、会话、analytics、平台索引、上传 |
+| `src/modules/knowledge/`                        | 权限校验与业务编排、Server Functions、`web/workbench/*` 全屏工作台组件                                                                                                                                            |
+| `src/routes/tools/`                             | `/tools` 工具列表与 `/tools/rag` 工作台路由                                                                                                                                                                       |
+| `src/routes/api/tools/rag/chat.ts`              | SSE 流式问答路由                                                                                                                                                                                                  |
+| `scripts/reindex-knowledge.ts`                  | `pnpm rag:reindex` 平台知识库重建脚本                                                                                                                                                                             |
 
 ## 分期与后续
 
-- 第一期（当前）：全屏工作台、工作区切换、SSE 多轮会话、全流程模型配置与测试、自定义存储保存 / 测试、资源能力拦截、动态评测分析。
+- 第一期：全屏工作台、工作区切换、SSE 多轮会话、全流程模型配置与测试、自定义存储保存 / 测试、资源能力拦截、动态评测分析。
 - 第二期：评测黄金集、参数实验对比、`judge` 模型接入、调参建议。
-- 第三期：自定义 Postgres + pgvector data-store / vector-store 实际读写切换、rerank / 视觉理解真实处理管线、worker 异步索引。
+- 第三期（当前）：自定义 data-store 实际读写、vector-store 多驱动（pgvector / Qdrant / Milvus / Weaviate / Pinecone）、Neo4j 图谱召回、DeepSeek 兼容与测试连接增强。
+- 后续：rerank / 视觉 / 视频 / 音频真实解析处理管线、worker 异步索引、平台知识库同步到自定义存储。
 
 ## 验证
 

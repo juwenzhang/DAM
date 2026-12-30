@@ -134,10 +134,13 @@ export interface RagModelConfigInput {
 export interface RagStorageConfigInput {
 	dataStoreUrl?: string;
 	vectorStoreUrl?: string;
+	graphStoreUrl?: string;
 	/** 清空已保存的 data-store 地址 */
 	clearDataStore?: boolean;
 	/** 清空已保存的 vector-store 地址 */
 	clearVectorStore?: boolean;
+	/** 清空已保存的 graph-store 地址 */
+	clearGraphStore?: boolean;
 }
 
 export interface RagWorkspaceConfigInput {
@@ -159,12 +162,34 @@ export interface RagModelConfigView {
 	temperature: number | null;
 }
 
+export const RAG_VECTOR_STORE_DRIVERS = [
+	"pgvector",
+	"qdrant",
+	"milvus",
+	"weaviate",
+	"pinecone",
+	"http",
+] as const;
+
+export type RagVectorStoreDriver = (typeof RAG_VECTOR_STORE_DRIVERS)[number];
+
+export const RAG_GRAPH_STORE_DRIVERS = ["neo4j"] as const;
+
+export type RagGraphStoreDriver = (typeof RAG_GRAPH_STORE_DRIVERS)[number];
+
+export type RagDataStoreDriver = "postgres";
+
 export interface RagStorageConfigView {
 	dataStoreConfigured: boolean;
 	dataStoreHost: string | null;
+	dataStoreDriver: RagDataStoreDriver | null;
 	vectorStoreConfigured: boolean;
 	vectorStoreHost: string | null;
-	/** 第三方存储当前仅保存并测试连接，检索实际读写待后续批次切换 */
+	vectorStoreDriver: RagVectorStoreDriver | null;
+	graphStoreConfigured: boolean;
+	graphStoreHost: string | null;
+	graphStoreDriver: RagGraphStoreDriver | null;
+	/** 存储分工与降级说明 */
 	note: string;
 }
 
@@ -222,7 +247,7 @@ export interface RagStorageTestResult {
 	message: string;
 }
 
-export type RagStorageKind = "data" | "vector";
+export type RagStorageKind = "data" | "vector" | "graph";
 
 export interface RagWorkspaceRefInput {
 	workspaceId: string;
