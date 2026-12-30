@@ -64,7 +64,9 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 - 多存储路由：平台知识库始终在平台 Postgres 检索；工作区配置 data-store 时关键词过滤、打分与正文回取在该库完成，配置 vector-store 时向量召回走对应适配器，配置 graph-store 时追加图谱召回。外部存储调用失败只记录告警并降级为其余召回，不阻塞回答；正文只对最终入选 chunk 按 id 回取，避免远程 Postgres 下全量正文传输导致的首包延迟。
 - SSE：`POST /api/tools/rag/chat` 返回 `text/event-stream`，事件依次为 `meta`（会话 ID、检索模式）、`citations`、`delta`（流式增量的回答内容）、`done`（最终回答、引用、耗时、是否模型回答）与 `error`。客户端断开时中止上游生成。
 - 会话：`rag_conversations` / `rag_messages` 保存多轮历史，回答时带上最近若干轮消息作为上下文；支持切换历史会话、新建与删除。
+- 渲染：助手回答在客户端复用 Markdown 渲染管线（remark-gfm + rehype-sanitize + 外链 `_blank`），流式过程中 30ms 防抖渲染，代码块带复制按钮；用户消息保持纯文本。
 - 降级：对话模型未配置或流式失败时 `chatUsed=false`，直接把最相关片段拼接为回答并返回 `delta`；embedding 失败时降级为纯关键词检索。
+- 引用：来源以紧凑胶囊列表展示，含序号、标题、标题路径 / 页码，悬浮显示片段摘要；有原文地址时新标签打开。
 - `knowledge_query_logs` 记录每次提问（工作区、用户、问题、范围、回答、引用数、检索模式、是否模型回答、耗时），用于评测面板与调参。
 
 ## 评测调参（动态分析）
