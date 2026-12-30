@@ -26,6 +26,13 @@ import {
 	updateWorkspaceConfigFn,
 } from "../functions";
 import {
+	detectModelProviderId,
+	findModelProviderPreset,
+	MODEL_PROVIDER_CUSTOM_ID,
+	MODEL_PROVIDER_PRESETS,
+	modelsForProviderRole,
+} from "./model-providers";
+import {
 	errorMessage,
 	wbCardClass,
 	wbGhostButtonClass,
@@ -92,6 +99,17 @@ export function ConfigPanel({
 	const [forms, setForms] = useState<Record<RagModelRole, ModelFormState>>(() =>
 		initialForms(workspace.config),
 	);
+	const [providerByRole, setProviderByRole] = useState<
+		Record<RagModelRole, string>
+	>(() => {
+		const selection = {} as Record<RagModelRole, string>;
+		for (const role of RAG_MODEL_ROLES) {
+			selection[role] = detectModelProviderId(
+				workspace.config.models[role]?.baseUrl ?? "",
+			);
+		}
+		return selection;
+	});
 	const [savingConfig, setSavingConfig] = useState(false);
 	const [configMessage, setConfigMessage] = useState<string | null>(null);
 	const [configError, setConfigError] = useState<string | null>(null);
@@ -267,6 +285,28 @@ export function ConfigPanel({
 		setForms((previous) => ({
 			...previous,
 			[role]: { ...previous[role], [field]: value },
+		}));
+		if (field === "baseUrl") {
+			setProviderByRole((previous) => ({
+				...previous,
+				[role]: detectModelProviderId(value),
+			}));
+		}
+	};
+
+	const selectProvider = (role: RagModelRole, providerId: string) => {
+		setProviderByRole((previous) => ({ ...previous, [role]: providerId }));
+		if (providerId === MODEL_PROVIDER_CUSTOM_ID) return;
+		const preset = findModelProviderPreset(providerId);
+		if (!preset) return;
+		const suggestions = modelsForProviderRole(preset, role);
+		setForms((previous) => ({
+			...previous,
+			[role]: {
+				...previous[role],
+				baseUrl: preset.baseUrl,
+				model: suggestions[0] ?? "",
+			},
 		}));
 	};
 
@@ -521,6 +561,11 @@ export function ConfigPanel({
 							const view = workspace.config.models[role];
 							const form = forms[role];
 							const result = roleResults[role];
+							const providerId = providerByRole[role];
+							const providerPreset = findModelProviderPreset(providerId);
+							const modelSuggestions = providerPreset
+								? modelsForProviderRole(providerPreset, role)
+								: [];
 							const apiKeyPlaceholder = view?.hasApiKey
 								? view.apiKeyHint
 									? m.rag_wb_config_api_key_placeholder_saved({
@@ -576,6 +621,43 @@ export function ConfigPanel({
 												: m.rag_wb_config_test()}
 										</button>
 									</div>
+									<div className="mt-3">
+										<label
+											htmlFor={`rag-provider-${role}`}
+											className="block text-[0.66rem] text-(--ink-soft)"
+										>
+											{m.rag_wb_config_provider()}
+										</label>
+										<select
+											id={`rag-provider-${role}`}
+											value={providerId}
+											onChange={(event) =>
+												selectProvider(role, event.target.value)
+											}
+											className={`${wbInputClass} mt-1.5 text-xs`}
+										>
+											{MODEL_PROVIDER_PRESETS.map((preset) => (
+												<option key={preset.id} value={preset.id}>
+													{preset.label}
+												</option>
+											))}
+											<option value={MODEL_PROVIDER_CUSTOM_ID}>
+												{m.rag_wb_config_provider_custom()}
+											</option>
+										</select>
+										<p className="mt-1 text-[0.62rem] leading-4 text-(--ink-soft)">
+											{m.rag_wb_config_provider_hint()}
+										</p>
+										{providerId === "deepseek" && role === "embedding" ? (
+											<p className="mt-1 text-[0.62rem] leading-4 text-(--sakura-deep)">
+												{m.rag_wb_config_provider_deepseek_embedding()}
+											</p>
+										) : providerPreset && modelSuggestions.length === 0 ? (
+											<p className="mt-1 text-[0.62rem] leading-4 text-(--sakura-deep)">
+												{m.rag_wb_config_provider_no_suggestion()}
+											</p>
+										) : null}
+									</div>
 									<div className="mt-3 grid gap-3 md:grid-cols-2">
 										<div>
 											<label
@@ -610,6 +692,29 @@ export function ConfigPanel({
 												placeholder={m.rag_wb_config_model_placeholder()}
 												className={`${wbInputClass} mt-1.5 text-xs`}
 											/>
+											{modelSuggestions.length > 0 && (
+												<div className="mt-1.5 flex flex-wrap items-center gap-1">
+													<span className="text-[0.6rem] text-(--ink-soft)">
+														{m.rag_wb_config_model_suggestions()}
+													</span>
+													{modelSuggestions.map((modelName) => (
+														<button
+															key={modelName}
+															type="button"
+															onClick={() =>
+																updateForm(role, "model", modelName)
+															}
+															className={`rounded-full border px-1.5 py-0.5 font-mono text-[0.58rem] transition ${
+																form.model === modelName
+																	? "border-(--sakura)/50 bg-(--sakura)/15 text-(--ink)"
+																	: "border-(--chip-line) bg-(--chip-bg) text-(--ink-soft) hover:text-(--ink)"
+															}`}
+														>
+															{modelName}
+														</button>
+													))}
+												</div>
+											)}
 										</div>
 										<div
 											className={
