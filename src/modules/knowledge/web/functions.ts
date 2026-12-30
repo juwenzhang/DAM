@@ -83,8 +83,10 @@ function parseConfigInput(value: unknown): RagWorkspaceConfigInput {
 			? {
 					dataStoreUrl: optionalString(rawStorage.dataStoreUrl),
 					vectorStoreUrl: optionalString(rawStorage.vectorStoreUrl),
+					graphStoreUrl: optionalString(rawStorage.graphStoreUrl),
 					clearDataStore: rawStorage.clearDataStore === true,
 					clearVectorStore: rawStorage.clearVectorStore === true,
+					clearGraphStore: rawStorage.clearGraphStore === true,
 				}
 			: undefined;
 	return { models, storage };

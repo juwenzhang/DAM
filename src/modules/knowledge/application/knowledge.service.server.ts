@@ -70,6 +70,7 @@ import {
 	listConversations,
 	titleFromQuestion,
 } from "@dam/knowledge/conversations.server";
+import { getDataStoreChunkCountsByBase } from "@dam/knowledge/data-store.server";
 import {
 	createEvalCase,
 	createEvalRun,
@@ -81,6 +82,10 @@ import {
 } from "@dam/knowledge/evaluation.server";
 import { ingestUploadedKnowledgeDocument } from "@dam/knowledge/personal-ingest.server";
 import { reindexPlatformKnowledge } from "@dam/knowledge/platform-index.server";
+import {
+	removeBasesFromExternalStores,
+	removeDocumentFromExternalStores,
+} from "@dam/knowledge/storage-cleanup.server";
 import {
 	countWorkspacesByOwner,
 	createWorkspaceRow,
@@ -152,6 +157,52 @@ function summarizeWorkspace(
 	};
 }
 
+async function resolveChunkCountsForBases(
+	bases: ReadonlyArray<{ id: string; workspaceId: string | null }>,
+	workspaces: readonly RagWorkspace[],
+): Promise<Map<string, number>> {
+	const workspaceById = new Map(workspaces.map((item) => [item.id, item]));
+	const platformBaseIds: string[] = [];
+	const externalGroups = new Map<string, string[]>();
+	for (const base of bases) {
+		const workspace = base.workspaceId
+			? workspaceById.get(base.workspaceId)
+			: undefined;
+		const dataStoreUrl = workspace
+			? resolveWorkspaceProviders(parseStoredWorkspaceConfig(workspace.config))
+					.storage.dataStoreUrl
+			: null;
+		if (dataStoreUrl) {
+			const list = externalGroups.get(dataStoreUrl) ?? [];
+			list.push(base.id);
+			externalGroups.set(dataStoreUrl, list);
+		} else {
+			platformBaseIds.push(base.id);
+		}
+	}
+	const [platformCounts, externalCounts] = await Promise.all([
+		getChunkCountsByBase(platformBaseIds),
+		Promise.all(
+			[...externalGroups.entries()].map(async ([url, baseIds]) => {
+				try {
+					return await getDataStoreChunkCountsByBase(url, baseIds);
+				} catch (error) {
+					console.warn(
+						"[knowledge] 统计 data-store 分块数失败：",
+						error instanceof Error ? error.message : error,
+					);
+					return new Map<string, number>();
+				}
+			}),
+		),
+	]);
+	const counts = new Map(platformCounts);
+	for (const group of externalCounts) {
+		for (const [baseId, count] of group) counts.set(baseId, count);
+	}
+	return counts;
+}
+
 async function buildWorkspaceSummaries(
 	userId: string,
 ): Promise<RagWorkspaceSummary[]> {
@@ -159,7 +210,7 @@ async function buildWorkspaceSummaries(
 		listWorkspacesByOwner(userId),
 		listWorkspaceBases(userId),
 	]);
-	const chunkCounts = await getChunkCountsByBase(bases.map((base) => base.id));
+	const chunkCounts = await resolveChunkCountsForBases(bases, workspaces);
 	const basesByWorkspace = new Map<string, typeof bases>();
 	for (const base of bases) {
 		if (!base.workspaceId) continue;
@@ -232,7 +283,7 @@ export async function getWorkspaceDetailForActor(
 		(base) => base.workspaceId === workspaceId,
 	);
 	const documents = bases.flatMap((base) => base.documents);
-	const chunkCounts = await getChunkCountsByBase(bases.map((base) => base.id));
+	const chunkCounts = await resolveChunkCountsForBases(bases, [workspace]);
 	const chunkCount = bases.reduce(
 		(sum, base) => sum + (chunkCounts.get(base.id) ?? 0),
 		0,
@@ -280,11 +331,24 @@ export async function deleteWorkspaceForActor(
 	workspaceId: string,
 ): Promise<RagWorkspaceDeleteResult> {
 	try {
-		const { userId } = await requireWorkspaceForActor(actor, workspaceId);
+		const { userId, workspace } = await requireWorkspaceForActor(
+			actor,
+			workspaceId,
+		);
 		const count = await countWorkspacesByOwner(userId);
 		if (count <= 1) {
 			return { ok: false, error: "至少保留一个工作区" };
 		}
+		const bases = (await listWorkspaceBases(userId)).filter(
+			(base) => base.workspaceId === workspaceId,
+		);
+		const storage = resolveWorkspaceProviders(
+			parseStoredWorkspaceConfig(workspace.config),
+		).storage;
+		await removeBasesFromExternalStores({
+			baseIds: bases.map((base) => base.id),
+			storage,
+		});
 		await deleteWorkspaceRow(workspaceId, userId);
 		await ensureWorkspacePrimaryDefault(userId);
 		return { ok: true };
@@ -355,7 +419,9 @@ export async function testWorkspaceStorageForActor(
 	const storedUrl =
 		kind === "data"
 			? decryptSecret(stored.storage?.dataStoreUrlEncrypted)
-			: decryptSecret(stored.storage?.vectorStoreUrlEncrypted);
+			: kind === "vector"
+				? decryptSecret(stored.storage?.vectorStoreUrlEncrypted)
+				: decryptSecret(stored.storage?.graphStoreUrlEncrypted);
 	const url = (urlInput ?? "").trim() || storedUrl || "";
 	if (!url) return { ok: false, message: "缺少存储地址" };
 	return testStorageConnection(kind, url);
@@ -393,7 +459,14 @@ export async function deleteKnowledgeDocumentForActor(
 	) {
 		return { ok: false, error: "无权删除该文档" };
 	}
+	const workspace = await findWorkspaceById(document.base.workspaceId);
 	await deleteDocumentById(documentId);
+	if (workspace) {
+		const storage = resolveWorkspaceProviders(
+			parseStoredWorkspaceConfig(workspace.config),
+		).storage;
+		await removeDocumentFromExternalStores({ documentId, storage });
+	}
 	return { ok: true };
 }
 
@@ -561,6 +634,7 @@ export async function runRagEvalForActor(
 		cases,
 		params,
 		baseIds,
+		workspaceBaseIds: workspaceBase ? [workspaceBase.id] : [],
 		providers,
 	});
 	const rawName = input.name?.trim() ?? "";
@@ -667,6 +741,7 @@ export async function streamRagChat(
 	const result = await answerKnowledgeQuestionStream({
 		question: message,
 		baseIds,
+		workspaceBaseIds: workspaceBase ? [workspaceBase.id] : [],
 		userId,
 		workspaceId: workspace.id,
 		conversationId,

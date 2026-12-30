@@ -87,8 +87,10 @@ export function ConfigPanel({
 
 	const [dataStoreUrl, setDataStoreUrl] = useState("");
 	const [vectorStoreUrl, setVectorStoreUrl] = useState("");
+	const [graphStoreUrl, setGraphStoreUrl] = useState("");
 	const [clearDataStore, setClearDataStore] = useState(false);
 	const [clearVectorStore, setClearVectorStore] = useState(false);
+	const [clearGraphStore, setClearGraphStore] = useState(false);
 	const [savingStorage, setSavingStorage] = useState(false);
 	const [storageMessage, setStorageMessage] = useState<string | null>(null);
 	const [storageError, setStorageError] = useState<string | null>(null);
@@ -264,16 +266,20 @@ export function ConfigPanel({
 						storage: {
 							dataStoreUrl: dataStoreUrl.trim() || undefined,
 							vectorStoreUrl: vectorStoreUrl.trim() || undefined,
+							graphStoreUrl: graphStoreUrl.trim() || undefined,
 							clearDataStore,
 							clearVectorStore,
+							clearGraphStore,
 						},
 					},
 				},
 			});
 			setDataStoreUrl("");
 			setVectorStoreUrl("");
+			setGraphStoreUrl("");
 			setClearDataStore(false);
 			setClearVectorStore(false);
+			setClearGraphStore(false);
 			setStorageMessage(m.rag_wb_config_saved());
 			onConfigChanged(view);
 		} catch (error) {
@@ -285,8 +291,18 @@ export function ConfigPanel({
 
 	const testStorage = async (kind: RagStorageKind) => {
 		if (testingStorage) return;
-		const url = kind === "data" ? dataStoreUrl.trim() : vectorStoreUrl.trim();
-		const cleared = kind === "data" ? clearDataStore : clearVectorStore;
+		const url =
+			kind === "data"
+				? dataStoreUrl.trim()
+				: kind === "vector"
+					? vectorStoreUrl.trim()
+					: graphStoreUrl.trim();
+		const cleared =
+			kind === "data"
+				? clearDataStore
+				: kind === "vector"
+					? clearVectorStore
+					: clearGraphStore;
 		if (cleared && !url) return;
 		setTestingStorage(kind);
 		setStorageResults((previous) => {
@@ -557,21 +573,45 @@ export function ConfigPanel({
 						</div>
 					</div>
 
-					<div className="mt-4 grid gap-4 md:grid-cols-2">
-						{(["data", "vector"] as const).map((kind) => {
+					<div className="mt-4 grid gap-4 md:grid-cols-3">
+						{(["data", "vector", "graph"] as const).map((kind) => {
 							const isData = kind === "data";
+							const isVector = kind === "vector";
 							const configured = isData
 								? storageView.dataStoreConfigured
-								: storageView.vectorStoreConfigured;
+								: isVector
+									? storageView.vectorStoreConfigured
+									: storageView.graphStoreConfigured;
 							const host = isData
 								? storageView.dataStoreHost
-								: storageView.vectorStoreHost;
-							const value = isData ? dataStoreUrl : vectorStoreUrl;
-							const cleared = isData ? clearDataStore : clearVectorStore;
-							const setValue = isData ? setDataStoreUrl : setVectorStoreUrl;
+								: isVector
+									? storageView.vectorStoreHost
+									: storageView.graphStoreHost;
+							const driver = isData
+								? storageView.dataStoreDriver
+								: isVector
+									? storageView.vectorStoreDriver
+									: storageView.graphStoreDriver;
+							const value = isData
+								? dataStoreUrl
+								: isVector
+									? vectorStoreUrl
+									: graphStoreUrl;
+							const cleared = isData
+								? clearDataStore
+								: isVector
+									? clearVectorStore
+									: clearGraphStore;
+							const setValue = isData
+								? setDataStoreUrl
+								: isVector
+									? setVectorStoreUrl
+									: setGraphStoreUrl;
 							const setCleared = isData
 								? setClearDataStore
-								: setClearVectorStore;
+								: isVector
+									? setClearVectorStore
+									: setClearGraphStore;
 							const result = storageResults[kind];
 							return (
 								<div key={kind}>
@@ -582,11 +622,13 @@ export function ConfigPanel({
 										>
 											{isData
 												? m.rag_wb_config_storage_data()
-												: m.rag_wb_config_storage_vector()}
+												: isVector
+													? m.rag_wb_config_storage_vector()
+													: m.rag_wb_config_storage_graph()}
 										</label>
 										<span className="font-mono text-[0.6rem] text-(--ink-soft)">
 											{configured && host
-												? host
+												? `${host}${driver ? ` · ${driver}` : ""}`
 												: m.rag_wb_config_storage_not_configured()}
 										</span>
 									</div>
@@ -601,7 +643,11 @@ export function ConfigPanel({
 												? m.rag_wb_config_storage_placeholder_saved({
 														host,
 													})
-												: m.rag_wb_config_storage_placeholder_empty()
+												: isData
+													? m.rag_wb_config_storage_placeholder_data()
+													: isVector
+														? m.rag_wb_config_storage_placeholder_vector()
+														: m.rag_wb_config_storage_placeholder_graph()
 										}
 										className={`${wbInputClass} mt-1.5 text-xs`}
 									/>
