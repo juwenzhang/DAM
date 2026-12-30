@@ -43,3 +43,50 @@ COLLAB_TOKEN_SECRET=dev-secret pnpm collab:server
 ```
 
 本地 `.env.local` 中可配置 `COLLAB_WS_URL=ws://localhost:1234` 与 `COLLAB_TOKEN_SECRET=dev-secret`，供 Vercel 侧签发令牌使用。完整本地一键栈（PostgreSQL + Redis + Web + Collab + Worker + Caddy HTTPS）见 `docs/guides/local-docker.md`。未部署 Railway 时，现有 GitHub Actions 每 5 分钟调用 `/api/internal/outbox` 的补偿继续有效，可保留作为兜底。
+
+## 5. 可选：RAG 外部存储与托管数据库
+
+RAG 工作区的 data-store / vector-store / graph-store 由用户在工具集配置页按工作区填写，连接串加密后存平台 PostgreSQL，不经过 Railway 环境变量。平台知识库始终使用平台 PostgreSQL 与平台向量列；外部 vector-store / graph-store 只接管**工作区上传文档**的向量与图谱。Web 部署在 Vercel，访问不到 Railway 私网（`*.railway.internal`），且存储地址校验会拒绝私网主机，因此外部存储必须暴露公网 HTTPS/TCP 入口并开启认证。
+
+服务器资源紧张时优先选托管云服务，不在 Railway 常驻容器。不配置外部存储时 RAG 仍回退平台存储运行。
+
+### 5.1 Qdrant Cloud（推荐，当前代码直接兼容）
+
+- 提供免费集群（资源较小，闲置一周自动暂停、长期不活跃会被回收，具体额度以官网为准）。
+- 在控制台创建集群，复制 Cluster URL 与 API key，在 RAG 配置页「向量存储」填写：
+  `qdrant+s://<apiKey>@<cluster-id>.cloud.qdrant.io:6333?collection=dam_rag_chunks`
+- 测试连接只请求 `/collections`；首次上传文档时自动创建集合 `dam_rag_chunks`（维度取当前 embedding 模型，距离 Cosine）。已有同名集合但维度不同会写入失败，需删除集合或换 `collection=` 名称。
+- 限制：只接管工作区文档向量；平台知识库向量仍在平台 PostgreSQL。
+
+### 5.2 Neo4j AuraDB（免费档可用，仅 HTTPS 443）
+
+- 提供 AuraDB Free 档（约 20 万节点 / 40 万关系 / 1 GiB 存储）。创建实例后保存用户名 `neo4j` 与密码，在 RAG 配置页「图谱存储」填写：
+  `https://neo4j:<password>@<instance-id>.databases.neo4j.io/db/neo4j`
+  （密码含特殊字符需 URL 编码；不要写 `:7474` 或 `neo4j+s://`，Aura 只支持 HTTPS 443。）
+- Aura 不支持旧的 `/tx/commit` HTTP 事务接口；适配器对 `*.databases.neo4j.io` 自动改用 Query API `/db/neo4j/query/v2`，自建 Neo4j 旧接口返回 404/405/410 时也会自动回退。
+- Neo4j 无表结构，上传时自动 `MERGE` 节点与关系，不自动建索引。数据量增大后可在控制台手动执行：
+  ```cypher
+  CREATE CONSTRAINT dam_chunk_id IF NOT EXISTS FOR (c:DamChunk) REQUIRE c.id IS UNIQUE;
+  CREATE INDEX dam_chunk_base IF NOT EXISTS FOR (c:DamChunk) ON (c.baseId);
+  CREATE INDEX dam_chunk_doc IF NOT EXISTS FOR (c:DamChunk) ON (c.documentId);
+  CREATE INDEX dam_term_base_name IF NOT EXISTS FOR (t:DamTerm) ON (t.baseId, t.name);
+  ```
+
+### 5.3 在 Railway 自建（可选，计量资源，需公网暴露）
+
+| 服务   | 镜像 / 模板                                                             | 持久化卷          | 关键环境变量                                               | 公网入口                                       | 连接串示例                                                       |
+| ------ | ----------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| Qdrant | 仓库 `deploy/railway/qdrant/Dockerfile` 或 Docker Image `qdrant/qdrant` | `/qdrant/storage` | `QDRANT__SERVICE__API_KEY=<随机长串>`                      | Railway HTTP Domain（目标端口 6333，自动 TLS） | `qdrant+s://<apiKey>@<railway-domain>?collection=dam_rag_chunks` |
+| Neo4j  | 模板 `neo4j-railway-template` 或 Docker Image `neo4j:5`                 | `/data`           | `NEO4J_AUTH=neo4j/<password>`，按内存设置 heap / pagecache | Railway TCP Proxy（映射 7474）或 HTTPS Domain  | `neo4j://neo4j:<password>@<tcp-proxy-host>:<port>/db/neo4j`      |
+
+Qdrant 部署步骤（当前阶段只接 Qdrant，Neo4j / Graph Store 暂缓）：
+
+1. Railway 项目内新建服务，Dockerfile Path 填 `deploy/railway/qdrant/Dockerfile`（Root Directory 保持仓库根目录），或直接使用 Docker Image `qdrant/qdrant:v1.16.1`。
+2. 服务 Variables 参考 `deploy/railway/qdrant/.env.example`，至少设置 `QDRANT__SERVICE__API_KEY`。
+3. 挂载 Volume 到 `/qdrant/storage`；Networking 生成 HTTP Domain，目标端口 `6333`，Healthcheck Path 可填 `/readyz`。
+4. 在站点「工具集 → 配置 → 自定义存储 → Vector Store」填 `qdrant+s://<apiKey>@<railway-domain>?collection=dam_rag_chunks`（或 `?apiKey=<apiKey>&collection=dam_rag_chunks`），先测试连接再保存；Graph Store 留空。
+5. 到「离线构建」上传一份新的工作区文档触发自动建集合，之后 Chat 应显示「混合检索」。
+
+- Qdrant / Neo4j 都需要挂载持久化卷，否则重新部署会丢数据；Neo4j 内存开销明显高于 Qdrant，Railway 试用额度有限，建议仅用于验证。
+- 自建服务不要关闭认证；连接串含凭据，配置页保存时加密、展示时脱敏，测试连接与写入日志会抹掉连接串。
+- 若未来希望把 Railway 内部服务作为**平台默认**外部存储（而不是每个工作区手填），需要在服务端增加环境变量默认配置与管理员开关；当前实现没有该默认路由，部署服务不会自动改变 RAG 行为。

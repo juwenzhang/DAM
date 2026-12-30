@@ -3,8 +3,10 @@ import { deriveSearchTerms } from "@dam/domain/knowledge/ranking";
 import { type ParsedGraphStore, parseStorageUrl } from "./storage-urls";
 
 /**
- * 图谱存储（Neo4j HTTP 事务接口）：把分块与检索词写入图结构，
+ * 图谱存储（Neo4j HTTP 接口）：把分块与检索词写入图结构，
  * 检索时按词命中数量返回相关分块，作为 RRF 融合的第三路召回。
+ * Neo4j Aura 使用 Query API（/query/v2，HTTPS 443），自建实例优先使用
+ * 兼容的 /tx/commit，遇到旧接口不可用时自动回退 Query API。
  */
 
 export interface GraphChunkRecord {
@@ -93,19 +95,37 @@ export function extractQueryGraphTerms(query: string): string[] {
 	return terms;
 }
 
-async function runStatements(
-	parsed: ParsedGraphStore,
-	statements: readonly CypherStatement[],
-): Promise<Array<Record<string, unknown>>> {
+function isAuraHost(parsed: ParsedGraphStore): boolean {
+	const host = (parsed.host ?? "").split(":")[0] ?? "";
+	return /\.databases\.neo4j\.io$/i.test(host);
+}
+
+function authHeader(parsed: ParsedGraphStore): string {
 	const auth = Buffer.from(`${parsed.username}:${parsed.password}`).toString(
 		"base64",
 	);
+	return `Basic ${auth}`;
+}
+
+function throwIfNeo4jErrors(
+	payload: { errors?: Array<{ code?: string; message?: string }> } | null,
+): void {
+	if (payload?.errors && payload.errors.length > 0) {
+		const first = payload.errors[0];
+		throw new Error(`Neo4j 返回错误：${first?.message ?? "未知错误"}`);
+	}
+}
+
+async function runLegacyStatements(
+	parsed: ParsedGraphStore,
+	statements: readonly CypherStatement[],
+): Promise<Array<Record<string, unknown>>> {
 	const response = await fetch(`${parsed.endpoint}/tx/commit`, {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",
 			Accept: "application/json",
-			Authorization: `Basic ${auth}`,
+			Authorization: authHeader(parsed),
 		},
 		body: JSON.stringify({ statements }),
 		signal: AbortSignal.timeout(15_000),
@@ -120,10 +140,7 @@ async function runStatements(
 			data?: Array<{ row?: unknown[] }>;
 		}>;
 	};
-	if (payload.errors && payload.errors.length > 0) {
-		const first = payload.errors[0];
-		throw new Error(`Neo4j 返回错误：${first?.message ?? "未知错误"}`);
-	}
+	throwIfNeo4jErrors(payload);
 	const result = payload.results?.[0];
 	if (!result?.data) return [];
 	const columns = result.columns ?? [];
@@ -135,6 +152,91 @@ async function runStatements(
 		}
 		return record;
 	});
+}
+
+function extractQueryApiRows(
+	payload: {
+		data?: { fields?: unknown[]; values?: unknown[][] };
+	} | null,
+): Array<Record<string, unknown>> {
+	const data = payload?.data;
+	if (!data || !Array.isArray(data.values)) return [];
+	const fields = (data.fields ?? []).map((field) => String(field));
+	return data.values.map((values) => {
+		const record: Record<string, unknown> = {};
+		const row = Array.isArray(values) ? values : [];
+		for (let index = 0; index < row.length; index += 1) {
+			record[fields[index] ?? String(index)] = row[index];
+		}
+		return record;
+	});
+}
+
+async function runQueryApiStatements(
+	parsed: ParsedGraphStore,
+	statements: readonly CypherStatement[],
+): Promise<Array<Record<string, unknown>>> {
+	let rows: Array<Record<string, unknown>> = [];
+	for (const statement of statements) {
+		const response = await fetch(`${parsed.endpoint}/query/v2`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Accept: "application/json",
+				Authorization: authHeader(parsed),
+			},
+			body: JSON.stringify({
+				// Query API 不允许 Cypher 字符串里出现字面换行
+				statement: statement.statement.replace(/\s+/g, " ").trim(),
+				...(statement.parameters ? { parameters: statement.parameters } : {}),
+			}),
+			signal: AbortSignal.timeout(15_000),
+		});
+		const text = await response.text();
+		let payload: unknown = null;
+		if (text) {
+			try {
+				payload = JSON.parse(text);
+			} catch {
+				payload = null;
+			}
+		}
+		if (!response.ok) {
+			const errorPayload = payload as {
+				errors?: Array<{ code?: string; message?: string }>;
+			} | null;
+			const detail = errorPayload?.errors?.[0]?.message;
+			throw new Error(
+				`Neo4j 请求失败（HTTP ${response.status}）${detail ? `：${detail}` : ""}`,
+			);
+		}
+		const structured = payload as {
+			errors?: Array<{ code?: string; message?: string }>;
+			data?: { fields?: unknown[]; values?: unknown[][] };
+		} | null;
+		throwIfNeo4jErrors(structured);
+		rows = extractQueryApiRows(structured);
+	}
+	return rows;
+}
+
+async function runStatements(
+	parsed: ParsedGraphStore,
+	statements: readonly CypherStatement[],
+): Promise<Array<Record<string, unknown>>> {
+	if (isAuraHost(parsed)) {
+		return runQueryApiStatements(parsed, statements);
+	}
+	try {
+		return await runLegacyStatements(parsed, statements);
+	} catch (error) {
+		// Neo4j 5.26+ 逐步弃用 /tx/commit，旧接口不可用时回退 Query API
+		const message = error instanceof Error ? error.message : "";
+		if (/Neo4j 请求失败（HTTP (404|405|410)）/.test(message)) {
+			return runQueryApiStatements(parsed, statements);
+		}
+		throw error;
+	}
 }
 
 export function createGraphStoreAdapter(

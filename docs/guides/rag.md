@@ -83,13 +83,14 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 - **data-store（Postgres）**：连接串 `postgres(ql)://user:password@host:5432/db`。保存工作区文档的分块正文、标题、标题路径、来源与 embedding（JSONB 兜底）；上传时建表 `dam_rag_chunks` 并替换写入，删除文档 / 工作区时同步清理；关键词检索与正文回取在该库执行。控制面数据（工作区、配置、文档元数据、会话、埋点、评测记录）仍在平台 Postgres，平台知识库也始终使用平台 Postgres。
 - **vector-store**：按连接串 scheme 识别驱动：
   - `postgres(ql)://...` → PostgreSQL + pgvector（表 `dam_rag_vectors`，需数据库启用 `CREATE EXTENSION vector`）
-  - `qdrant://<apiKey>@host:6333?collection=dam_rag_chunks`（`qdrant+s://` 或 `?tls=true` 使用 HTTPS）
+  - `qdrant://<apiKey>@host:6333?collection=dam_rag_chunks`（`qdrant+s://` 或 `?tls=true` 使用 HTTPS）；Qdrant Cloud 示例：`qdrant+s://<apiKey>@<cluster-id>.cloud.qdrant.io:6333?collection=dam_rag_chunks`
   - `milvus://<token>@host:19530?collection=dam_rag_chunks`（REST v2，`milvus+s://` 使用 HTTPS，`?db=` 指定库）
   - `weaviate://<user>:<pass>@host:8080?tls=true&apiKey=...`（REST + GraphQL，class `DamRagChunk`）
   - `pinecone://<apiKey>@index-host`（索引需提前创建且维度与 embedding 模型一致）
   - `http(s)://...` 仅保留为连通性探测，不参与索引（Query `?collection=` 可自定义集合名）
-- **graph-store（Neo4j）**：`neo4j://user:password@host:7474/db/neo4j`（`neo4j+s://` 走 HTTPS，也兼容 `http(s)://user:password@host:7474`；使用 Neo4j HTTP 事务接口，不支持 `bolt://`）。上传时写入 `DamChunk` 节点与 `DamTerm` 检索词实体及 `MENTIONS` 关系（每分块最多 40 个检索词），检索时作为第三路召回；删除文档 / 工作区时同步删除图谱节点。
+- **graph-store（Neo4j）**：`neo4j://user:password@host:7474/db/neo4j`（`neo4j+s://` 走 HTTPS，也兼容 `http(s)://user:password@host`；不支持 `bolt://`）。Neo4j Aura 仅支持 HTTPS 443 与 Query API，连接串填 `https://user:password@<instance-id>.databases.neo4j.io/db/neo4j`；驱动对 Aura 域名直接使用 `/db/neo4j/query/v2`，自建 Neo4j 优先走 `/tx/commit`，旧接口不可用（404/405/410）时自动回退 Query API。上传时写入 `DamChunk` 节点与 `DamTerm` 检索词实体及 `MENTIONS` 关系（每分块最多 40 个检索词），检索时作为第三路召回；删除文档 / 工作区时同步删除图谱节点。
 - **写入与降级**：上传时先写平台文档元数据与 data-store，再写 vector-store 与 graph-store；任一步失败会回滚平台文档与已写入的外部数据并返回明确错误（错误信息会抹掉连接串与凭据）。检索时外部存储异常自动降级为其余召回。
+- **自动建表 / 建集合**：保存配置与测试连接只做连通性探测，不创建任何表、集合或索引；首次上传文档时按驱动自动创建：data-store 执行 `CREATE TABLE IF NOT EXISTS dam_rag_chunks` 与索引（需要建表权限）；pgvector 执行 `CREATE EXTENSION IF NOT EXISTS vector` 并创建 `dam_rag_vectors` 表与索引（需要扩展权限）；Qdrant 在集合不存在时 `PUT` 创建集合（维度取当前 embedding 维度，距离 Cosine；已有集合适配同维度）；Milvus 自动创建集合（database 需已存在）；Weaviate 自动创建 `DamRagChunk` class；Pinecone 的索引需提前手动创建且维度一致；Neo4j 无需建表，写入时自动 `MERGE` 节点与关系，但不会自动创建唯一约束或索引（数据量大时可按需手动创建）。
 - **测试连接**：data-store 执行 `SELECT 1`；pgvector 额外验证 `vector` 类型可用；Qdrant / Milvus / Weaviate / Pinecone 调用各自健康接口；Neo4j 执行 `RETURN 1`。
 
 ## 环境变量
