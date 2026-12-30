@@ -40,6 +40,18 @@ interface ModelFormState {
 	temperature: string;
 }
 
+type ConfigSectionStatus = "ok" | "missing" | "idle";
+
+interface ConfigNavGroup {
+	key: string;
+	label: string;
+	items: Array<{
+		key: string;
+		label: string;
+		status: ConfigSectionStatus;
+	}>;
+}
+
 function initialForms(
 	config: RagWorkspaceConfigView,
 ): Record<RagModelRole, ModelFormState> {
@@ -66,6 +78,8 @@ function parseTemperature(value: string): number | undefined {
 	return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+const STORAGE_KINDS = ["data", "vector", "graph"] as const;
+
 export function ConfigPanel({
 	workspace,
 	onConfigChanged,
@@ -74,6 +88,7 @@ export function ConfigPanel({
 	onConfigChanged: (view: RagWorkspaceConfigView) => void;
 }) {
 	const m = useM();
+	const [activeKey, setActiveKey] = useState<string>("model:chat");
 	const [forms, setForms] = useState<Record<RagModelRole, ModelFormState>>(() =>
 		initialForms(workspace.config),
 	);
@@ -154,6 +169,95 @@ export function ConfigPanel({
 			temperature: false,
 		},
 	};
+
+	const storageView = workspace.config.storage;
+
+	const storageMeta: Record<
+		RagStorageKind,
+		{
+			shortLabel: string;
+			label: string;
+			placeholder: string;
+			configured: boolean;
+			host: string | null;
+			driver: string | null;
+		}
+	> = {
+		data: {
+			shortLabel: m.rag_wb_config_storage_data_short(),
+			label: m.rag_wb_config_storage_data(),
+			placeholder:
+				storageView.dataStoreConfigured && storageView.dataStoreHost
+					? m.rag_wb_config_storage_placeholder_saved({
+							host: storageView.dataStoreHost,
+						})
+					: m.rag_wb_config_storage_placeholder_data(),
+			configured: storageView.dataStoreConfigured,
+			host: storageView.dataStoreHost,
+			driver: storageView.dataStoreDriver,
+		},
+		vector: {
+			shortLabel: m.rag_wb_config_storage_vector_short(),
+			label: m.rag_wb_config_storage_vector(),
+			placeholder:
+				storageView.vectorStoreConfigured && storageView.vectorStoreHost
+					? m.rag_wb_config_storage_placeholder_saved({
+							host: storageView.vectorStoreHost,
+						})
+					: m.rag_wb_config_storage_placeholder_vector(),
+			configured: storageView.vectorStoreConfigured,
+			host: storageView.vectorStoreHost,
+			driver: storageView.vectorStoreDriver,
+		},
+		graph: {
+			shortLabel: m.rag_wb_config_storage_graph_short(),
+			label: m.rag_wb_config_storage_graph(),
+			placeholder:
+				storageView.graphStoreConfigured && storageView.graphStoreHost
+					? m.rag_wb_config_storage_placeholder_saved({
+							host: storageView.graphStoreHost,
+						})
+					: m.rag_wb_config_storage_placeholder_graph(),
+			configured: storageView.graphStoreConfigured,
+			host: storageView.graphStoreHost,
+			driver: storageView.graphStoreDriver,
+		},
+	};
+
+	const navGroups: ConfigNavGroup[] = [
+		{
+			key: "models",
+			label: m.rag_wb_config_models(),
+			items: RAG_MODEL_ROLES.map((role) => {
+				const configured = workspace.config.models[role]?.configured ?? false;
+				return {
+					key: `model:${role}`,
+					label: roleMeta[role].label,
+					status: configured
+						? "ok"
+						: roleMeta[role].required
+							? "missing"
+							: "idle",
+				};
+			}),
+		},
+		{
+			key: "storage",
+			label: m.rag_wb_config_storage_title(),
+			items: STORAGE_KINDS.map((kind) => ({
+				key: `storage:${kind}`,
+				label: storageMeta[kind].shortLabel,
+				status: storageMeta[kind].configured ? "ok" : "idle",
+			})),
+		},
+	];
+
+	const activeModelRole = activeKey.startsWith("model:")
+		? (activeKey.slice("model:".length) as RagModelRole)
+		: null;
+	const activeStorageKind = activeKey.startsWith("storage:")
+		? (activeKey.slice("storage:".length) as RagStorageKind)
+		: null;
 
 	const updateForm = (
 		role: RagModelRole,
@@ -289,20 +393,33 @@ export function ConfigPanel({
 		}
 	};
 
+	const storageValueFor = (kind: RagStorageKind): string =>
+		kind === "data"
+			? dataStoreUrl
+			: kind === "vector"
+				? vectorStoreUrl
+				: graphStoreUrl;
+	const storageClearedFor = (kind: RagStorageKind): boolean =>
+		kind === "data"
+			? clearDataStore
+			: kind === "vector"
+				? clearVectorStore
+				: clearGraphStore;
+	const setStorageValueFor = (kind: RagStorageKind, value: string) => {
+		if (kind === "data") setDataStoreUrl(value);
+		else if (kind === "vector") setVectorStoreUrl(value);
+		else setGraphStoreUrl(value);
+	};
+	const setStorageClearedFor = (kind: RagStorageKind, value: boolean) => {
+		if (kind === "data") setClearDataStore(value);
+		else if (kind === "vector") setClearVectorStore(value);
+		else setClearGraphStore(value);
+	};
+
 	const testStorage = async (kind: RagStorageKind) => {
 		if (testingStorage) return;
-		const url =
-			kind === "data"
-				? dataStoreUrl.trim()
-				: kind === "vector"
-					? vectorStoreUrl.trim()
-					: graphStoreUrl.trim();
-		const cleared =
-			kind === "data"
-				? clearDataStore
-				: kind === "vector"
-					? clearVectorStore
-					: clearGraphStore;
+		const url = storageValueFor(kind).trim();
+		const cleared = storageClearedFor(kind);
 		if (cleared && !url) return;
 		setTestingStorage(kind);
 		setStorageResults((previous) => {
@@ -332,358 +449,214 @@ export function ConfigPanel({
 		}
 	};
 
-	const storageView = workspace.config.storage;
+	const statusDotClass = (status: ConfigSectionStatus): string =>
+		status === "ok"
+			? "bg-(--sakura)"
+			: status === "missing"
+				? "bg-(--sakura-deep)"
+				: "bg-(--chip-line)";
 
 	return (
-		<div className="h-full overflow-y-auto p-4 md:p-6">
-			<div className="mx-auto max-w-4xl space-y-5">
-				<header className="flex flex-wrap items-start justify-between gap-3">
-					<div>
+		<div className="flex h-full min-h-0">
+			<aside className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-(--chip-line) bg-(--chip-bg)/40 p-3 md:w-60 md:p-4">
+				<p className="px-2 text-[0.6rem] font-medium uppercase tracking-[0.12em] text-(--ink-soft)">
+					{m.rag_wb_config_nav_title()}
+				</p>
+				<nav
+					className="mt-2 space-y-4"
+					aria-label={m.rag_wb_config_nav_title()}
+				>
+					{navGroups.map((group) => (
+						<div key={group.key}>
+							<p className="px-2 text-[0.62rem] font-medium text-(--ink-soft)">
+								{group.label}
+							</p>
+							<ul className="mt-1 space-y-0.5">
+								{group.items.map((item) => {
+									const active = activeKey === item.key;
+									return (
+										<li key={item.key}>
+											<button
+												type="button"
+												aria-current={active ? "page" : undefined}
+												onClick={() => setActiveKey(item.key)}
+												className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition ${
+													active
+														? "bg-(--sakura)/15 font-medium text-(--ink)"
+														: "text-(--ink-soft) hover:bg-(--chip-bg) hover:text-(--ink)"
+												}`}
+											>
+												<span
+													aria-hidden="true"
+													className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass(item.status)}`}
+												/>
+												<span className="min-w-0 flex-1 truncate">
+													{item.label}
+												</span>
+											</button>
+										</li>
+									);
+								})}
+							</ul>
+						</div>
+					))}
+				</nav>
+			</aside>
+
+			<div className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6">
+				<div className="mx-auto max-w-3xl space-y-4">
+					<header>
 						<h2 className="display-title text-xl font-bold text-(--ink)">
 							{m.rag_wb_config_title()}
 						</h2>
 						<p className="mt-1 max-w-2xl text-xs leading-6 text-(--ink-soft)">
 							{m.rag_wb_config_desc()}
 						</p>
-					</div>
-					<button
-						type="button"
-						disabled={savingConfig}
-						className={wbPrimaryButtonClass}
-						onClick={() => void saveConfig()}
-					>
-						{savingConfig ? (
-							<Loader2 className="animate-spin" size={13} aria-hidden="true" />
-						) : (
-							<Save size={13} aria-hidden="true" />
-						)}
-						{savingConfig ? m.rag_wb_config_saving() : m.rag_wb_config_save()}
-					</button>
-				</header>
+					</header>
 
-				{configMessage && (
-					<p className="flex items-center gap-1.5 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-3 py-2 text-xs text-(--ink)">
-						<CheckCircle2
-							size={13}
-							aria-hidden="true"
-							className="text-(--sakura)"
-						/>
-						{configMessage}
-					</p>
-				)}
-				{configError && (
-					<p className="flex items-start gap-1.5 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-3 py-2 text-xs leading-5 text-(--sakura-deep)">
-						<AlertCircle
-							size={13}
-							className="mt-0.5 shrink-0"
-							aria-hidden="true"
-						/>
-						{configError}
-					</p>
-				)}
-
-				<section className="space-y-3">
-					<p className="text-[0.7rem] font-medium uppercase tracking-[0.12em] text-(--ink-soft)">
-						{m.rag_wb_config_models()}
-					</p>
-					{RAG_MODEL_ROLES.map((role) => {
-						const meta = roleMeta[role];
-						const view = workspace.config.models[role];
-						const form = forms[role];
-						const result = roleResults[role];
-						const apiKeyPlaceholder = view?.hasApiKey
-							? view.apiKeyHint
-								? m.rag_wb_config_api_key_placeholder_saved({
-										hint: view.apiKeyHint,
-									})
-								: m.rag_wb_config_api_key_placeholder_platform()
-							: m.rag_wb_config_api_key_placeholder();
-						return (
-							<section key={role} className={`${wbCardClass} p-4`}>
-								<div className="flex flex-wrap items-start justify-between gap-2">
-									<div className="min-w-0">
-										<div className="flex flex-wrap items-center gap-2">
-											<h3 className="display-title text-sm font-bold text-(--ink)">
-												{meta.label}
-											</h3>
-											<span className="rounded-full border border-(--chip-line) bg-(--chip-bg) px-2 py-0.5 font-mono text-[0.58rem] text-(--ink-soft)">
-												{meta.required
-													? m.rag_wb_config_required()
-													: m.rag_wb_config_optional()}
-											</span>
-											{view?.configured && view.source && (
-												<span className="rounded-full border border-(--sakura)/40 bg-(--sakura)/10 px-2 py-0.5 font-mono text-[0.58rem] text-(--ink-soft)">
-													{view.source === "platform"
-														? m.rag_wb_config_source_platform()
-														: m.rag_wb_config_source_workspace()}
-												</span>
-											)}
-											{!view?.configured && (
-												<span className="rounded-full border border-(--chip-line) bg-(--chip-bg) px-2 py-0.5 font-mono text-[0.58rem] text-(--sakura-deep)">
-													{m.rag_wb_build_cap_missing()}
-												</span>
-											)}
-										</div>
-										<p className="mt-1 text-[0.68rem] leading-5 text-(--ink-soft)">
-											{meta.desc}
-										</p>
-									</div>
-									<button
-										type="button"
-										disabled={testingRole !== null}
-										className={wbGhostButtonClass}
-										onClick={() => void testRole(role)}
-									>
-										{testingRole === role && (
-											<Loader2
-												className="animate-spin"
-												size={12}
-												aria-hidden="true"
-											/>
-										)}
-										{testingRole === role
-											? m.rag_wb_config_testing()
-											: m.rag_wb_config_test()}
-									</button>
-								</div>
-								<div className="mt-3 grid gap-3 md:grid-cols-2">
-									<div>
-										<label
-											htmlFor={`rag-base-url-${role}`}
-											className="block text-[0.66rem] text-(--ink-soft)"
-										>
-											{m.rag_wb_config_base_url()}
-										</label>
-										<input
-											id={`rag-base-url-${role}`}
-											value={form.baseUrl}
-											onChange={(event) =>
-												updateForm(role, "baseUrl", event.target.value)
-											}
-											placeholder={m.rag_wb_config_base_url_placeholder()}
-											className={`${wbInputClass} mt-1.5 text-xs`}
-										/>
-									</div>
-									<div>
-										<label
-											htmlFor={`rag-model-${role}`}
-											className="block text-[0.66rem] text-(--ink-soft)"
-										>
-											{m.rag_wb_config_model()}
-										</label>
-										<input
-											id={`rag-model-${role}`}
-											value={form.model}
-											onChange={(event) =>
-												updateForm(role, "model", event.target.value)
-											}
-											placeholder={m.rag_wb_config_model_placeholder()}
-											className={`${wbInputClass} mt-1.5 text-xs`}
-										/>
-									</div>
-									<div
-										className={
-											meta.temperature ? "md:col-span-1" : "md:col-span-2"
-										}
-									>
-										<label
-											htmlFor={`rag-api-key-${role}`}
-											className="block text-[0.66rem] text-(--ink-soft)"
-										>
-											{m.rag_wb_config_api_key()}
-										</label>
-										<input
-											id={`rag-api-key-${role}`}
-											type="password"
-											autoComplete="new-password"
-											value={form.apiKey}
-											onChange={(event) =>
-												updateForm(role, "apiKey", event.target.value)
-											}
-											placeholder={apiKeyPlaceholder}
-											className={`${wbInputClass} mt-1.5 text-xs`}
-										/>
-									</div>
-									{meta.temperature && (
-										<div>
-											<label
-												htmlFor={`rag-temperature-${role}`}
-												className="block text-[0.66rem] text-(--ink-soft)"
-											>
-												{m.rag_wb_config_temperature()}
-											</label>
-											<input
-												id={`rag-temperature-${role}`}
-												type="number"
-												min={0}
-												max={2}
-												step={0.1}
-												value={form.temperature}
-												onChange={(event) =>
-													updateForm(role, "temperature", event.target.value)
-												}
-												placeholder="0.2"
-												className={`${wbInputClass} mt-1.5 text-xs`}
-											/>
-										</div>
-									)}
-								</div>
-								{result && (
-									<p
-										className={`mt-2 flex items-start gap-1.5 text-[0.68rem] leading-5 ${
-											result.ok ? "text-(--ink)" : "text-(--sakura-deep)"
-										}`}
-									>
-										{result.ok ? (
-											<CheckCircle2
-												size={13}
-												className="mt-0.5 shrink-0"
-												aria-hidden="true"
-											/>
-										) : (
-											<AlertCircle
-												size={13}
-												className="mt-0.5 shrink-0"
-												aria-hidden="true"
-											/>
-										)}
-										<span>{result.message}</span>
-									</p>
-								)}
-							</section>
-						);
-					})}
-					<p className="text-[0.66rem] text-(--ink-soft)">
-						{m.rag_wb_config_clear_role_hint()}
-					</p>
-				</section>
-
-				<section className={`${wbCardClass} p-4`}>
-					<div className="flex items-start gap-2.5">
-						<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
-							<Database size={17} aria-hidden="true" />
-						</span>
-						<div>
-							<h3 className="display-title text-sm font-bold text-(--ink)">
-								{m.rag_wb_config_storage_title()}
-							</h3>
-							<p className="mt-1 text-[0.68rem] leading-5 text-(--ink-soft)">
-								{m.rag_wb_config_storage_desc()}
-							</p>
-						</div>
-					</div>
-
-					<div className="mt-4 grid gap-4 md:grid-cols-3">
-						{(["data", "vector", "graph"] as const).map((kind) => {
-							const isData = kind === "data";
-							const isVector = kind === "vector";
-							const configured = isData
-								? storageView.dataStoreConfigured
-								: isVector
-									? storageView.vectorStoreConfigured
-									: storageView.graphStoreConfigured;
-							const host = isData
-								? storageView.dataStoreHost
-								: isVector
-									? storageView.vectorStoreHost
-									: storageView.graphStoreHost;
-							const driver = isData
-								? storageView.dataStoreDriver
-								: isVector
-									? storageView.vectorStoreDriver
-									: storageView.graphStoreDriver;
-							const value = isData
-								? dataStoreUrl
-								: isVector
-									? vectorStoreUrl
-									: graphStoreUrl;
-							const cleared = isData
-								? clearDataStore
-								: isVector
-									? clearVectorStore
-									: clearGraphStore;
-							const setValue = isData
-								? setDataStoreUrl
-								: isVector
-									? setVectorStoreUrl
-									: setGraphStoreUrl;
-							const setCleared = isData
-								? setClearDataStore
-								: isVector
-									? setClearVectorStore
-									: setClearGraphStore;
-							const result = storageResults[kind];
+					{activeModelRole &&
+						(() => {
+							const role = activeModelRole;
+							const meta = roleMeta[role];
+							const view = workspace.config.models[role];
+							const form = forms[role];
+							const result = roleResults[role];
+							const apiKeyPlaceholder = view?.hasApiKey
+								? view.apiKeyHint
+									? m.rag_wb_config_api_key_placeholder_saved({
+											hint: view.apiKeyHint,
+										})
+									: m.rag_wb_config_api_key_placeholder_platform()
+								: m.rag_wb_config_api_key_placeholder();
 							return (
-								<div key={kind}>
-									<div className="flex items-center justify-between gap-2">
-										<label
-											htmlFor={`rag-storage-${kind}`}
-											className="text-[0.68rem] font-medium text-(--ink)"
-										>
-											{isData
-												? m.rag_wb_config_storage_data()
-												: isVector
-													? m.rag_wb_config_storage_vector()
-													: m.rag_wb_config_storage_graph()}
-										</label>
-										<span className="font-mono text-[0.6rem] text-(--ink-soft)">
-											{configured && host
-												? `${host}${driver ? ` · ${driver}` : ""}`
-												: m.rag_wb_config_storage_not_configured()}
-										</span>
-									</div>
-									<input
-										id={`rag-storage-${kind}`}
-										value={value}
-										disabled={cleared}
-										onChange={(event) => setValue(event.target.value)}
-										autoComplete="off"
-										placeholder={
-											configured && host
-												? m.rag_wb_config_storage_placeholder_saved({
-														host,
-													})
-												: isData
-													? m.rag_wb_config_storage_placeholder_data()
-													: isVector
-														? m.rag_wb_config_storage_placeholder_vector()
-														: m.rag_wb_config_storage_placeholder_graph()
-										}
-										className={`${wbInputClass} mt-1.5 text-xs`}
-									/>
-									{configured && (
-										<label className="mt-2 flex items-center gap-1.5 text-[0.66rem] text-(--ink-soft)">
-											<input
-												type="checkbox"
-												checked={cleared}
-												onChange={(event) => {
-													setCleared(event.target.checked);
-													if (event.target.checked) setValue("");
-												}}
-											/>
-											{m.rag_wb_config_storage_clear()}
-										</label>
-									)}
-									<div className="mt-2 flex flex-wrap items-center gap-2">
+								<section className={`${wbCardClass} p-4`}>
+									<div className="flex flex-wrap items-start justify-between gap-2">
+										<div className="min-w-0">
+											<div className="flex flex-wrap items-center gap-2">
+												<h3 className="display-title text-sm font-bold text-(--ink)">
+													{meta.label}
+												</h3>
+												<span className="rounded-full border border-(--chip-line) bg-(--chip-bg) px-2 py-0.5 font-mono text-[0.58rem] text-(--ink-soft)">
+													{meta.required
+														? m.rag_wb_config_required()
+														: m.rag_wb_config_optional()}
+												</span>
+												{view?.configured && view.source && (
+													<span className="rounded-full border border-(--sakura)/40 bg-(--sakura)/10 px-2 py-0.5 font-mono text-[0.58rem] text-(--ink-soft)">
+														{view.source === "platform"
+															? m.rag_wb_config_source_platform()
+															: m.rag_wb_config_source_workspace()}
+													</span>
+												)}
+												{!view?.configured && (
+													<span className="rounded-full border border-(--chip-line) bg-(--chip-bg) px-2 py-0.5 font-mono text-[0.58rem] text-(--sakura-deep)">
+														{m.rag_wb_build_cap_missing()}
+													</span>
+												)}
+											</div>
+											<p className="mt-1 text-[0.68rem] leading-5 text-(--ink-soft)">
+												{meta.desc}
+											</p>
+										</div>
 										<button
 											type="button"
-											disabled={
-												testingStorage !== null || (cleared && !value.trim())
-											}
+											disabled={testingRole !== null}
 											className={wbGhostButtonClass}
-											onClick={() => void testStorage(kind)}
+											onClick={() => void testRole(role)}
 										>
-											{testingStorage === kind && (
+											{testingRole === role && (
 												<Loader2
 													className="animate-spin"
 													size={12}
 													aria-hidden="true"
 												/>
 											)}
-											{testingStorage === kind
+											{testingRole === role
 												? m.rag_wb_config_testing()
-												: m.rag_wb_config_storage_test()}
+												: m.rag_wb_config_test()}
 										</button>
+									</div>
+									<div className="mt-3 grid gap-3 md:grid-cols-2">
+										<div>
+											<label
+												htmlFor={`rag-base-url-${role}`}
+												className="block text-[0.66rem] text-(--ink-soft)"
+											>
+												{m.rag_wb_config_base_url()}
+											</label>
+											<input
+												id={`rag-base-url-${role}`}
+												value={form.baseUrl}
+												onChange={(event) =>
+													updateForm(role, "baseUrl", event.target.value)
+												}
+												placeholder={m.rag_wb_config_base_url_placeholder()}
+												className={`${wbInputClass} mt-1.5 text-xs`}
+											/>
+										</div>
+										<div>
+											<label
+												htmlFor={`rag-model-${role}`}
+												className="block text-[0.66rem] text-(--ink-soft)"
+											>
+												{m.rag_wb_config_model()}
+											</label>
+											<input
+												id={`rag-model-${role}`}
+												value={form.model}
+												onChange={(event) =>
+													updateForm(role, "model", event.target.value)
+												}
+												placeholder={m.rag_wb_config_model_placeholder()}
+												className={`${wbInputClass} mt-1.5 text-xs`}
+											/>
+										</div>
+										<div
+											className={
+												meta.temperature ? "md:col-span-1" : "md:col-span-2"
+											}
+										>
+											<label
+												htmlFor={`rag-api-key-${role}`}
+												className="block text-[0.66rem] text-(--ink-soft)"
+											>
+												{m.rag_wb_config_api_key()}
+											</label>
+											<input
+												id={`rag-api-key-${role}`}
+												type="password"
+												autoComplete="new-password"
+												value={form.apiKey}
+												onChange={(event) =>
+													updateForm(role, "apiKey", event.target.value)
+												}
+												placeholder={apiKeyPlaceholder}
+												className={`${wbInputClass} mt-1.5 text-xs`}
+											/>
+										</div>
+										{meta.temperature && (
+											<div>
+												<label
+													htmlFor={`rag-temperature-${role}`}
+													className="block text-[0.66rem] text-(--ink-soft)"
+												>
+													{m.rag_wb_config_temperature()}
+												</label>
+												<input
+													id={`rag-temperature-${role}`}
+													type="number"
+													min={0}
+													max={2}
+													step={0.1}
+													value={form.temperature}
+													onChange={(event) =>
+														updateForm(role, "temperature", event.target.value)
+													}
+													placeholder="0.2"
+													className={`${wbInputClass} mt-1.5 text-xs`}
+												/>
+											</div>
+										)}
 									</div>
 									{result && (
 										<p
@@ -707,55 +680,203 @@ export function ConfigPanel({
 											<span>{result.message}</span>
 										</p>
 									)}
-								</div>
+									<div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-(--chip-line) pt-3">
+										<p className="text-[0.66rem] leading-5 text-(--ink-soft)">
+											{m.rag_wb_config_clear_role_hint()}
+										</p>
+										<button
+											type="button"
+											disabled={savingConfig}
+											className={wbPrimaryButtonClass}
+											onClick={() => void saveConfig()}
+										>
+											{savingConfig ? (
+												<Loader2
+													className="animate-spin"
+													size={13}
+													aria-hidden="true"
+												/>
+											) : (
+												<Save size={13} aria-hidden="true" />
+											)}
+											{savingConfig
+												? m.rag_wb_config_saving()
+												: m.rag_wb_config_save()}
+										</button>
+									</div>
+									{configMessage && (
+										<p className="mt-2 flex items-center gap-1.5 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-3 py-2 text-xs text-(--ink)">
+											<CheckCircle2
+												size={13}
+												aria-hidden="true"
+												className="text-(--sakura)"
+											/>
+											{configMessage}
+										</p>
+									)}
+									{configError && (
+										<p className="mt-2 flex items-start gap-1.5 rounded-lg border border-(--chip-line) bg-(--chip-bg) px-3 py-2 text-xs leading-5 text-(--sakura-deep)">
+											<AlertCircle
+												size={13}
+												className="mt-0.5 shrink-0"
+												aria-hidden="true"
+											/>
+											{configError}
+										</p>
+									)}
+								</section>
 							);
-						})}
-					</div>
-					<p className="mt-3 text-[0.66rem] leading-5 text-(--ink-soft)">
-						{storageView.note}
-					</p>
-					{storageMessage && (
-						<p className="mt-2 flex items-center gap-1.5 text-xs text-(--ink)">
-							<CheckCircle2
-								size={13}
-								aria-hidden="true"
-								className="text-(--sakura)"
-							/>
-							{storageMessage}
-						</p>
-					)}
-					{storageError && (
-						<p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-(--sakura-deep)">
-							<AlertCircle
-								size={13}
-								className="mt-0.5 shrink-0"
-								aria-hidden="true"
-							/>
-							{storageError}
-						</p>
-					)}
-					<div className="mt-3">
-						<button
-							type="button"
-							disabled={savingStorage}
-							className={wbPrimaryButtonClass}
-							onClick={() => void saveStorage()}
-						>
-							{savingStorage ? (
-								<Loader2
-									className="animate-spin"
-									size={13}
-									aria-hidden="true"
-								/>
-							) : (
-								<Save size={13} aria-hidden="true" />
-							)}
-							{savingStorage
-								? m.rag_wb_config_saving()
-								: m.rag_wb_config_storage_save()}
-						</button>
-					</div>
-				</section>
+						})()}
+
+					{activeStorageKind &&
+						(() => {
+							const kind = activeStorageKind;
+							const meta = storageMeta[kind];
+							const value = storageValueFor(kind);
+							const cleared = storageClearedFor(kind);
+							const result = storageResults[kind];
+							return (
+								<section className={`${wbCardClass} p-4`}>
+									<div className="flex items-start gap-2.5">
+										<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--chip-line) bg-(--chip-bg) text-(--sakura)">
+											<Database size={17} aria-hidden="true" />
+										</span>
+										<div className="min-w-0">
+											<h3 className="display-title text-sm font-bold text-(--ink)">
+												{meta.label}
+											</h3>
+											<p className="mt-1 text-[0.68rem] leading-5 text-(--ink-soft)">
+												{meta.configured && meta.host
+													? `${meta.host}${meta.driver ? ` · ${meta.driver}` : ""}`
+													: m.rag_wb_config_storage_not_configured()}
+											</p>
+										</div>
+									</div>
+									<div className="mt-4">
+										<label
+											htmlFor={`rag-storage-${kind}`}
+											className="block text-[0.66rem] text-(--ink-soft)"
+										>
+											{m.rag_wb_config_storage_title()}
+										</label>
+										<input
+											id={`rag-storage-${kind}`}
+											value={value}
+											disabled={cleared}
+											onChange={(event) =>
+												setStorageValueFor(kind, event.target.value)
+											}
+											autoComplete="off"
+											placeholder={meta.placeholder}
+											className={`${wbInputClass} mt-1.5 text-xs`}
+										/>
+										{meta.configured && (
+											<label className="mt-2 flex items-center gap-1.5 text-[0.66rem] text-(--ink-soft)">
+												<input
+													type="checkbox"
+													checked={cleared}
+													onChange={(event) => {
+														setStorageClearedFor(kind, event.target.checked);
+														if (event.target.checked) {
+															setStorageValueFor(kind, "");
+														}
+													}}
+												/>
+												{m.rag_wb_config_storage_clear()}
+											</label>
+										)}
+										<div className="mt-2 flex flex-wrap items-center gap-2">
+											<button
+												type="button"
+												disabled={
+													testingStorage !== null || (cleared && !value.trim())
+												}
+												className={wbGhostButtonClass}
+												onClick={() => void testStorage(kind)}
+											>
+												{testingStorage === kind && (
+													<Loader2
+														className="animate-spin"
+														size={12}
+														aria-hidden="true"
+													/>
+												)}
+												{testingStorage === kind
+													? m.rag_wb_config_testing()
+													: m.rag_wb_config_storage_test()}
+											</button>
+										</div>
+										{result && (
+											<p
+												className={`mt-2 flex items-start gap-1.5 text-[0.68rem] leading-5 ${
+													result.ok ? "text-(--ink)" : "text-(--sakura-deep)"
+												}`}
+											>
+												{result.ok ? (
+													<CheckCircle2
+														size={13}
+														className="mt-0.5 shrink-0"
+														aria-hidden="true"
+													/>
+												) : (
+													<AlertCircle
+														size={13}
+														className="mt-0.5 shrink-0"
+														aria-hidden="true"
+													/>
+												)}
+												<span>{result.message}</span>
+											</p>
+										)}
+									</div>
+									<p className="mt-3 text-[0.66rem] leading-5 text-(--ink-soft)">
+										{storageView.note}
+									</p>
+									{storageMessage && (
+										<p className="mt-2 flex items-center gap-1.5 text-xs text-(--ink)">
+											<CheckCircle2
+												size={13}
+												aria-hidden="true"
+												className="text-(--sakura)"
+											/>
+											{storageMessage}
+										</p>
+									)}
+									{storageError && (
+										<p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-(--sakura-deep)">
+											<AlertCircle
+												size={13}
+												className="mt-0.5 shrink-0"
+												aria-hidden="true"
+											/>
+											{storageError}
+										</p>
+									)}
+									<div className="mt-4 border-t border-(--chip-line) pt-3">
+										<button
+											type="button"
+											disabled={savingStorage}
+											className={wbPrimaryButtonClass}
+											onClick={() => void saveStorage()}
+										>
+											{savingStorage ? (
+												<Loader2
+													className="animate-spin"
+													size={13}
+													aria-hidden="true"
+												/>
+											) : (
+												<Save size={13} aria-hidden="true" />
+											)}
+											{savingStorage
+												? m.rag_wb_config_saving()
+												: m.rag_wb_config_storage_save()}
+										</button>
+									</div>
+								</section>
+							);
+						})()}
+				</div>
 			</div>
 		</div>
 	);
