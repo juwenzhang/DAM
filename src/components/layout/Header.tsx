@@ -30,6 +30,7 @@ function getNavItems(m: Messages) {
 	return [
 		{ href: "/", label: m.nav_home() },
 		{ href: "/blog", label: m.nav_blog() },
+		{ href: "/tools", label: m.nav_tools() },
 		{ href: "/about", label: m.nav_about() },
 		// 后续阶段再启用: { href: '/stats', label: m.nav_stats() },
 	] as const;

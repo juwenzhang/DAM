@@ -34,21 +34,34 @@ export function isPrivateIp(ip: string): boolean {
 	return false;
 }
 
-export async function assertHostAllowed(rawHost: string): Promise<void> {
+export interface AssertHostAllowedOptions {
+	/** 允许本地 / 内网地址（如自建 Ollama），元数据主机始终拒绝 */
+	allowPrivate?: boolean;
+}
+
+export async function assertHostAllowed(
+	rawHost: string,
+	options: AssertHostAllowedOptions = {},
+): Promise<void> {
 	const host = rawHost
 		.trim()
 		.toLowerCase()
 		.replace(/^\[|\]$/g, "");
 	if (!host) throw new Error("连接地址缺少 host");
-	if (
+	if (host === "metadata.google.internal") {
+		throw new Error("不允许连接本地/内网主机");
+	}
+	const isLocalName =
 		host === "localhost" ||
-		host === "metadata.google.internal" ||
-		/\.(local|internal|localhost|localdomain|home\.arpa)$/.test(host)
-	) {
+		/\.(local|internal|localhost|localdomain|home\.arpa)$/.test(host);
+	if (isLocalName) {
+		if (options.allowPrivate) return;
 		throw new Error("不允许连接本地/内网主机");
 	}
 	if (isIP(host)) {
-		if (isPrivateIp(host)) throw new Error("不允许连接本地/内网 IP 地址");
+		if (isPrivateIp(host) && !options.allowPrivate) {
+			throw new Error("不允许连接本地/内网 IP 地址");
+		}
 		return;
 	}
 	let addresses: Array<{ address: string }>;
@@ -59,7 +72,7 @@ export async function assertHostAllowed(rawHost: string): Promise<void> {
 	}
 	if (addresses.length === 0) throw new Error(`无法解析主机: ${host}`);
 	for (const { address } of addresses) {
-		if (isPrivateIp(address)) {
+		if (isPrivateIp(address) && !options.allowPrivate) {
 			throw new Error(`主机 ${host} 解析到内网地址，已拒绝`);
 		}
 	}

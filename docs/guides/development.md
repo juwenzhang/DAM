@@ -22,6 +22,7 @@ pnpm dev
 - `pnpm test`：Rstest 单元 + 集成测试（无需数据库 / Redis）
 - `pnpm test:e2e`：Playwright E2E 与视觉回归测试（需先 `pnpm build`）；完整说明见 `docs/guides/testing.md`
 - `pnpm blog:publish <file.md> [--draft]`：通过服务端发布流程把 Markdown 发布 / 保存草稿到 ImageKit + PostgreSQL + MongoDB + Redis
+- `pnpm rag:reindex`：重建平台知识库索引（只收录已发布公开内容，供 `/tools/rag` 检索；详见 `docs/guides/rag.md`）
 
 > PWA（Web App Manifest + Service Worker 离线缓存 + 安装引导）只在生产构建注册；验证方式与缓存策略见 `docs/guides/pwa.md`。
 

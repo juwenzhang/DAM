@@ -553,3 +553,171 @@ model OutboxEvent {
   @@index([type, status])
   @@map("outbox_events")
 }
+
+// ───────────────────────── 工具集 / 知识库 RAG ─────────────────────────
+
+enum KnowledgeBaseScope {
+  PLATFORM @map("platform")
+  PERSONAL @map("personal")
+}
+
+enum KnowledgeDocumentStatus {
+  PENDING @map("pending")
+  READY   @map("ready")
+  FAILED  @map("failed")
+}
+
+model KnowledgeBase {
+  id          String              @id @default(uuid()) @db.Uuid
+  scope       KnowledgeBaseScope
+  slug        String?             @unique
+  ownerUserId String?             @map("owner_user_id") @db.Uuid
+  workspaceId String?             @map("workspace_id") @db.Uuid
+  name        String
+  description String              @default("")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  documents   KnowledgeDocument[]
+
+  @@index([scope, ownerUserId])
+  @@index([workspaceId])
+  @@map("knowledge_bases")
+}
+
+model KnowledgeDocument {
+  id           String                  @id @default(uuid()) @db.Uuid
+  baseId       String                  @map("base_id") @db.Uuid
+  base         KnowledgeBase           @relation(fields: [baseId], references: [id], onDelete: Cascade)
+  sourceKey    String                  @map("source_key")
+  title        String
+  sourceType   String                  @map("source_type")
+  fileName     String?                 @map("file_name")
+  sourceUrl    String?                 @map("source_url")
+  contentHash  String                  @map("content_hash") @default("")
+  status       KnowledgeDocumentStatus @default(PENDING)
+  errorMessage String?                 @map("error_message")
+  chunkCount   Int                     @default(0) @map("chunk_count")
+  metadata     Json                    @default("{}")
+  createdAt    DateTime                @default(now()) @map("created_at")
+  updatedAt    DateTime                @updatedAt @map("updated_at")
+  chunks       KnowledgeChunk[]
+
+  @@unique([baseId, sourceKey])
+  @@index([baseId, status])
+  @@map("knowledge_documents")
+}
+
+model KnowledgeChunk {
+  id             String            @id @default(uuid()) @db.Uuid
+  documentId     String            @map("document_id") @db.Uuid
+  document       KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  baseId         String            @map("base_id") @db.Uuid
+  chunkIndex     Int               @map("chunk_index")
+  content        String
+  headingPath    String            @default("") @map("heading_path")
+  blockType      String            @default("paragraph") @map("block_type")
+  page           Int?
+  tokenCount     Int               @default(0) @map("token_count")
+  contentHash    String            @map("content_hash")
+  embedding      Float[]
+  embeddingModel String?           @map("embedding_model")
+  metadata       Json              @default("{}")
+  createdAt      DateTime          @default(now()) @map("created_at")
+
+  @@unique([documentId, chunkIndex])
+  @@index([baseId])
+  @@map("knowledge_chunks")
+}
+
+model KnowledgeQueryLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  workspaceId    String?  @map("workspace_id") @db.Uuid
+  question       String
+  scope          String
+  answer         String   @default("")
+  citations      Json     @default("[]")
+  citationsCount Int      @default(0) @map("citations_count")
+  retrievalMode  String   @default("keyword") @map("retrieval_mode")
+  chatUsed       Boolean  @default(false) @map("chat_used")
+  latencyMs      Int      @default(0) @map("latency_ms")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("knowledge_query_logs")
+}
+
+model RagWorkspace {
+  id              String            @id @default(uuid()) @db.Uuid
+  ownerUserId     String            @map("owner_user_id") @db.Uuid
+  name            String
+  isDefault       Boolean           @default(false) @map("is_default")
+  config          Json              @default("{}")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  conversations   RagConversation[]
+  evalCases       RagEvalCase[]
+  evalRuns        RagEvalRun[]
+
+  @@index([ownerUserId])
+  @@map("rag_workspaces")
+}
+
+model RagEvalCase {
+  id               String       @id @default(uuid()) @db.Uuid
+  workspaceId      String       @map("workspace_id") @db.Uuid
+  workspace        RagWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  question         String
+  expectedKeywords String       @default("") @map("expected_keywords")
+  expectedAnswer   String       @default("") @map("expected_answer")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("rag_eval_cases")
+}
+
+model RagEvalRun {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @map("workspace_id") @db.Uuid
+  workspace   RagWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  params      Json         @default("{}")
+  metrics     Json         @default("{}")
+  results     Json         @default("[]")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("rag_eval_runs")
+}
+
+model RagConversation {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @map("workspace_id") @db.Uuid
+  workspace   RagWorkspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String        @map("user_id") @db.Uuid
+  title       String        @default("新对话")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  messages    RagMessage[]
+
+  @@index([workspaceId, updatedAt])
+  @@index([userId])
+  @@map("rag_conversations")
+}
+
+model RagMessage {
+  id             String          @id @default(uuid()) @db.Uuid
+  conversationId String          @map("conversation_id") @db.Uuid
+  conversation   RagConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  citations      Json            @default("[]")
+  retrievalMode  String          @default("keyword") @map("retrieval_mode")
+  chatUsed       Boolean         @default(false) @map("chat_used")
+  latencyMs      Int             @default(0) @map("latency_ms")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("rag_messages")
+}

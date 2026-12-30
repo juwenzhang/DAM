@@ -5,6 +5,7 @@ import {
 	createRootRouteWithContext,
 	HeadContent,
 	Scripts,
+	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect } from "react";
@@ -121,6 +122,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const locale = useLocale();
 	const siteContent = Route.useLoaderData();
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
+	// 工具集里的工具以全屏工作台呈现，不套全站 Header / Footer
+	const isToolWorkspace =
+		pathname.startsWith("/tools/") && pathname !== "/tools/";
 
 	useEffect(() => {
 		document.documentElement.setAttribute("lang", locale);
@@ -142,12 +149,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<body className="flex min-h-screen flex-col">
 				<SiteContentProvider value={siteContent}>
 					<PwaProvider>
-						<Header />
-						<main className="flex-1 w-full">{children}</main>
-						<Footer />
+						{!isToolWorkspace && <Header />}
+						<main className="w-full flex-1">{children}</main>
+						{!isToolWorkspace && <Footer />}
 						<ExternalLinkGuard />
-						<ThemeModeSwitcher />
-						<BackToTop />
+						{!isToolWorkspace && <ThemeModeSwitcher />}
+						{!isToolWorkspace && <BackToTop />}
 					</PwaProvider>
 					<TanStackDevtools
 						config={{ position: "bottom-right" }}

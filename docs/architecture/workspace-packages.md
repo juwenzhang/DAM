@@ -4,15 +4,16 @@ DAM 使用 pnpm workspace 组织代码：`src/` 保留 TanStack Start 应用层�
 
 ## 包清单
 
-| 包                   | 路径                     | 职责                                                                    | 依赖                                                                    | README                                           |
-| -------------------- | ------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
-| `@dam/contracts`     | `packages/contracts`     | 纯类型、zod schema、共享常量、协议元数据                                | `@dam/domain`、`zod`                                                    | [README](../../packages/contracts/README.md)     |
-| `@dam/domain`        | `packages/domain`        | 纯领域规则、类型、ImageKit 路径约定                                     | 无外部依赖                                                              | [README](../../packages/domain/README.md)        |
-| `@dam/server-kit`    | `packages/server-kit`    | PostgreSQL / Prisma、MongoDB、Redis、HTTP、MCP、Outbox、Mail、SSRF 防护 | `@dam/contracts`、第三方运行时                                          | [README](../../packages/server-kit/README.md)    |
-| `@dam/media`         | `packages/media`         | ImageKit 适配、封面生成、媒体上传用例                                   | `@dam/contracts`、`@dam/domain`、`@dam/server-kit`、sharp、ImageKit SDK | [README](../../packages/media/README.md)         |
-| `@dam/notifications` | `packages/notifications` | 通知邮件 Outbox 消费与模板变量                                          | `@dam/contracts`、`@dam/server-kit`、`zod`                              | [README](../../packages/notifications/README.md) |
-| `@dam/collab`        | `packages/collab`        | Hocuspocus 常驻服务入口、协作令牌与文档服务                             | `@dam/contracts`、`@dam/server-kit`、`@hocuspocus/server`、`yjs`        | [README](../../packages/collab/README.md)        |
-| `@dam/worker`        | `packages/worker`        | Outbox 轮询常驻 worker 入口                                             | `@dam/notifications`、`@dam/server-kit`                                 | [README](../../packages/worker/README.md)        |
+| 包                   | 路径                     | 职责                                                                    | 依赖                                                                                                       | README                                           |
+| -------------------- | ------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `@dam/contracts`     | `packages/contracts`     | 纯类型、zod schema、共享常量、协议元数据                                | `@dam/domain`、`zod`                                                                                       | [README](../../packages/contracts/README.md)     |
+| `@dam/domain`        | `packages/domain`        | 纯领域规则、类型、ImageKit 路径约定                                     | 无外部依赖                                                                                                 | [README](../../packages/domain/README.md)        |
+| `@dam/server-kit`    | `packages/server-kit`    | PostgreSQL / Prisma、MongoDB、Redis、HTTP、MCP、Outbox、Mail、SSRF 防护 | `@dam/contracts`、第三方运行时                                                                             | [README](../../packages/server-kit/README.md)    |
+| `@dam/media`         | `packages/media`         | ImageKit 适配、封面生成、媒体上传用例                                   | `@dam/contracts`、`@dam/domain`、`@dam/server-kit`、sharp、ImageKit SDK                                    | [README](../../packages/media/README.md)         |
+| `@dam/notifications` | `packages/notifications` | 通知邮件 Outbox 消费与模板变量                                          | `@dam/contracts`、`@dam/server-kit`、`zod`                                                                 | [README](../../packages/notifications/README.md) |
+| `@dam/knowledge`     | `packages/knowledge`     | 文档解析、切分索引、混合检索与 RAG 回答                                 | `@dam/contracts`、`@dam/domain`、`@dam/media`、`@dam/server-kit`、unpdf / mammoth / linkedom / readability | [README](../../packages/knowledge/README.md)     |
+| `@dam/collab`        | `packages/collab`        | Hocuspocus 常驻服务入口、协作令牌与文档服务                             | `@dam/contracts`、`@dam/server-kit`、`@hocuspocus/server`、`yjs`                                           | [README](../../packages/collab/README.md)        |
+| `@dam/worker`        | `packages/worker`        | Outbox 轮询常驻 worker 入口                                             | `@dam/notifications`、`@dam/server-kit`                                                                    | [README](../../packages/worker/README.md)        |
 
 ## 依赖方向
 
@@ -26,6 +27,7 @@ DAM 使用 pnpm workspace 组织代码：`src/` 保留 TanStack Start 应用层�
 @dam/server-kit  ──▶  @dam/contracts
     ▲
     ├── @dam/media          （+ @dam/domain、sharp、ImageKit SDK）
+    ├── @dam/knowledge      （+ @dam/domain、@dam/media、unpdf、mammoth、linkedom、readability）
     ├── @dam/notifications  （+ zod）
     ├── @dam/worker         （+ @dam/notifications）
     └── @dam/collab         （+ @hocuspocus/server、yjs）
