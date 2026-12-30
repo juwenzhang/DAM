@@ -74,10 +74,18 @@ RAG 工作区的 data-store / vector-store / graph-store 由用户在工具集�
 
 ### 5.3 在 Railway 自建（可选，计量资源，需公网暴露）
 
-| 服务   | 镜像 / 模板                                             | 持久化卷          | 关键环境变量                                               | 公网入口                                       | 连接串示例                                                       |
-| ------ | ------------------------------------------------------- | ----------------- | ---------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
-| Qdrant | Docker Image `qdrant/qdrant`                            | `/qdrant/storage` | `QDRANT__SERVICE__API_KEY=<随机长串>`                      | Railway HTTP Domain（目标端口 6333，自动 TLS） | `qdrant+s://<apiKey>@<railway-domain>?collection=dam_rag_chunks` |
-| Neo4j  | 模板 `neo4j-railway-template` 或 Docker Image `neo4j:5` | `/data`           | `NEO4J_AUTH=neo4j/<password>`，按内存设置 heap / pagecache | Railway TCP Proxy（映射 7474）或 HTTPS Domain  | `neo4j://neo4j:<password>@<tcp-proxy-host>:<port>/db/neo4j`      |
+| 服务   | 镜像 / 模板                                                             | 持久化卷          | 关键环境变量                                               | 公网入口                                       | 连接串示例                                                       |
+| ------ | ----------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| Qdrant | 仓库 `deploy/railway/qdrant/Dockerfile` 或 Docker Image `qdrant/qdrant` | `/qdrant/storage` | `QDRANT__SERVICE__API_KEY=<随机长串>`                      | Railway HTTP Domain（目标端口 6333，自动 TLS） | `qdrant+s://<apiKey>@<railway-domain>?collection=dam_rag_chunks` |
+| Neo4j  | 模板 `neo4j-railway-template` 或 Docker Image `neo4j:5`                 | `/data`           | `NEO4J_AUTH=neo4j/<password>`，按内存设置 heap / pagecache | Railway TCP Proxy（映射 7474）或 HTTPS Domain  | `neo4j://neo4j:<password>@<tcp-proxy-host>:<port>/db/neo4j`      |
+
+Qdrant 部署步骤（当前阶段只接 Qdrant，Neo4j / Graph Store 暂缓）：
+
+1. Railway 项目内新建服务，Dockerfile Path 填 `deploy/railway/qdrant/Dockerfile`（Root Directory 保持仓库根目录），或直接使用 Docker Image `qdrant/qdrant:v1.16.1`。
+2. 服务 Variables 参考 `deploy/railway/qdrant/.env.example`，至少设置 `QDRANT__SERVICE__API_KEY`。
+3. 挂载 Volume 到 `/qdrant/storage`；Networking 生成 HTTP Domain，目标端口 `6333`，Healthcheck Path 可填 `/readyz`。
+4. 在站点「工具集 → 配置 → 自定义存储 → Vector Store」填 `qdrant+s://<apiKey>@<railway-domain>?collection=dam_rag_chunks`（或 `?apiKey=<apiKey>&collection=dam_rag_chunks`），先测试连接再保存；Graph Store 留空。
+5. 到「离线构建」上传一份新的工作区文档触发自动建集合，之后 Chat 应显示「混合检索」。
 
 - Qdrant / Neo4j 都需要挂载持久化卷，否则重新部署会丢数据；Neo4j 内存开销明显高于 Qdrant，Railway 试用额度有限，建议仅用于验证。
 - 自建服务不要关闭认证；连接串含凭据，配置页保存时加密、展示时脱敏，测试连接与写入日志会抹掉连接串。
