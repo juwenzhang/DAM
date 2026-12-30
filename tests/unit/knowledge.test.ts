@@ -26,6 +26,7 @@ import {
 	embeddingTextForChunk,
 } from "@dam/knowledge/chunking";
 import {
+	createGraphStoreAdapterFromUrl,
 	extractGraphTerms,
 	extractQueryGraphTerms,
 } from "@dam/knowledge/graph-store.server";
@@ -717,6 +718,91 @@ describe("custom rag storage", () => {
 		await expect(
 			assertHostAllowed("metadata.google.internal", { allowPrivate: true }),
 		).rejects.toThrow(/本地/);
+	});
+
+	test("uses Neo4j Query API for Aura and falls back when legacy endpoint is unavailable", async () => {
+		const originalFetch = globalThis.fetch;
+		try {
+			const calls: Array<{ url: string; init?: RequestInit }> = [];
+			globalThis.fetch = (async (
+				input: RequestInfo | URL,
+				init?: RequestInit,
+			) => {
+				const url = typeof input === "string" ? input : input.toString();
+				calls.push({ url, init });
+				if (url.endsWith("/query/v2")) {
+					const body = JSON.parse(String(init?.body ?? "{}")) as {
+						statement?: string;
+					};
+					if (body.statement?.includes("RETURN chunkId")) {
+						return new Response(
+							JSON.stringify({
+								data: {
+									fields: ["chunkId", "hits"],
+									values: [["chunk-1", 4]],
+								},
+							}),
+							{ status: 202 },
+						);
+					}
+					return new Response(
+						JSON.stringify({ data: { fields: [], values: [] } }),
+						{ status: 202 },
+					);
+				}
+				return new Response("not found", { status: 404 });
+			}) as typeof fetch;
+
+			const aura = createGraphStoreAdapterFromUrl(
+				"https://neo4j:secret@abc123.databases.neo4j.io/db/neo4j",
+			);
+			expect(aura).not.toBeNull();
+			await aura?.replaceDocumentChunks({
+				baseId: "b1",
+				workspaceId: "w1",
+				documentId: "d1",
+				chunks: [
+					{
+						chunkId: "c1",
+						baseId: "b1",
+						workspaceId: "w1",
+						documentId: "d1",
+						title: "PWA 离线缓存",
+						headingPath: "缓存策略",
+						page: null,
+						content: "Service Worker 离线缓存策略与版本控制",
+					},
+				],
+			});
+			expect(calls.length).toBeGreaterThanOrEqual(2);
+			expect(
+				calls.every((call) => call.url.endsWith("/db/neo4j/query/v2")),
+			).toBe(true);
+			for (const call of calls) {
+				const headers = call.init?.headers as Record<string, string>;
+				expect(headers.Authorization).toMatch(/^Basic /);
+				const body = JSON.parse(String(call.init?.body)) as {
+					statement: string;
+				};
+				expect(body.statement).not.toContain("\n");
+			}
+			calls.length = 0;
+			expect(
+				await aura?.search({ terms: ["pwa"], baseIds: ["b1"], limit: 5 }),
+			).toEqual([{ chunkId: "chunk-1", score: 4 }]);
+
+			calls.length = 0;
+			const legacy = createGraphStoreAdapterFromUrl(
+				"neo4j://neo4j:secret@neo.example.com:7474/db/neo4j",
+			);
+			expect(
+				await legacy?.search({ terms: ["pwa"], baseIds: ["b1"], limit: 5 }),
+			).toEqual([{ chunkId: "chunk-1", score: 4 }]);
+			expect(calls[0]?.url).toContain("/tx/commit");
+			expect(calls.some((call) => call.url.endsWith("/query/v2"))).toBe(true);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
 	});
 
 	test("extracts bounded graph terms for chunks and queries", () => {
