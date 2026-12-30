@@ -68,12 +68,75 @@ export function embeddingEndpoint(config: EmbeddingConfig): string {
 	return `${base}/embeddings`;
 }
 
-function providerHeaders(config: { apiKey: string }): Record<string, string> {
+function isAnthropicBaseUrl(baseUrl: string | undefined): boolean {
+	if (!baseUrl) return false;
+	try {
+		const host = new URL(trimBaseUrl(baseUrl)).hostname.toLowerCase();
+		return host.endsWith("anthropic.com");
+	} catch {
+		return false;
+	}
+}
+
+function anthropicMessagesEndpoint(baseUrl: string): string {
+	const base = trimBaseUrl(baseUrl);
+	if (base.endsWith("/messages")) return base;
+	if (base.endsWith("/v1")) return `${base}/messages`;
+	return `${base}/v1/messages`;
+}
+
+function providerHeaders(config: {
+	apiKey: string;
+	baseUrl?: string;
+}): Record<string, string> {
+	if (isAnthropicBaseUrl(config.baseUrl)) {
+		return {
+			"Content-Type": "application/json",
+			"x-api-key": config.apiKey,
+			"anthropic-version": "2023-06-01",
+		};
+	}
 	return {
 		"Content-Type": "application/json",
 		Authorization: `Bearer ${config.apiKey}`,
 		"HTTP-Referer": process.env.VITE_SITE_URL?.trim() || "https://dam.local",
 		"X-Title": "DAM Knowledge RAG",
+	};
+}
+
+function buildAnthropicChatBody(
+	messages: readonly ChatMessage[],
+	options: {
+		model: string;
+		maxTokens: number;
+		temperature: number;
+		stream: boolean;
+	},
+): Record<string, unknown> {
+	const systemParts: string[] = [];
+	const turns: Array<{ role: "user" | "assistant"; content: string }> = [];
+	for (const message of messages) {
+		if (message.role === "system") {
+			systemParts.push(message.content);
+			continue;
+		}
+		const last = turns[turns.length - 1];
+		if (last && last.role === message.role) {
+			last.content = `${last.content}\n\n${message.content}`;
+		} else {
+			turns.push({ role: message.role, content: message.content });
+		}
+	}
+	if (turns.length === 0 || turns[0]?.role !== "user") {
+		turns.unshift({ role: "user", content: "ping" });
+	}
+	return {
+		model: options.model,
+		messages: turns,
+		max_tokens: options.maxTokens,
+		temperature: options.temperature,
+		...(systemParts.length > 0 ? { system: systemParts.join("\n\n") } : {}),
+		stream: options.stream,
 	};
 }
 
@@ -173,28 +236,59 @@ export async function completeChat(
 		options.config === undefined ? getChatConfig() : options.config;
 	if (!config) return null;
 	try {
-		const response = await fetch(chatEndpoint(config), {
-			method: "POST",
-			headers: providerHeaders(config),
-			body: JSON.stringify({
-				model: config.model,
-				messages,
-				temperature: options.temperature ?? config.temperature ?? 0.2,
-				max_tokens: options.maxTokens ?? 900,
-				stream: false,
-			}),
-			signal: combineSignal(options.signal, options.timeoutMs ?? 20_000),
-		});
+		const anthropic = isAnthropicBaseUrl(config.baseUrl);
+		const temperature = options.temperature ?? config.temperature ?? 0.2;
+		const maxTokens = options.maxTokens ?? 900;
+		const response = await fetch(
+			anthropic
+				? anthropicMessagesEndpoint(config.baseUrl)
+				: chatEndpoint(config),
+			{
+				method: "POST",
+				headers: providerHeaders(config),
+				body: anthropic
+					? JSON.stringify(
+							buildAnthropicChatBody(messages, {
+								model: config.model,
+								maxTokens,
+								temperature,
+								stream: false,
+							}),
+						)
+					: JSON.stringify({
+							model: config.model,
+							messages,
+							temperature,
+							max_tokens: maxTokens,
+							stream: false,
+						}),
+				signal: combineSignal(options.signal, options.timeoutMs ?? 20_000),
+			},
+		);
 		if (!response.ok) {
 			console.warn(
 				`[knowledge] chat 请求失败：${response.status} ${response.statusText}`,
 			);
 			return null;
 		}
-		const payload = (await response.json()) as {
-			choices?: Array<{ message?: { content?: string | null } }>;
-		};
-		const content = payload.choices?.[0]?.message?.content?.trim() ?? "";
+		let content = "";
+		if (anthropic) {
+			const payload = (await response.json()) as {
+				content?: Array<{ type?: string; text?: string }>;
+			};
+			content = (payload.content ?? [])
+				.filter(
+					(block) => block.type === "text" && typeof block.text === "string",
+				)
+				.map((block) => block.text ?? "")
+				.join("");
+		} else {
+			const payload = (await response.json()) as {
+				choices?: Array<{ message?: { content?: string | null } }>;
+			};
+			content = payload.choices?.[0]?.message?.content ?? "";
+		}
+		content = content.trim();
 		if (!content) return null;
 		return { content, model: config.model };
 	} catch (error) {
@@ -211,6 +305,8 @@ interface StreamChunkPayload {
 		delta?: { content?: string | null };
 		message?: { content?: string | null };
 	}>;
+	type?: string;
+	delta?: { type?: string; text?: string | null };
 }
 
 /**
@@ -226,18 +322,35 @@ export async function* streamChatCompletion(
 		signal?: AbortSignal;
 	} = {},
 ): AsyncGenerator<string> {
-	const response = await fetch(chatEndpoint(config), {
-		method: "POST",
-		headers: providerHeaders(config),
-		body: JSON.stringify({
-			model: config.model,
-			messages,
-			temperature: options.temperature ?? config.temperature ?? 0.2,
-			max_tokens: options.maxTokens ?? 900,
-			stream: true,
-		}),
-		signal: combineSignal(options.signal, 120_000),
-	});
+	const anthropic = isAnthropicBaseUrl(config.baseUrl);
+	const temperature = options.temperature ?? config.temperature ?? 0.2;
+	const maxTokens = options.maxTokens ?? 900;
+	const response = await fetch(
+		anthropic
+			? anthropicMessagesEndpoint(config.baseUrl)
+			: chatEndpoint(config),
+		{
+			method: "POST",
+			headers: providerHeaders(config),
+			body: anthropic
+				? JSON.stringify(
+						buildAnthropicChatBody(messages, {
+							model: config.model,
+							maxTokens,
+							temperature,
+							stream: true,
+						}),
+					)
+				: JSON.stringify({
+						model: config.model,
+						messages,
+						temperature,
+						max_tokens: maxTokens,
+						stream: true,
+					}),
+			signal: combineSignal(options.signal, 120_000),
+		},
+	);
 	if (!response.ok || !response.body) {
 		throw new Error(
 			`chat 流式请求失败：${response.status} ${response.statusText}`,
@@ -260,6 +373,10 @@ export async function* streamChatCompletion(
 				if (!data || data === "[DONE]") continue;
 				try {
 					const payload = JSON.parse(data) as StreamChunkPayload;
+					if (typeof payload.delta?.text === "string" && payload.delta.text) {
+						yield payload.delta.text;
+						continue;
+					}
 					const choice = payload.choices?.[0];
 					const content =
 						choice?.delta?.content ?? choice?.message?.content ?? "";

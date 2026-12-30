@@ -1320,6 +1320,8 @@
 	"rag_wb_config_model_suggestions": "常用模型",
 	"rag_wb_config_provider_no_suggestion": "该供应商未内置此角色模型，可手动填写模型名。",
 	"rag_wb_config_provider_deepseek_embedding": "DeepSeek 官方 API 不提供 embeddings 接口，向量模型请选择 OpenAI、硅基流动、通义千问等供应商。",
+	"rag_wb_config_provider_anthropic_embedding": "Claude（Anthropic）官方 API 不提供 embeddings 接口，向量模型请选择 OpenAI、硅基流动、通义千问等供应商。",
+	"rag_wb_config_provider_ollama_hint": "Ollama 使用本地地址（默认 http://localhost:11434/v1），模型名按本机已拉取的模型填写；请确保服务端能访问该端口。",
 	"rag_wb_config_base_url": "接口地址",
 	"rag_wb_config_base_url_placeholder": "https://openrouter.ai/api/v1",
 	"rag_wb_config_model": "模型名",

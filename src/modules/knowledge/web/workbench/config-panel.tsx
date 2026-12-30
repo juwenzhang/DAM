@@ -652,11 +652,20 @@ export function ConfigPanel({
 											<p className="mt-1 text-[0.62rem] leading-4 text-(--sakura-deep)">
 												{m.rag_wb_config_provider_deepseek_embedding()}
 											</p>
+										) : providerId === "anthropic" && role === "embedding" ? (
+											<p className="mt-1 text-[0.62rem] leading-4 text-(--sakura-deep)">
+												{m.rag_wb_config_provider_anthropic_embedding()}
+											</p>
 										) : providerPreset && modelSuggestions.length === 0 ? (
 											<p className="mt-1 text-[0.62rem] leading-4 text-(--sakura-deep)">
 												{m.rag_wb_config_provider_no_suggestion()}
 											</p>
 										) : null}
+										{providerId === "ollama" && (
+											<p className="mt-1 text-[0.62rem] leading-4 text-(--ink-soft)">
+												{m.rag_wb_config_provider_ollama_hint()}
+											</p>
+										)}
 									</div>
 									<div className="mt-3 grid gap-3 md:grid-cols-2">
 										<div>

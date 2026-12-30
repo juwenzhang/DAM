@@ -26,8 +26,20 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
 		rerank: [],
 	},
 	{
+		id: "anthropic",
+		label: "Claude（Anthropic）",
+		baseUrl: "https://api.anthropic.com/v1",
+		chat: [
+			"claude-sonnet-4-20250514",
+			"claude-3-5-sonnet-latest",
+			"claude-3-5-haiku-latest",
+		],
+		embedding: [],
+		rerank: [],
+	},
+	{
 		id: "openai",
-		label: "OpenAI",
+		label: "OpenAI / GPT",
 		baseUrl: "https://api.openai.com/v1",
 		chat: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
 		embedding: ["text-embedding-3-small", "text-embedding-3-large"],
@@ -55,7 +67,7 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
 	},
 	{
 		id: "dashscope",
-		label: "通义千问 DashScope",
+		label: "通义千问 Qwen（DashScope）",
 		baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
 		chat: ["qwen-plus", "qwen-turbo", "qwen-max"],
 		embedding: ["text-embedding-v3"],
@@ -75,6 +87,22 @@ export const MODEL_PROVIDER_PRESETS: ModelProviderPreset[] = [
 		baseUrl: "https://api.moonshot.cn/v1",
 		chat: ["moonshot-v1-8k", "moonshot-v1-32k"],
 		embedding: [],
+		rerank: [],
+	},
+	{
+		id: "hunyuan",
+		label: "腾讯混元 Hunyuan",
+		baseUrl: "https://api.hunyuan.cloud.tencent.com/v1",
+		chat: ["hunyuan-turbos-latest", "hunyuan-turbo-latest", "hunyuan-lite"],
+		embedding: ["hunyuan-embedding"],
+		rerank: [],
+	},
+	{
+		id: "ollama",
+		label: "Ollama（本地）",
+		baseUrl: "http://localhost:11434/v1",
+		chat: ["qwen2.5:7b", "llama3.1:8b", "deepseek-r1:7b"],
+		embedding: ["bge-m3", "nomic-embed-text"],
 		rerank: [],
 	},
 ];

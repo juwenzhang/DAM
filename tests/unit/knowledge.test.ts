@@ -695,6 +695,28 @@ describe("custom rag storage", () => {
 		expect(view.storage.graphStoreHost).toBe("neo.example.com:7474");
 		expect(JSON.stringify(view)).not.toContain("neo4j:secret");
 		expect(inferProvider("https://api.deepseek.com/v1")).toBe("deepseek");
+		expect(inferProvider("https://api.anthropic.com/v1")).toBe("anthropic");
+		expect(inferProvider("https://api.hunyuan.cloud.tencent.com/v1")).toBe(
+			"hunyuan",
+		);
+		expect(inferProvider("http://localhost:11434/v1")).toBe("ollama");
+	});
+
+	test("allows private model hosts only when explicitly enabled", async () => {
+		const { assertHostAllowed } = await import(
+			"@dam/server-kit/security/remote-network"
+		);
+		await expect(assertHostAllowed("localhost")).rejects.toThrow(/本地/);
+		await expect(assertHostAllowed("127.0.0.1")).rejects.toThrow(/本地/);
+		await expect(
+			assertHostAllowed("localhost", { allowPrivate: true }),
+		).resolves.toBeUndefined();
+		await expect(
+			assertHostAllowed("127.0.0.1", { allowPrivate: true }),
+		).resolves.toBeUndefined();
+		await expect(
+			assertHostAllowed("metadata.google.internal", { allowPrivate: true }),
+		).rejects.toThrow(/本地/);
 	});
 
 	test("extracts bounded graph terms for chunks and queries", () => {

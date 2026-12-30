@@ -151,6 +151,14 @@ export function inferProvider(baseUrl: string): string {
 		if (host.endsWith("openrouter.ai")) return "openrouter";
 		if (host.endsWith("siliconflow.cn")) return "siliconflow";
 		if (host.endsWith("deepseek.com")) return "deepseek";
+		if (host.endsWith("anthropic.com")) return "anthropic";
+		if (host.includes("hunyuan")) return "hunyuan";
+		if (host.endsWith("dashscope.aliyuncs.com")) return "dashscope";
+		if (host.endsWith("moonshot.cn")) return "moonshot";
+		if (host.endsWith("bigmodel.cn")) return "zhipu";
+		if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+			return "ollama";
+		}
 		return host;
 	} catch {
 		return "custom";
@@ -533,7 +541,8 @@ export async function mergeWorkspaceConfig(
 			};
 		}
 		try {
-			await assertHostAllowed(parsed.hostname);
+			// 模型端点允许本地 / 内网地址（如自建 Ollama）；存储连接仍保持严格校验
+			await assertHostAllowed(parsed.hostname, { allowPrivate: true });
 		} catch (error) {
 			return {
 				ok: false,
@@ -651,27 +660,29 @@ export async function testModelConfig(
 ): Promise<RagModelTestResult> {
 	try {
 		const parsed = validateModelUrlSync(config.baseUrl);
-		await assertHostAllowed(parsed.hostname);
+		await assertHostAllowed(parsed.hostname, { allowPrivate: true });
 		if (!config.apiKey) {
 			return { ok: false, message: "缺少 API Key" };
 		}
 		if (role === "embedding") {
 			const result = await embedTexts(["ping"], config as EmbeddingConfig);
 			if (!result) {
-				let isDeepseek = false;
-				try {
-					isDeepseek = /(^|\.)deepseek\.com$/i.test(
-						new URL(config.baseUrl).hostname,
-					);
-				} catch {
-					isDeepseek = false;
+				const host = parsed.hostname.toLowerCase();
+				if (host.endsWith("deepseek.com")) {
+					return {
+						ok: false,
+						message:
+							"连接失败：DeepSeek 官方 API 目前不提供 embeddings 接口，向量模型请改用 OpenAI 兼容的 embedding 服务",
+					};
 				}
-				return {
-					ok: false,
-					message: isDeepseek
-						? "连接失败：DeepSeek 官方 API 目前不提供 embeddings 接口，向量模型请改用 OpenAI 兼容的 embedding 服务"
-						: "连接失败，请检查地址、密钥与模型名",
-				};
+				if (host.endsWith("anthropic.com")) {
+					return {
+						ok: false,
+						message:
+							"连接失败：Claude（Anthropic）官方 API 不提供 embeddings 接口，向量模型请改用 OpenAI 兼容的 embedding 服务",
+					};
+				}
+				return { ok: false, message: "连接失败，请检查地址、密钥与模型名" };
 			}
 			return { ok: true, message: `连接成功：${config.model}` };
 		}

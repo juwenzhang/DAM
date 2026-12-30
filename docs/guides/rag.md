@@ -43,7 +43,9 @@ loaders.server.ts 解析块 → chunking.ts 切分 → workspace embedding 模�
 - 必要模型：`chat`（对话）与 `embedding`（向量），缺少任一则工作区未就绪，Chat 与上传会被阻止并引导到配置页。
 - 可选模型：`rerank`（兼容 `/rerank` 接口）、`judge`（评测阶段）、`queryRewrite`（检索前改写问题）、`vision`（图片 / 扫描 PDF）、`video`、`audio`。
 - 每个角色可单独填写接口地址、模型名、API Key 与（对话类）`temperature`，支持「测试连接」。工作区未自定义时，`chat` / `embedding` 可回退平台环境变量（`OPENROUTER_API_KEY` 与 `EMBEDDING_API_KEY`）。
-- 模型供应商预设：配置页每个模型角色可先选择供应商（DeepSeek / OpenAI / OpenRouter / 硅基流动 / 通义千问 / 智谱 GLM / Moonshot / 自定义），自动填入接口地址与常用模型（可点选模型芯片或手动修改），选择 DeepSeek 作为向量模型时会提示其无 embeddings 接口。
+- 模型供应商预设：配置页每个模型角色可先选择供应商（Claude（Anthropic）/ OpenAI / GPT / DeepSeek / OpenRouter / 硅基流动 / 通义千问 Qwen / 智谱 GLM / Moonshot / 腾讯混元 / Ollama / 自定义），自动填入接口地址与常用模型（可点选模型芯片或手动修改），选择 DeepSeek 或 Claude 作为向量模型时会提示其无 embeddings 接口。
+- Claude 原生协议：`baseUrl` 指向 `anthropic.com` 时自动改用 Anthropic Messages API（`/v1/messages`、`x-api-key` + `anthropic-version`），支持非流式补全与 SSE 流式输出，`system` 消息自动拆分，连续同角色消息合并。
+- Ollama：预设为 `http://localhost:11434/v1`，模型端点校验允许本地 / 内网地址（如自建 Ollama），存储连接仍保持严格公网校验；模型名按本机已拉取的模型填写。
 - 接口地址统一为 OpenAI 兼容风格：`{baseUrl}/chat/completions`、`{baseUrl}/embeddings`、`{baseUrl}/rerank`；自动处理末尾斜杠与已包含完整路径的地址。
 - DeepSeek 兼容：`chat` / `judge` / `queryRewrite` 等对话角色可直接填 `https://api.deepseek.com` 或 `https://api.deepseek.com/v1`（兼容其 `deepseek-chat` / `deepseek-reasoner` 的 OpenAI 风格补全与 SSE 流式返回）；DeepSeek 官方暂不提供 embeddings 接口，`embedding` 需另配 OpenAI 兼容服务。
 - 测试连接：由服务端发起真实请求且不落库。对话 / 判定 / 改写 / 视觉等角色调用 `/chat/completions`（`Reply with: pong`，`max_tokens=128`、30s 超时，兼容输出思考过程的推理模型）；embedding 调用 `/embeddings` 发送 `ping`；rerank 调用 `/rerank`；失败返回统一提示，DeepSeek embedding 会提示无该接口。

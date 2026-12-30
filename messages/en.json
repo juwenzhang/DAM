@@ -1320,6 +1320,8 @@
 	"rag_wb_config_model_suggestions": "Common models",
 	"rag_wb_config_provider_no_suggestion": "This provider has no built-in model for this role; enter a model name manually.",
 	"rag_wb_config_provider_deepseek_embedding": "The official DeepSeek API does not provide embeddings; choose OpenAI, SiliconFlow, DashScope or another provider for embeddings.",
+	"rag_wb_config_provider_anthropic_embedding": "The official Claude (Anthropic) API does not provide embeddings; choose OpenAI, SiliconFlow, DashScope or another provider for embeddings.",
+	"rag_wb_config_provider_ollama_hint": "Ollama uses a local URL (default http://localhost:11434/v1); enter model names you have pulled locally and make sure the server can reach that port.",
 	"rag_wb_config_base_url": "Base URL",
 	"rag_wb_config_base_url_placeholder": "https://openrouter.ai/api/v1",
 	"rag_wb_config_model": "Model",
