@@ -16,6 +16,11 @@ export const MCP_PERMISSIONS = [
 	"posts:review",
 	"posts:delete",
 	"media:write",
+	"annual:read",
+	"annual:read_draft",
+	"annual:write",
+	"annual:publish",
+	"annual:delete",
 ] as const;
 
 export type McpPermission = (typeof MCP_PERMISSIONS)[number];
@@ -96,6 +101,42 @@ export const MCP_PERMISSION_META: Record<McpPermission, McpPermissionMeta> = {
 		labelEn: "Upload media",
 		description: "向 ImageKit 的 dam-* 目录上传图片 / 文件。",
 		descriptionEn: "Upload images and files into ImageKit dam-* folders.",
+	},
+	"annual:read": {
+		key: "annual:read",
+		label: "读取已发布年度总结",
+		labelEn: "Read published annual reports",
+		description: "列出并读取已发布的公开年度总结。",
+		descriptionEn: "List and read published public annual reports.",
+	},
+	"annual:read_draft": {
+		key: "annual:read_draft",
+		label: "查看年度总结草稿与私密板块",
+		labelEn: "Read annual drafts and private sections",
+		description: "查看草稿、未发布年度总结以及标记为私密的板块。",
+		descriptionEn:
+			"View drafts, unpublished annual reports and private sections.",
+	},
+	"annual:write": {
+		key: "annual:write",
+		label: "创建 / 编辑年度总结",
+		labelEn: "Create and edit annual reports",
+		description: "创建年度总结、更新基础信息与板块内容。",
+		descriptionEn: "Create annual reports and update metadata or sections.",
+	},
+	"annual:publish": {
+		key: "annual:publish",
+		label: "发布年度总结",
+		labelEn: "Publish annual reports",
+		description: "把年度总结发布到 /blog/annual 供访客查看。",
+		descriptionEn: "Publish annual reports to /blog/annual for visitors.",
+	},
+	"annual:delete": {
+		key: "annual:delete",
+		label: "删除年度总结",
+		labelEn: "Delete annual reports",
+		description: "永久删除某一年度的年度总结及其全部板块。",
+		descriptionEn: "Permanently delete an annual report and all its sections.",
 	},
 };
 
@@ -299,6 +340,96 @@ export const BLOG_MCP_TOOLS: BlogMcpToolInfo[] = [
 
 export function getBlogMcpToolInfo(name: string): BlogMcpToolInfo | undefined {
 	return BLOG_MCP_TOOLS.find((tool) => tool.name === name);
+}
+
+/** 年度总结 MCP 工具元数据（与博客工具共用元数据结构） */
+export type AnnualMcpToolInfo = BlogMcpToolInfo;
+
+export const ANNUAL_MCP_TOOLS: AnnualMcpToolInfo[] = [
+	{
+		name: "list_annual_reports",
+		title: "年度总结列表",
+		titleEn: "List annual reports",
+		description:
+			"列出年度总结，默认只返回已发布公开报告；includeDrafts=true 需要 annual:read_draft。",
+		descriptionEn:
+			"List annual reports. Returns published public reports by default; includeDrafts=true requires annual:read_draft.",
+		permission: "annual:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "get_annual_report",
+		title: "年度总结详情",
+		titleEn: "Get annual report",
+		description:
+			"按 year 获取年度总结详情（含板块 Markdown 原文与结构化条目）；草稿与私密板块需要 annual:read_draft。",
+		descriptionEn:
+			"Get an annual report by year, including section markdown and structured items. Drafts and private sections require annual:read_draft.",
+		permission: "annual:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "create_annual_report",
+		title: "创建年度总结",
+		titleEn: "Create annual report",
+		description:
+			"创建指定年份的年度总结草稿，可同时写入基础信息、关键词与板块列表（sections）。年份已存在时会报错。",
+		descriptionEn:
+			"Create a draft annual report for a year with metadata, keywords and optional sections. Errors if the year already exists.",
+		permission: "annual:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "update_annual_report",
+		title: "更新年度总结",
+		titleEn: "Update annual report",
+		description:
+			"更新指定年份年度总结的标题、摘要、关键词、封面、可见性；传 sections 时会整体替换全部板块。",
+		descriptionEn:
+			"Update title, summary, keywords, cover or visibility for a year; passing sections replaces all sections.",
+		permission: "annual:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "upsert_annual_section",
+		title: "新增 / 更新年度板块",
+		titleEn: "Upsert annual section",
+		description:
+			"按 key 新增或更新单个板块，可设置类型、标题、Markdown 正文、结构化 items、可见性与排序，不影响其他板块。",
+		descriptionEn:
+			"Add or update a single section by key with kind, title, markdown body, structured items, visibility and order without touching other sections.",
+		permission: "annual:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "publish_annual_report",
+		title: "发布年度总结",
+		titleEn: "Publish annual report",
+		description: "把指定年份的年度总结发布到 /blog/annual。",
+		descriptionEn: "Publish the annual report for a year to /blog/annual.",
+		permission: "annual:publish",
+		supportsIdempotency: true,
+	},
+	{
+		name: "delete_annual_report",
+		title: "删除年度总结",
+		titleEn: "Delete annual report",
+		description:
+			"永久删除指定年份的年度总结及全部板块，必须显式传 confirm=true。",
+		descriptionEn:
+			"Permanently delete an annual report and all sections; requires explicit confirm=true.",
+		permission: "annual:delete",
+		destructive: true,
+		supportsIdempotency: true,
+	},
+];
+
+export function getAnnualMcpToolInfo(
+	name: string,
+): AnnualMcpToolInfo | undefined {
+	return ANNUAL_MCP_TOOLS.find((tool) => tool.name === name);
 }
 
 const PERMISSION_SET = new Set<string>(MCP_PERMISSIONS);

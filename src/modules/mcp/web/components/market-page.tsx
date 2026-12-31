@@ -1,10 +1,14 @@
-import { BLOG_MCP_TOOLS } from "@dam/contracts/mcp/permissions";
+import {
+	ANNUAL_MCP_TOOLS,
+	BLOG_MCP_TOOLS,
+} from "@dam/contracts/mcp/permissions";
 import { Link } from "@tanstack/react-router";
 import {
 	ArrowRight,
 	BookOpen,
 	Bot,
 	Boxes,
+	CalendarRange,
 	Database,
 	Github,
 	Network,
@@ -32,8 +36,9 @@ import {
 	VECTOR_TOOLS,
 } from "#/modules/mcp/servers/vector/tools";
 
-const SUITE_COUNT = 6;
+const SUITE_COUNT = 7;
 const BLOG_TOOL_COUNT = BLOG_MCP_TOOLS.length;
+const ANNUAL_TOOL_COUNT = ANNUAL_MCP_TOOLS.length;
 const TOTAL_ENGINES =
 	DB_TYPES.length +
 	MQ_ENGINES.length +
@@ -80,6 +85,19 @@ export function McpMarketPage() {
 			tags: BLOG_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
 			extraCount: BLOG_TOOL_COUNT - 6,
 			footer: m.mcp_market_tools_count({ count: `${BLOG_TOOL_COUNT}` }),
+		},
+		{
+			key: "annual",
+			to: "/about/projects/mcp/annual" as const,
+			Icon: CalendarRange,
+			title: m.mcp_market_annual_title(),
+			tagline: m.mcp_market_annual_tagline(),
+			desc: m.mcp_market_annual_desc(),
+			badge: m.mcp_market_blog_badge(),
+			endpoint: "/api/annual",
+			tags: ANNUAL_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
+			extraCount: ANNUAL_TOOL_COUNT - 6,
+			footer: m.mcp_market_tools_count({ count: `${ANNUAL_TOOL_COUNT}` }),
 		},
 		{
 			key: "github",

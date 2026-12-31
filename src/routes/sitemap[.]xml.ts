@@ -37,9 +37,15 @@ async function buildSitemap(): Promise<string> {
 	const entries: SitemapEntry[] = [
 		{ path: "/", changefreq: "weekly", priority: "1.0" },
 		{ path: "/blog", changefreq: "weekly", priority: "0.9" },
+		{ path: "/blog/annual", changefreq: "weekly", priority: "0.8" },
 		{ path: "/about/projects/github", changefreq: "weekly", priority: "0.9" },
 		{ path: "/about/projects/mcp", changefreq: "weekly", priority: "0.8" },
 		{ path: "/about/projects/mcp/blog", changefreq: "weekly", priority: "0.8" },
+		{
+			path: "/about/projects/mcp/annual",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
 		{
 			path: "/about/projects/mcp/github",
 			changefreq: "weekly",

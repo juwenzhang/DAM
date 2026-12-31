@@ -3,6 +3,7 @@ import {
 	localizedPostTitle,
 } from "@dam/domain/blog/post";
 import { createFileRoute } from "@tanstack/react-router";
+import { BlogTabs } from "#/components/layout/BlogTabs";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { BlogListSkeleton } from "#/components/layout/RouteStates";
 import { StatStrip } from "#/components/layout/StatStrip";
@@ -82,6 +83,7 @@ function BlogIndex() {
 					</>
 				}
 			/>
+			<BlogTabs active="posts" />
 			<StatStrip items={stats} delay={140} />
 			<main className="rise-in mt-10" style={{ animationDelay: "180ms" }}>
 				<BlogBrowser initialResult={result} />
