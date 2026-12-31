@@ -706,6 +706,59 @@ model RagConversation {
   @@map("rag_conversations")
 }
 
+enum AnnualReportStatus {
+  DRAFT     @map("draft")
+  PUBLISHED @map("published")
+}
+
+enum AnnualSectionVisibility {
+  PUBLIC  @map("public")
+  PRIVATE @map("private")
+}
+
+model AnnualReport {
+  id             String                 @id @default(uuid()) @db.Uuid
+  year           Int                    @unique
+  slug           String                 @unique
+  title          String
+  titleEn        String                 @default("") @map("title_en")
+  summary        String                 @default("")
+  summaryEn      String                 @default("") @map("summary_en")
+  keywords       Json                   @default("[]")
+  coverImagePath String?                @map("cover_image_path")
+  status         AnnualReportStatus     @default(DRAFT)
+  visibility     PostVisibility         @default(PUBLIC)
+  publishedAt    DateTime?              @map("published_at")
+  authorLogin    String?                @map("author_login")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  updatedAt      DateTime               @updatedAt @map("updated_at")
+  sections       AnnualReportSection[]
+
+  @@index([status, visibility])
+  @@map("annual_reports")
+}
+
+model AnnualReportSection {
+  id         String                  @id @default(uuid()) @db.Uuid
+  reportId   String                  @map("report_id") @db.Uuid
+  report     AnnualReport            @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  key        String
+  kind       String                  @default("custom")
+  title      String
+  titleEn    String                  @default("") @map("title_en")
+  body       String                  @default("")
+  bodyEn     String                  @default("") @map("body_en")
+  items      Json                    @default("[]")
+  visibility AnnualSectionVisibility @default(PUBLIC)
+  sortOrder  Int                     @default(0) @map("sort_order")
+  createdAt  DateTime                @default(now()) @map("created_at")
+  updatedAt  DateTime                @updatedAt @map("updated_at")
+
+  @@unique([reportId, key])
+  @@index([reportId, sortOrder])
+  @@map("annual_report_sections")
+}
+
 model RagMessage {
   id             String          @id @default(uuid()) @db.Uuid
   conversationId String          @map("conversation_id") @db.Uuid

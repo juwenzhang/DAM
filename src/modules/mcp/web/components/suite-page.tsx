@@ -3,6 +3,7 @@ import {
 	ArrowLeft,
 	BookOpen,
 	Boxes,
+	CalendarRange,
 	Database,
 	Github,
 	Network,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { useM } from "#/lib/locale";
+import { AnnualMcpPanel } from "#/modules/mcp/servers/annual/panel";
 import { BlogMcpPanel } from "#/modules/mcp/servers/blog/panel";
 import { DatabaseMcpPanel } from "#/modules/mcp/servers/database/panel";
 import { GithubMcpPanel } from "#/modules/mcp/servers/github/panel";
@@ -19,6 +21,7 @@ import { VectorMcpPanel } from "#/modules/mcp/servers/vector/panel";
 
 type SuiteKey =
 	| "blog"
+	| "annual"
 	| "github"
 	| "database"
 	| "mq"
@@ -39,6 +42,14 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			tagline: m.mcp_market_blog_tagline(),
 			badge: m.mcp_market_blog_badge(),
 			icon: BookOpen,
+		},
+		{
+			key: "annual" as const,
+			to: "/about/projects/mcp/annual" as const,
+			label: m.mcp_market_annual_title(),
+			tagline: m.mcp_market_annual_tagline(),
+			badge: m.mcp_market_blog_badge(),
+			icon: CalendarRange,
 		},
 		{
 			key: "github" as const,
@@ -148,6 +159,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-8">
 				{suite === "blog" && <BlogMcpPanel />}
+				{suite === "annual" && <AnnualMcpPanel />}
 				{suite === "github" && <GithubMcpPanel />}
 				{suite === "database" && <DatabaseMcpPanel />}
 				{suite === "mq" && <MqMcpPanel />}

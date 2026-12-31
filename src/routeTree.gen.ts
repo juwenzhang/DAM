@@ -47,6 +47,7 @@ import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
 import { Route as AccountMcpApiKeysRouteImport } from './routes/account/mcp/api-keys'
 import { Route as AccountMcpPermissionsRouteImport } from './routes/account/mcp/permissions'
 import { Route as AccountMcpTokensRouteImport } from './routes/account/mcp/tokens'
+import { Route as ApimcpAnnualRouteImport } from './routes/api/(mcp)/annual'
 import { Route as ApimcpBlogRouteImport } from './routes/api/(mcp)/blog'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
@@ -68,10 +69,12 @@ import { Route as ApiV1ReviewsRouteImport } from './routes/api/v1/reviews'
 import { Route as ApiV1ShareLinksRouteImport } from './routes/api/v1/share-links'
 import { Route as ApiV1SiteRouteImport } from './routes/api/v1/site'
 import { Route as ApiV1UsersRouteImport } from './routes/api/v1/users'
+import { Route as BlogAnnualIndexRouteImport } from './routes/blog/annual/index'
 import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
 import { Route as AboutProjectsOwnerRepoRouteRouteImport } from './routes/about/projects/$owner/$repo/route'
 import { Route as AboutProjectsGithubIndexRouteImport } from './routes/about/projects/github/index'
 import { Route as AboutProjectsMcpIndexRouteImport } from './routes/about/projects/mcp/index'
+import { Route as AboutProjectsMcpAnnualRouteImport } from './routes/about/projects/mcp/annual'
 import { Route as AboutProjectsMcpBlogRouteImport } from './routes/about/projects/mcp/blog'
 import { Route as AboutProjectsMcpDatabaseRouteImport } from './routes/about/projects/mcp/database'
 import { Route as AboutProjectsMcpGithubRouteImport } from './routes/about/projects/mcp/github'
@@ -298,6 +301,11 @@ const AccountMcpTokensRoute = AccountMcpTokensRouteImport.update({
   path: '/tokens',
   getParentRoute: () => AccountMcpRouteRoute,
 } as any)
+const ApimcpAnnualRoute = ApimcpAnnualRouteImport.update({
+  id: '/api/(mcp)/annual',
+  path: '/api/annual',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApimcpBlogRoute = ApimcpBlogRouteImport.update({
   id: '/api/(mcp)/blog',
   path: '/api/blog',
@@ -403,6 +411,11 @@ const ApiV1UsersRoute = ApiV1UsersRouteImport.update({
   path: '/api/v1/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogAnnualIndexRoute = BlogAnnualIndexRouteImport.update({
+  id: '/annual/',
+  path: '/annual/',
+  getParentRoute: () => BlogRouteRoute,
+} as any)
 const BlogEditSlugRoute = BlogEditSlugRouteImport.update({
   id: '/edit/$slug',
   path: '/edit/$slug',
@@ -423,6 +436,11 @@ const AboutProjectsGithubIndexRoute =
 const AboutProjectsMcpIndexRoute = AboutProjectsMcpIndexRouteImport.update({
   id: '/mcp/',
   path: '/mcp/',
+  getParentRoute: () => AboutProjectsRouteRoute,
+} as any)
+const AboutProjectsMcpAnnualRoute = AboutProjectsMcpAnnualRouteImport.update({
+  id: '/mcp/annual',
+  path: '/mcp/annual',
   getParentRoute: () => AboutProjectsRouteRoute,
 } as any)
 const AboutProjectsMcpBlogRoute = AboutProjectsMcpBlogRouteImport.update({
@@ -652,6 +670,7 @@ export interface FileRoutesByFullPath {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/annual': typeof ApimcpAnnualRoute
   '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
@@ -676,7 +695,9 @@ export interface FileRoutesByFullPath {
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects/': typeof AboutProjectsIndexRoute
   '/account/mcp/': typeof AccountMcpIndexRoute
+  '/blog/annual/': typeof BlogAnnualIndexRoute
   '/about/projects/$owner/$repo': typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
@@ -747,6 +768,7 @@ export interface FileRoutesByTo {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/annual': typeof ApimcpAnnualRoute
   '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
   '/api/github': typeof ApimcpGithubRoute
@@ -771,6 +793,8 @@ export interface FileRoutesByTo {
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects': typeof AboutProjectsIndexRoute
   '/account/mcp': typeof AccountMcpIndexRoute
+  '/blog/annual': typeof BlogAnnualIndexRoute
+  '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
@@ -845,6 +869,7 @@ export interface FileRoutesById {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/(mcp)/annual': typeof ApimcpAnnualRoute
   '/api/(mcp)/blog': typeof ApimcpBlogRoute
   '/api/(mcp)/database': typeof ApimcpDatabaseRoute
   '/api/(mcp)/github': typeof ApimcpGithubRoute
@@ -869,7 +894,9 @@ export interface FileRoutesById {
   '/blog/edit/$slug': typeof BlogEditSlugRoute
   '/about/projects/': typeof AboutProjectsIndexRoute
   '/account/mcp/': typeof AccountMcpIndexRoute
+  '/blog/annual/': typeof BlogAnnualIndexRoute
   '/about/projects/$owner/$repo': typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
@@ -946,6 +973,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/annual'
     | '/api/blog'
     | '/api/database'
     | '/api/github'
@@ -970,7 +998,9 @@ export interface FileRouteTypes {
     | '/blog/edit/$slug'
     | '/about/projects/'
     | '/account/mcp/'
+    | '/blog/annual/'
     | '/about/projects/$owner/$repo'
+    | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
     | '/about/projects/mcp/github'
@@ -1041,6 +1071,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/annual'
     | '/api/blog'
     | '/api/database'
     | '/api/github'
@@ -1065,6 +1096,8 @@ export interface FileRouteTypes {
     | '/blog/edit/$slug'
     | '/about/projects'
     | '/account/mcp'
+    | '/blog/annual'
+    | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
     | '/about/projects/mcp/github'
@@ -1138,6 +1171,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/(mcp)/annual'
     | '/api/(mcp)/blog'
     | '/api/(mcp)/database'
     | '/api/(mcp)/github'
@@ -1162,7 +1196,9 @@ export interface FileRouteTypes {
     | '/blog/edit/$slug'
     | '/about/projects/'
     | '/account/mcp/'
+    | '/blog/annual/'
     | '/about/projects/$owner/$repo'
+    | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
     | '/about/projects/mcp/github'
@@ -1226,6 +1262,7 @@ export interface RootRouteChildren {
   ToolsRagRoute: typeof ToolsRagRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
+  ApimcpAnnualRoute: typeof ApimcpAnnualRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
   ApimcpGithubRoute: typeof ApimcpGithubRoute
@@ -1521,6 +1558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountMcpTokensRouteImport
       parentRoute: typeof AccountMcpRouteRoute
     }
+    '/api/(mcp)/annual': {
+      id: '/api/(mcp)/annual'
+      path: '/api/annual'
+      fullPath: '/api/annual'
+      preLoaderRoute: typeof ApimcpAnnualRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/(mcp)/blog': {
       id: '/api/(mcp)/blog'
       path: '/api/blog'
@@ -1668,6 +1712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1UsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/annual/': {
+      id: '/blog/annual/'
+      path: '/annual'
+      fullPath: '/blog/annual/'
+      preLoaderRoute: typeof BlogAnnualIndexRouteImport
+      parentRoute: typeof BlogRouteRoute
+    }
     '/blog/edit/$slug': {
       id: '/blog/edit/$slug'
       path: '/edit/$slug'
@@ -1694,6 +1745,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/about/projects/mcp/'
       preLoaderRoute: typeof AboutProjectsMcpIndexRouteImport
+      parentRoute: typeof AboutProjectsRouteRoute
+    }
+    '/about/projects/mcp/annual': {
+      id: '/about/projects/mcp/annual'
+      path: '/mcp/annual'
+      fullPath: '/about/projects/mcp/annual'
+      preLoaderRoute: typeof AboutProjectsMcpAnnualRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
     }
     '/about/projects/mcp/blog': {
@@ -1985,6 +2043,7 @@ interface AboutProjectsRouteRouteChildren {
   AboutProjectsMaterialIconsRoute: typeof AboutProjectsMaterialIconsRoute
   AboutProjectsIndexRoute: typeof AboutProjectsIndexRoute
   AboutProjectsOwnerRepoRouteRoute: typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  AboutProjectsMcpAnnualRoute: typeof AboutProjectsMcpAnnualRoute
   AboutProjectsMcpBlogRoute: typeof AboutProjectsMcpBlogRoute
   AboutProjectsMcpDatabaseRoute: typeof AboutProjectsMcpDatabaseRoute
   AboutProjectsMcpGithubRoute: typeof AboutProjectsMcpGithubRoute
@@ -2001,6 +2060,7 @@ const AboutProjectsRouteRouteChildren: AboutProjectsRouteRouteChildren = {
   AboutProjectsIndexRoute: AboutProjectsIndexRoute,
   AboutProjectsOwnerRepoRouteRoute:
     AboutProjectsOwnerRepoRouteRouteWithChildren,
+  AboutProjectsMcpAnnualRoute: AboutProjectsMcpAnnualRoute,
   AboutProjectsMcpBlogRoute: AboutProjectsMcpBlogRoute,
   AboutProjectsMcpDatabaseRoute: AboutProjectsMcpDatabaseRoute,
   AboutProjectsMcpGithubRoute: AboutProjectsMcpGithubRoute,
@@ -2040,6 +2100,7 @@ interface BlogRouteRouteChildren {
   BlogReviewRoute: typeof BlogReviewRoute
   BlogIndexRoute: typeof BlogIndexRoute
   BlogEditSlugRoute: typeof BlogEditSlugRoute
+  BlogAnnualIndexRoute: typeof BlogAnnualIndexRoute
 }
 
 const BlogRouteRouteChildren: BlogRouteRouteChildren = {
@@ -2048,6 +2109,7 @@ const BlogRouteRouteChildren: BlogRouteRouteChildren = {
   BlogReviewRoute: BlogReviewRoute,
   BlogIndexRoute: BlogIndexRoute,
   BlogEditSlugRoute: BlogEditSlugRoute,
+  BlogAnnualIndexRoute: BlogAnnualIndexRoute,
 }
 
 const BlogRouteRouteWithChildren = BlogRouteRoute._addFileChildren(
@@ -2232,6 +2294,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsRagRoute: ToolsRagRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
+  ApimcpAnnualRoute: ApimcpAnnualRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
   ApimcpGithubRoute: ApimcpGithubRoute,
