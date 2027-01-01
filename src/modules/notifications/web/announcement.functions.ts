@@ -146,6 +146,22 @@ export const cancelAnnouncementFn = createServerFn({ method: "POST" })
 		};
 	});
 
+export const retryAnnouncementFn = createServerFn({ method: "POST" })
+	.validator((data: unknown) => {
+		const parsed = idSchema.safeParse(data);
+		if (!parsed.success) throw new Error("无效的通知消息 ID");
+		return parsed.data;
+	})
+	.handler(async (ctx) => {
+		const { requireOwnerActor } = await import(
+			"#/modules/auth/application/actor.service.server"
+		);
+		const { retryAnnouncementForActor } = await import(
+			"#/modules/notifications/application/announcement.service.server"
+		);
+		return retryAnnouncementForActor(await requireOwnerActor(), ctx.data.id);
+	});
+
 const previewAnnouncementInputSchema = z.object({
 	draft: z.record(z.string(), z.unknown()),
 });

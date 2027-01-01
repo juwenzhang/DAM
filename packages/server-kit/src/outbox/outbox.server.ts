@@ -4,6 +4,7 @@ import {
 	type Prisma,
 } from "@dam/server-kit/generated/prisma/client";
 import { getPrisma } from "../db/prisma.server";
+import { OutboxPermanentError } from "./errors.server";
 
 export interface EnqueueOutboxInput {
 	type: string;
@@ -116,6 +117,7 @@ export async function processOutboxBatch(
 				where: { id: event.id },
 				data: {
 					status: OutboxStatus.FAILED,
+					permanentFailure: true,
 					lockedAt: null,
 					lastError: `Unknown outbox event type: ${event.type}`,
 				},
@@ -137,13 +139,15 @@ export async function processOutboxBatch(
 			});
 			published += 1;
 		} catch (error) {
-			const retryable = attempts < event.maxAttempts;
+			const permanent = error instanceof OutboxPermanentError;
+			const retryable = !permanent && attempts < event.maxAttempts;
 			await prisma.outboxEvent.update({
 				where: { id: event.id },
 				data: {
 					status: retryable ? OutboxStatus.PENDING : OutboxStatus.FAILED,
 					lockedAt: null,
 					lastError: errorMessage(error),
+					...(permanent ? { permanentFailure: true } : {}),
 					...(retryable
 						? { availableAt: new Date(Date.now() + retryDelayMs(attempts)) }
 						: {}),

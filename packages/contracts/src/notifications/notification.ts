@@ -25,4 +25,4 @@ export interface NotificationView {
 export type NotificationEmailResult =
 	| { status: "sent"; id?: string }
 	| { status: "skipped"; reason: string }
-	| { status: "failed"; error: string };
+	| { status: "failed"; error: string; retryable?: boolean };

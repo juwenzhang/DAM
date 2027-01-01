@@ -11,6 +11,7 @@ rstest.mock("@dam/notifications/outbox.server", () => ({
 
 rstest.mock("@dam/notifications/announcement.server", () => ({
 	refreshAnnouncementDispatchState: rstest.fn(),
+	retryFailedAnnouncementEmails: rstest.fn(),
 }));
 
 rstest.mock("@dam/notifications/email.server", () => ({
@@ -37,7 +38,10 @@ rstest.mock("#/modules/auth/application/auth.service.server", () => ({
 }));
 
 import { ActorForbiddenError } from "@dam/contracts/auth/actor";
-import { refreshAnnouncementDispatchState } from "@dam/notifications/announcement.server";
+import {
+	refreshAnnouncementDispatchState,
+	retryFailedAnnouncementEmails,
+} from "@dam/notifications/announcement.server";
 import { sendAnnouncementEmail } from "@dam/notifications/email.server";
 import { scheduleNotificationEmailOutbox } from "@dam/notifications/outbox.server";
 import { getPrisma } from "@dam/server-kit/db/prisma.server";
@@ -60,6 +64,7 @@ import {
 	getAnnouncementForActor,
 	listAnnouncements,
 	previewAnnouncement,
+	retryAnnouncementForActor,
 	sendAnnouncement,
 	sendAnnouncementTest,
 	updateAnnouncement,
@@ -74,6 +79,7 @@ import {
 const getPrismaMock = rstest.mocked(getPrisma);
 const createNotificationMock = rstest.mocked(createNotification);
 const refreshDispatchMock = rstest.mocked(refreshAnnouncementDispatchState);
+const retryFailedMock = rstest.mocked(retryFailedAnnouncementEmails);
 const sendAnnouncementEmailMock = rstest.mocked(sendAnnouncementEmail);
 const scheduleOutboxMock = rstest.mocked(scheduleNotificationEmailOutbox);
 const enqueueOutboxMock = rstest.mocked(enqueueOutboxEvent);
@@ -211,7 +217,14 @@ function createPrismaHarness(initial: AnnouncementRow[] = []) {
 			),
 			updateMany: rstest.fn(
 				async (args: {
-					where: { id: string; status?: { in: string[] } };
+					where: {
+						id: string;
+						status?: { in: string[] };
+						OR?: Array<{
+							status?: { in: string[] } | string;
+							failedCount?: { gt: number };
+						}>;
+					};
 					data: Partial<AnnouncementRow>;
 				}) => {
 					const existing = announcements.get(args.where.id);
@@ -219,6 +232,24 @@ function createPrismaHarness(initial: AnnouncementRow[] = []) {
 					const allowed = args.where.status?.in;
 					if (allowed && !allowed.includes(existing.status)) {
 						return { count: 0 };
+					}
+					if (args.where.OR) {
+						const matched = args.where.OR.some((branch) => {
+							const status = branch.status;
+							if (typeof status === "string") {
+								if (existing.status !== status) return false;
+							} else if (status?.in) {
+								if (!status.in.includes(existing.status)) return false;
+							}
+							if (
+								branch.failedCount?.gt !== undefined &&
+								existing.failedCount <= branch.failedCount.gt
+							) {
+								return false;
+							}
+							return true;
+						});
+						if (!matched) return { count: 0 };
 					}
 					announcements.set(existing.id, { ...existing, ...args.data });
 					return { count: 1 };
@@ -317,6 +348,7 @@ describe("announcement.service", () => {
 			pending: 0,
 			status: AnnouncementStatus.SENT,
 		} as never);
+		retryFailedMock.mockResolvedValue(0);
 		sendAnnouncementEmailMock.mockResolvedValue({
 			status: "sent",
 			id: "email-1",
@@ -556,6 +588,86 @@ describe("announcement.service", () => {
 		expect(emptyAudience.announcements.get("ann-1")?.status).toBe(
 			AnnouncementStatus.DRAFT,
 		);
+	});
+
+	test("重试失败收件人：优先重放失败邮件事件", async () => {
+		const { prisma } = createPrismaHarness([
+			makeAnnouncementRow({
+				status: AnnouncementStatus.SENT,
+				failedCount: 1,
+				sentCount: 1,
+				recipientCount: 2,
+			}),
+		]);
+		getPrismaMock.mockReturnValue(prisma as never);
+		retryFailedMock.mockResolvedValueOnce(2);
+
+		const result = await retryAnnouncementForActor(ownerActor, "ann-1");
+		expect(result).toMatchObject({
+			requeued: 2,
+			redispatched: false,
+			announcement: { id: "ann-1", status: "sent" },
+		});
+		expect(retryFailedMock).toHaveBeenCalledWith("ann-1");
+		expect(prisma.user.findMany).not.toHaveBeenCalled();
+	});
+
+	test("重试失败收件人：没有历史失败事件时重新派发部分失败公告", async () => {
+		const { prisma, recipients } = createPrismaHarness([
+			makeAnnouncementRow({
+				status: AnnouncementStatus.SENT,
+				failedCount: 1,
+				sentCount: 1,
+				recipientCount: 1,
+			}),
+		]);
+		prisma.user.findMany.mockResolvedValue([
+			{
+				id: "u1",
+				githubLogin: "alice",
+				email: "alice@example.com",
+				role: SiteRole.USER,
+			},
+		]);
+		getPrismaMock.mockReturnValue(prisma as never);
+		retryFailedMock.mockResolvedValueOnce(0);
+
+		const result = await retryAnnouncementForActor(ownerActor, "ann-1");
+		expect(result.requeued).toBe(0);
+		expect(result.redispatched).toBe(true);
+		expect(prisma.user.findMany).toHaveBeenCalled();
+		expect(recipients).toHaveLength(1);
+		expect(enqueueOutboxMock).toHaveBeenCalled();
+	});
+
+	test("重试失败收件人：校验权限、状态与不存在", async () => {
+		const { prisma } = createPrismaHarness([
+			makeAnnouncementRow({
+				status: AnnouncementStatus.FAILED,
+				failedCount: 1,
+			}),
+			makeAnnouncementRow({
+				id: "ann-sent",
+				status: AnnouncementStatus.SENT,
+			}),
+			makeAnnouncementRow({
+				id: "ann-sending",
+				status: AnnouncementStatus.SENDING,
+			}),
+		]);
+		getPrismaMock.mockReturnValue(prisma as never);
+		await expect(
+			retryAnnouncementForActor(standardViewer, "ann-1"),
+		).rejects.toBeInstanceOf(ActorForbiddenError);
+		await expect(
+			retryAnnouncementForActor(ownerActor, "missing"),
+		).rejects.toBeInstanceOf(AnnouncementNotFoundError);
+		await expect(
+			retryAnnouncementForActor(ownerActor, "ann-sent"),
+		).rejects.toThrow("没有需要重试的失败收件人");
+		await expect(
+			retryAnnouncementForActor(ownerActor, "ann-sending"),
+		).rejects.toThrow("正在发送中");
 	});
 
 	test("取消定时与删除", async () => {

@@ -17,6 +17,7 @@ rstest.mock("#/modules/auth/application/api-key.service.server", () => ({
 	createApiKeyForActor: rstest.fn(),
 	getApiKeyOverviewForActor: rstest.fn(),
 	revokeApiKeyForActor: rstest.fn(),
+	updateApiKeyForActor: rstest.fn(),
 }));
 
 import { ActorForbiddenError } from "@dam/contracts/auth/actor";
@@ -26,6 +27,7 @@ import {
 	createApiKeyForActor,
 	getApiKeyOverviewForActor,
 	revokeApiKeyForActor,
+	updateApiKeyForActor,
 } from "#/modules/auth/application/api-key.service.server";
 import { resolveApiKeyActor } from "#/modules/auth/infrastructure/api-keys.server";
 import { Route as ApiKeyListRoute } from "#/routes/api/v1/api-keys";
@@ -44,6 +46,7 @@ const resolveApiKeyActorMock = rstest.mocked(resolveApiKeyActor);
 const createApiKeyForActorMock = rstest.mocked(createApiKeyForActor);
 const getApiKeyOverviewForActorMock = rstest.mocked(getApiKeyOverviewForActor);
 const revokeApiKeyForActorMock = rstest.mocked(revokeApiKeyForActor);
+const updateApiKeyForActorMock = rstest.mocked(updateApiKeyForActor);
 
 const listHandlers = getRouteHandlers(ApiKeyListRoute);
 const idHandlers = getRouteHandlers(ApiKeyIdRoute);
@@ -87,6 +90,7 @@ describe("/api/v1/api-keys", () => {
 		getApiKeyOverviewForActorMock.mockResolvedValue(overview as never);
 		createApiKeyForActorMock.mockResolvedValue(created as never);
 		revokeApiKeyForActorMock.mockResolvedValue(true);
+		updateApiKeyForActorMock.mockResolvedValue(overview.keys[0] as never);
 	});
 
 	test("GET requires auth and scope, allows any signed-in viewer for cookie auth", async () => {
@@ -318,5 +322,155 @@ describe("/api/v1/api-keys", () => {
 			params: { id: "key-1" },
 		});
 		expect(forbidden.status).toBe(403);
+	});
+
+	test("PATCH validates auth, scope, id, JSON and schema", async () => {
+		const unauthenticated = await idHandlers.PATCH({
+			request: jsonRequest("https://dam.test/api/v1/api-keys/key-1", "PATCH"),
+			params: { id: "key-1" },
+		});
+		expect(unauthenticated.status).toBe(401);
+
+		resolveApiKeyActorMock.mockResolvedValue(
+			makeApiKeyActor(["api-keys:read"]),
+		);
+		const denied = await idHandlers.PATCH({
+			request: new Request("https://dam.test/api/v1/api-keys/key-1", {
+				method: "PATCH",
+				headers: {
+					"content-type": "application/json",
+					authorization: "Bearer dam_key_valid",
+				},
+				body: JSON.stringify({ name: "New" }),
+			}),
+			params: { id: "key-1" },
+		});
+		expect(denied.status).toBe(403);
+		expect((await readJson(denied)).error).toMatchObject({
+			code: "insufficient_scope",
+			message: "API key lacks scope: api-keys:write",
+		});
+
+		resolveApiKeyActorMock.mockResolvedValue(null);
+		getRequestActorMock.mockResolvedValue(standardViewer);
+		const invalidId = await idHandlers.PATCH({
+			request: jsonRequest("https://dam.test/api/v1/api-keys/", "PATCH"),
+			params: { id: " " },
+		});
+		expect(invalidId.status).toBe(400);
+		expect((await readJson(invalidId)).error).toMatchObject({
+			code: "invalid_id",
+		});
+
+		const invalidJson = await idHandlers.PATCH({
+			request: jsonRequest(
+				"https://dam.test/api/v1/api-keys/key-1",
+				"PATCH",
+				"{",
+			),
+			params: { id: "key-1" },
+		});
+		expect(invalidJson.status).toBe(400);
+		expect((await readJson(invalidJson)).error).toMatchObject({
+			code: "invalid_json",
+		});
+
+		for (const body of [
+			{},
+			{ name: "" },
+			{ name: " " },
+			{ name: "x".repeat(65) },
+			{ scopes: [] },
+			{ scopes: ["posts:read", "nope"] },
+			{ name: 123 },
+		]) {
+			const invalid = await idHandlers.PATCH({
+				request: jsonRequest(
+					"https://dam.test/api/v1/api-keys/key-1",
+					"PATCH",
+					JSON.stringify(body),
+				),
+				params: { id: "key-1" },
+			});
+			expect(invalid.status).toBe(400);
+			expect((await readJson(invalid)).error).toMatchObject({
+				code: "invalid_body",
+			});
+		}
+		expect(updateApiKeyForActorMock).not.toHaveBeenCalled();
+	});
+
+	test("PATCH updates API keys and maps service results/errors", async () => {
+		getRequestActorMock.mockResolvedValue(standardViewer);
+		const ok = await idHandlers.PATCH({
+			request: jsonRequest(
+				"https://dam.test/api/v1/api-keys/key-1",
+				"PATCH",
+				JSON.stringify({
+					name: " Renamed ",
+					scopes: ["posts:read"],
+				}),
+			),
+			params: { id: " key-1 " },
+		});
+		expect(ok.status).toBe(200);
+		expect(ok.headers.get("Cache-Control")).toBe("private, no-store");
+		expect(ok.headers.get("Vary")).toBe("Cookie, Authorization");
+		expect(updateApiKeyForActorMock).toHaveBeenCalledWith(
+			standardViewer,
+			"key-1",
+			{ name: "Renamed", scopes: ["posts:read"] },
+		);
+		expect(await readJson(ok)).toMatchObject({
+			data: { apiKey: overview.keys[0] },
+		});
+
+		updateApiKeyForActorMock.mockResolvedValueOnce(null);
+		const missing = await idHandlers.PATCH({
+			request: jsonRequest(
+				"https://dam.test/api/v1/api-keys/missing",
+				"PATCH",
+				JSON.stringify({ name: "New" }),
+			),
+			params: { id: "missing" },
+		});
+		expect(missing.status).toBe(404);
+		expect((await readJson(missing)).error).toMatchObject({
+			code: "api_key_not_found",
+		});
+
+		updateApiKeyForActorMock.mockRejectedValueOnce(
+			new ActorForbiddenError("当前账号无权授予：users:write"),
+		);
+		const forbidden = await idHandlers.PATCH({
+			request: jsonRequest(
+				"https://dam.test/api/v1/api-keys/key-1",
+				"PATCH",
+				JSON.stringify({ scopes: ["users:write"] }),
+			),
+			params: { id: "key-1" },
+		});
+		expect(forbidden.status).toBe(403);
+		expect((await readJson(forbidden)).error).toMatchObject({
+			code: "forbidden",
+			message: "当前账号无权授予：users:write",
+		});
+
+		updateApiKeyForActorMock.mockRejectedValueOnce(
+			new Error("已撤销的 API Key 不可修改"),
+		);
+		const failed = await idHandlers.PATCH({
+			request: jsonRequest(
+				"https://dam.test/api/v1/api-keys/key-1",
+				"PATCH",
+				JSON.stringify({ name: "New" }),
+			),
+			params: { id: "key-1" },
+		});
+		expect(failed.status).toBe(400);
+		expect((await readJson(failed)).error).toMatchObject({
+			code: "request_failed",
+			message: "已撤销的 API Key 不可修改",
+		});
 	});
 });

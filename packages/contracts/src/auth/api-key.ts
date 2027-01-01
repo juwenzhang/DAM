@@ -125,7 +125,7 @@ export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
 	},
 	"api-keys:write": {
 		label: "管理 API Key",
-		description: "创建、撤销当前账号的 API Key",
+		description: "创建、修改名称与权限、撤销当前账号的 API Key",
 	},
 	"github:read": {
 		label: "读取 GitHub 数据",
@@ -160,6 +160,11 @@ export interface CreateApiKeyInput {
 	expiresInDays: number;
 }
 
+export interface UpdateApiKeyInput {
+	name?: string;
+	scopes?: string[];
+}
+
 export interface CreateApiKeyResult {
 	apiKey: ApiKeyView;
 	/** 明文 Token 只在创建时返回一次 */
@@ -172,15 +177,19 @@ export interface ApiKeyOverview {
 	allowedScopes: ApiKeyScope[];
 }
 
+export function isApiKeyScope(value: unknown): value is ApiKeyScope {
+	return (
+		typeof value === "string" &&
+		(API_KEY_SCOPES as readonly string[]).includes(value)
+	);
+}
+
 export function normalizeApiKeyScopes(value: unknown): ApiKeyScope[] {
 	if (!Array.isArray(value)) return [];
 	const seen = new Set<ApiKeyScope>();
 	for (const item of value) {
-		if (
-			typeof item === "string" &&
-			(API_KEY_SCOPES as readonly string[]).includes(item)
-		) {
-			seen.add(item as ApiKeyScope);
+		if (isApiKeyScope(item)) {
+			seen.add(item);
 		}
 	}
 	return Array.from(seen);

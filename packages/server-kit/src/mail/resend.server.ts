@@ -12,6 +12,15 @@ function normalizeFrom(from: string): string {
 	return `DAM <${trimmed}>`;
 }
 
+/** 判断 Resend 错误是否可重试：无状态码（网络 / 超时）、408、429 与 5xx 可重试，其余 4xx 视为永久失败 */
+export function isRetryableResendStatus(
+	statusCode: number | undefined,
+): boolean {
+	if (statusCode === undefined) return true;
+	if (statusCode === 408 || statusCode === 429) return true;
+	return statusCode >= 500;
+}
+
 /** Resend 邮件 Provider：使用托管模板发送通知邮件 */
 export function createResendMailProvider(
 	options: ResendMailProviderOptions,
@@ -49,6 +58,11 @@ export function createResendMailProvider(
 					return {
 						status: "failed",
 						error: `Resend ${error.statusCode ?? "error"} ${error.name}: ${error.message}`,
+						retryable: isRetryableResendStatus(
+							typeof error.statusCode === "number"
+								? error.statusCode
+								: undefined,
+						),
 					};
 				}
 				return { status: "sent", id: data?.id };
@@ -56,6 +70,7 @@ export function createResendMailProvider(
 				return {
 					status: "failed",
 					error: error instanceof Error ? error.message : "email failed",
+					retryable: true,
 				};
 			}
 		},
