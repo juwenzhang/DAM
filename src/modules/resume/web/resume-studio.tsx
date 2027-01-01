@@ -1,4 +1,5 @@
-import { validateAtsResume } from "@dam/domain/resume/ats";
+import { buildAtsText, validateAtsResume } from "@dam/domain/resume/ats";
+import { serializeResumeMarkdown } from "@dam/domain/resume/markdown";
 import {
 	cloneWorkspace,
 	createDefaultWorkspace,
@@ -20,7 +21,6 @@ import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	Check,
-	ClipboardCheck,
 	Download,
 	FileDown,
 	FileJson,
@@ -42,8 +42,20 @@ import {
 import { useLocale, useM } from "#/lib/locale";
 import { parseResumeWorkspace } from "../model/parse";
 import { buildResumeFromSiteProfile } from "../seed/resume-seed";
+import {
+	deleteResumeDraftFn,
+	getResumeDraftFn,
+	saveResumeDraftFn,
+} from "./functions";
 import { ResumeAtsPanel } from "./resume-ats-panel";
-import { ResumeEditor } from "./resume-editor";
+import {
+	applyExampleToWorkspace,
+	ResumeMarkdownEditor,
+	type ResumeNavKey,
+	ResumeSectionEditor,
+	ResumeSectionSidebar,
+	ResumeSopPanel,
+} from "./resume-editor";
 import { ResumePreview } from "./resume-preview";
 import "./resume.css";
 
@@ -59,7 +71,11 @@ type NoticeKey =
 	| "resume_status_cleared"
 	| "resume_status_copied"
 	| "resume_status_copy_failed"
-	| "resume_status_exported";
+	| "resume_status_exported"
+	| "resume_status_cloud_loaded"
+	| "resume_status_cloud_failed"
+	| "resume_status_markdown_applied"
+	| "resume_status_example_applied";
 
 function downloadFile(filename: string, content: string, mime: string): void {
 	const blob = new Blob([content], { type: mime });
@@ -103,6 +119,14 @@ function noticeText(m: ReturnType<typeof useM>, key: NoticeKey | null): string {
 			return m.resume_status_copy_failed();
 		case "resume_status_exported":
 			return m.resume_status_exported();
+		case "resume_status_cloud_loaded":
+			return m.resume_status_cloud_loaded();
+		case "resume_status_cloud_failed":
+			return m.resume_status_cloud_failed();
+		case "resume_status_markdown_applied":
+			return m.resume_status_markdown_applied();
+		case "resume_status_example_applied":
+			return m.resume_status_example_applied();
 		default:
 			return "";
 	}
@@ -118,11 +142,14 @@ export function ResumeStudio() {
 	const [past, setPast] = useState<ResumeWorkspace[]>([]);
 	const [future, setFuture] = useState<ResumeWorkspace[]>([]);
 	const [hydrated, setHydrated] = useState(false);
+	const [cloudReady, setCloudReady] = useState(false);
+	const [signedIn, setSignedIn] = useState(false);
 	const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
 		"idle",
 	);
 	const [notice, setNotice] = useState<NoticeKey | null>(null);
-	const [tab, setTab] = useState<"editor" | "ats">("editor");
+	const [active, setActive] = useState<ResumeNavKey>("basic");
+	const [sopSection, setSopSection] = useState<ResumeSectionId>("basic");
 	const [atsMode, setAtsMode] = useState(false);
 	const [sheetHeight, setSheetHeight] = useState(1123);
 
@@ -144,8 +171,39 @@ export function ResumeStudio() {
 
 	useEffect(() => {
 		if (!hydrated) return;
+		let cancelled = false;
+		void getResumeDraftFn()
+			.then((result) => {
+				if (cancelled) return;
+				setSignedIn(result.signedIn);
+				if (result.signedIn && result.workspace) {
+					workspaceRef.current = result.workspace;
+					setWorkspace(result.workspace);
+					setSaveState("saved");
+					setNotice("resume_status_cloud_loaded");
+				} else if (result.signedIn) {
+					void saveResumeDraftFn({ data: workspaceRef.current })
+						.then((saved) => {
+							if (saved.saved) setSaveState("saved");
+						})
+						.catch(() => setNotice("resume_status_cloud_failed"));
+				}
+			})
+			.catch(() => {
+				if (!cancelled) setNotice("resume_status_cloud_failed");
+			})
+			.finally(() => {
+				if (!cancelled) setCloudReady(true);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [hydrated]);
+
+	useEffect(() => {
+		if (!hydrated || !cloudReady) return;
 		setSaveState("saving");
-		const timer = window.setTimeout(() => {
+		const localTimer = window.setTimeout(() => {
 			try {
 				window.localStorage.setItem(
 					RESUME_STORAGE_KEY,
@@ -156,8 +214,20 @@ export function ResumeStudio() {
 				setSaveState("idle");
 			}
 		}, 350);
-		return () => window.clearTimeout(timer);
-	}, [workspace, hydrated]);
+		const cloudTimer = signedIn
+			? window.setTimeout(() => {
+					void saveResumeDraftFn({ data: workspace })
+						.then((result) => {
+							if (!result.saved) setNotice("resume_status_cloud_failed");
+						})
+						.catch(() => setNotice("resume_status_cloud_failed"));
+				}, 900)
+			: undefined;
+		return () => {
+			window.clearTimeout(localTimer);
+			if (cloudTimer !== undefined) window.clearTimeout(cloudTimer);
+		};
+	}, [workspace, hydrated, cloudReady, signedIn]);
 
 	useEffect(() => {
 		if (!notice) return;
@@ -282,6 +352,15 @@ export function ResumeStudio() {
 		applyChange((current) => ({ ...current, skillsMode }));
 	};
 
+	const handleAudienceChange = useCallback(
+		(audience: ResumeWorkspace["audience"]) => {
+			applyChange((current) =>
+				current.audience === audience ? current : { ...current, audience },
+			);
+		},
+		[applyChange],
+	);
+
 	const handleLoadSite = () => {
 		applyChange((current) => ({
 			...current,
@@ -293,6 +372,13 @@ export function ResumeStudio() {
 	const handleClear = () => {
 		applyChange((current) => ({ ...current, data: createEmptyResume() }));
 		setNotice("resume_status_cleared");
+	};
+
+	const handleDeleteCloudDraft = () => {
+		if (!signedIn) return;
+		void deleteResumeDraftFn().then(() => {
+			setNotice("resume_status_cleared");
+		});
 	};
 
 	const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -312,12 +398,22 @@ export function ResumeStudio() {
 		}
 	};
 
+	const baseName = () => workspace.data.name.trim() || "resume";
+
 	const handleExportJson = () => {
-		const base = workspace.data.name.trim() || "resume";
 		downloadFile(
-			`${base}.json`,
+			`${baseName()}.json`,
 			JSON.stringify(workspace, null, 2),
 			"application/json",
+		);
+		setNotice("resume_status_exported");
+	};
+
+	const handleExportMarkdown = () => {
+		downloadFile(
+			`${baseName()}.md`,
+			serializeResumeMarkdown(workspace, locale),
+			"text/markdown;charset=utf-8",
 		);
 		setNotice("resume_status_exported");
 	};
@@ -355,14 +451,30 @@ export function ResumeStudio() {
 	};
 
 	const handleDownloadAts = () => {
-		const base = workspace.data.name.trim() || "resume";
-		downloadFile(`${base}-ats.txt`, report.atsText, "text/plain;charset=utf-8");
+		downloadFile(
+			`${baseName()}-ats.txt`,
+			buildAtsText(
+				workspace.data,
+				workspace.sectionOrder,
+				workspace.skillsMode,
+				locale,
+			),
+			"text/plain;charset=utf-8",
+		);
+	};
+
+	const handleApplyExample = (sectionId: ResumeSectionId, markdown: string) => {
+		applyChange((current) =>
+			applyExampleToWorkspace(current, sectionId, markdown, locale),
+		);
+		setNotice("resume_status_example_applied");
+		setActive(sectionId);
 	};
 
 	return (
 		<div className="resume-workbench">
 			<header className="resume-workbench-header">
-				<div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+				<div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
 					<Link
 						to="/tools"
 						className="inline-flex items-center gap-1.5 font-mono text-[0.68rem] text-(--ink-soft) no-underline hover:text-(--ink)"
@@ -372,14 +484,14 @@ export function ResumeStudio() {
 					</Link>
 					<span className="h-4 w-px bg-(--chip-line)" aria-hidden="true" />
 					<div className="min-w-0 flex-1">
-						<h1 className="display-title text-base font-bold text-(--ink)">
+						<h1 className="display-title text-sm font-bold text-(--ink)">
 							{m.resume_heading()}
 						</h1>
-						<p className="truncate font-mono text-[0.62rem] text-(--ink-soft)">
+						<p className="truncate font-mono text-[0.6rem] text-(--ink-soft)">
 							{saveState === "saving"
 								? m.resume_status_saving()
-								: saveState === "saved"
-									? m.resume_status_saved()
+								: signedIn
+									? m.resume_hint_cloud()
 									: m.resume_hint_local()}
 							{notice ? ` · ${noticeText(m, notice)}` : ""}
 						</p>
@@ -421,6 +533,15 @@ export function ResumeStudio() {
 							<RotateCcw size={13} aria-hidden="true" />
 							{m.resume_btn_clear()}
 						</button>
+						{signedIn && (
+							<button
+								type="button"
+								className={ghostButtonClass}
+								onClick={handleDeleteCloudDraft}
+							>
+								{m.resume_btn_clear_cloud()}
+							</button>
+						)}
 						<label className={ghostButtonClass}>
 							<Upload size={13} aria-hidden="true" />
 							{m.resume_btn_import_json()}
@@ -441,6 +562,17 @@ export function ResumeStudio() {
 						</button>
 						<button
 							type="button"
+							className={ghostButtonClass}
+							onClick={handleExportMarkdown}
+						>
+							<FileText size={13} aria-hidden="true" />
+							{m.resume_btn_export_markdown()}
+						</button>
+						<Link to="/about/projects/mcp/resume" className={ghostButtonClass}>
+							{m.resume_mcp_link()}
+						</Link>
+						<button
+							type="button"
 							className={primaryButtonClass}
 							onClick={() => window.print()}
 						>
@@ -449,9 +581,9 @@ export function ResumeStudio() {
 						</button>
 					</div>
 				</div>
-				<div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 border-t border-(--chip-line) px-4 py-2 sm:px-6">
+				<div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 border-t border-(--chip-line) px-4 py-1.5 sm:px-6">
 					<div className="flex items-center gap-1.5">
-						<span className="font-mono text-[0.62rem] text-(--ink-soft)">
+						<span className="font-mono text-[0.6rem] text-(--ink-soft)">
 							{m.resume_label_template()}
 						</span>
 						{RESUME_TEMPLATES.map((template) => (
@@ -466,7 +598,7 @@ export function ResumeStudio() {
 						))}
 					</div>
 					<div className="flex items-center gap-1.5">
-						<span className="font-mono text-[0.62rem] text-(--ink-soft)">
+						<span className="font-mono text-[0.6rem] text-(--ink-soft)">
 							{m.resume_label_skills_mode()}
 						</span>
 						{RESUME_SKILLS_MODES.map((mode) => (
@@ -494,54 +626,73 @@ export function ResumeStudio() {
 						)}
 						{m.resume_label_ats_mode()}
 					</button>
-					<span className="ml-auto font-mono text-[0.62rem] text-(--ink-soft)">
+					<span className="ml-auto font-mono text-[0.6rem] text-(--ink-soft)">
 						{m.resume_page_count({ count: pageCount })}
 					</span>
 				</div>
 			</header>
 
 			<div className="resume-workbench-main">
+				<ResumeSectionSidebar
+					workspace={workspace}
+					active={active}
+					locale={locale}
+					onSelect={(key) => {
+						setActive(key);
+						if (key !== "sop" && key !== "markdown" && key !== "ats") {
+							setSopSection(key);
+						}
+					}}
+					onMoveSection={handleMoveSection}
+					onAudienceChange={handleAudienceChange}
+				/>
+
 				<div className="resume-editor-pane">
-					<div className="mb-3 flex items-center gap-1.5">
-						<button
-							type="button"
-							className={`${ghostButtonClass} ${tab === "editor" ? "border-(--sakura)/60 text-(--sakura)" : ""}`}
-							onClick={() => setTab("editor")}
-						>
-							<FileText size={13} aria-hidden="true" />
-							{m.resume_tab_editor()}
-						</button>
-						<button
-							type="button"
-							className={`${ghostButtonClass} ${tab === "ats" ? "border-(--sakura)/60 text-(--sakura)" : ""}`}
-							onClick={() => setTab("ats")}
-						>
-							<ClipboardCheck size={13} aria-hidden="true" />
-							{m.resume_tab_ats()}
-							<span className="font-mono">{report.score}</span>
-						</button>
-					</div>
-					{tab === "editor" ? (
-						<ResumeEditor
+					{active === "sop" ? (
+						<ResumeSopPanel
 							workspace={workspace}
-							onFieldChange={handleFieldChange}
-							onEntryChange={handleEntryChange}
-							onEntryAdd={handleEntryAdd}
-							onEntryRemove={handleEntryRemove}
-							onMoveSection={handleMoveSection}
+							sectionId={sopSection}
+							locale={locale}
+							onAudienceChange={handleAudienceChange}
+							onSelectSection={(id) => {
+								setSopSection(id);
+								setActive("sop");
+							}}
+							onApplyExample={handleApplyExample}
 						/>
-					) : (
+					) : active === "markdown" ? (
+						<ResumeMarkdownEditor
+							workspace={workspace}
+							locale={locale}
+							onApply={(next) => {
+								applyChange(() => next);
+								setNotice("resume_status_markdown_applied");
+							}}
+							onRegenerate={() => undefined}
+						/>
+					) : active === "ats" ? (
 						<ResumeAtsPanel
 							report={report}
 							onCopy={handleCopyAts}
 							onDownload={handleDownloadAts}
+						/>
+					) : (
+						<ResumeSectionEditor
+							workspace={workspace}
+							sectionId={active}
+							locale={locale}
+							onFieldChange={handleFieldChange}
+							onEntryChange={handleEntryChange}
+							onEntryAdd={handleEntryAdd}
+							onEntryRemove={handleEntryRemove}
+							onShowSop={() => setActive("sop")}
 						/>
 					)}
 				</div>
 
 				<div className="resume-preview-pane">
 					<div className="resume-preview-toolbar">
-						<span className="font-mono text-[0.64rem] text-(--ink-soft)">
+						<span className="font-mono text-[0.62rem] text-(--ink-soft)">
 							{m.resume_label_preview()}
 						</span>
 						<button

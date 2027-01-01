@@ -1,6 +1,7 @@
 import {
 	ANNUAL_MCP_TOOLS,
 	BLOG_MCP_TOOLS,
+	RESUME_MCP_TOOLS,
 } from "@dam/contracts/mcp/permissions";
 import { Link } from "@tanstack/react-router";
 import {
@@ -10,6 +11,7 @@ import {
 	Boxes,
 	CalendarRange,
 	Database,
+	FileUser,
 	Github,
 	Network,
 	RadioTower,
@@ -36,9 +38,10 @@ import {
 	VECTOR_TOOLS,
 } from "#/modules/mcp/servers/vector/tools";
 
-const SUITE_COUNT = 7;
+const SUITE_COUNT = 8;
 const BLOG_TOOL_COUNT = BLOG_MCP_TOOLS.length;
 const ANNUAL_TOOL_COUNT = ANNUAL_MCP_TOOLS.length;
+const RESUME_TOOL_COUNT = RESUME_MCP_TOOLS.length;
 const TOTAL_ENGINES =
 	DB_TYPES.length +
 	MQ_ENGINES.length +
@@ -98,6 +101,19 @@ export function McpMarketPage() {
 			tags: ANNUAL_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
 			extraCount: ANNUAL_TOOL_COUNT - 6,
 			footer: m.mcp_market_tools_count({ count: `${ANNUAL_TOOL_COUNT}` }),
+		},
+		{
+			key: "resume",
+			to: "/about/projects/mcp/resume" as const,
+			Icon: FileUser,
+			title: m.mcp_market_resume_title(),
+			tagline: m.mcp_market_resume_tagline(),
+			desc: m.mcp_market_resume_desc(),
+			badge: m.mcp_market_blog_badge(),
+			endpoint: "/api/resume",
+			tags: RESUME_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
+			extraCount: RESUME_TOOL_COUNT - 6,
+			footer: m.mcp_market_tools_count({ count: `${RESUME_TOOL_COUNT}` }),
 		},
 		{
 			key: "github",

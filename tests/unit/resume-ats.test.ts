@@ -25,6 +25,15 @@ function completeResume() {
 				detail: "Cut P99 latency by 40%\nOwned API gateway",
 			},
 		],
+		internships: [
+			{
+				id: "intern-1",
+				title: "InternCo",
+				subtitle: "Intern",
+				date: "2023.06 — 2023.09",
+				detail: "Improved build speed by 30%",
+			},
+		],
 		projects: [
 			{
 				id: "proj-1",
@@ -53,6 +62,17 @@ describe("buildAtsText", () => {
 		expect(text.indexOf("工作经历")).toBeLessThan(text.indexOf("项目经历"));
 		expect(text.indexOf("项目经历")).toBeLessThan(text.indexOf("教育经历"));
 		expect(text).toContain("- Cut P99 latency by 40%");
+	});
+
+	test("renders the internship section with normalized bullets", () => {
+		const data = completeResume();
+		data.internships[0].detail =
+			"- Improved build speed by 30%\n- Fixed flaky CI";
+		const text = buildAtsText(data, [...RESUME_SECTION_IDS], "detailed", "en");
+		expect(text).toContain("INTERNSHIP\nInternCo | Intern | 2023.06 — 2023.09");
+		expect(text).toContain("- Improved build speed by 30%");
+		expect(text).not.toContain("- - Improved");
+		expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("INTERNSHIP"));
 	});
 
 	test("switching skills mode controls keyword vs detailed output", () => {

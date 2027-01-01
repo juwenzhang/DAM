@@ -64,14 +64,15 @@ async function buildLlmsTxt(): Promise<string> {
 		`- [博客](${SITE_URL}/blog): 技术笔记与实验日志列表`,
 		`- [作品集](${SITE_URL}/about/projects/github): 开源项目列表、语言占比与项目详情（活跃度、提交记录、README、代码浏览）`,
 		`- [年度总结](${SITE_URL}/blog/annual): 按年份与月份回顾年度总结、经历、个人感情与未来规划`,
-		`- [MCP Market](${SITE_URL}/about/projects/mcp): 7 套远程 MCP Playground（GitHub、Database、MQ、Vector、Register & Config、站内 Blog MCP 与 Annual MCP）`,
+		`- [MCP Market](${SITE_URL}/about/projects/mcp): 8 套远程 MCP Playground（GitHub、Database、MQ、Vector、Register & Config、站内 Blog MCP、Annual MCP 与 Resume MCP）`,
 		`- [Blog MCP](${SITE_URL}/about/projects/mcp/blog): 站内博客写作与内容管理远程 MCP，支持令牌权限、写操作幂等与文章发布`,
 		`- [Annual MCP](${SITE_URL}/about/projects/mcp/annual): 年度总结发布远程 MCP，支持板块化写入、草稿与发布`,
+		`- [Resume MCP](${SITE_URL}/about/projects/mcp/resume): 简历草稿读写远程 MCP，支持校招 / 社招写作 SOP 与案例、ATS 检查和 ATS 文本 / Markdown / JSON / HTML 导出`,
 		`- [Material Icons](${SITE_URL}/about/projects/material-icons): Material Icon Theme 文件与文件夹 SVG 图标库，提供可直接引用的在线链接`,
 		`- [工作与实习](${SITE_URL}/about/experience): 聚合工作与实习经历，支持按类型筛选`,
 		`- [关于](${SITE_URL}/about): 作者简介、联系方式、技术栈与常见问题`,
 		`- [工具集](${SITE_URL}/tools): 站内实用工具入口`,
-		`- [在线简历编辑器](${SITE_URL}/tools/resume): 结构化简历编辑与 A4 实时预览，支持 4 套模板、章节排序、撤销/重做、ATS 兼容性检查与 PDF / JSON / 纯文本导出；数据仅保存在本机浏览器`,
+		`- [在线简历编辑器](${SITE_URL}/tools/resume): 侧边栏分块编辑与 Markdown / 指令输入，支持实习经历板块、校招社招写作 SOP 与每块案例、4 套紧凑 A4 预览、章节排序、撤销/重做、ATS 检查与 PDF / Markdown / JSON / 纯文本导出；未登录保存在本机，登录后与服务端草稿同步并可通过 Resume MCP 读写`,
 		"",
 	];
 

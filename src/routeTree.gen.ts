@@ -54,6 +54,7 @@ import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
 import { Route as ApimcpGithubRouteImport } from './routes/api/(mcp)/github'
 import { Route as ApimcpMqRouteImport } from './routes/api/(mcp)/mq'
 import { Route as ApimcpRegisterConfigRouteImport } from './routes/api/(mcp)/register-config'
+import { Route as ApimcpResumeRouteImport } from './routes/api/(mcp)/resume'
 import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -81,6 +82,7 @@ import { Route as AboutProjectsMcpDatabaseRouteImport } from './routes/about/pro
 import { Route as AboutProjectsMcpGithubRouteImport } from './routes/about/projects/mcp/github'
 import { Route as AboutProjectsMcpMqRouteImport } from './routes/about/projects/mcp/mq'
 import { Route as AboutProjectsMcpRegisterConfigRouteImport } from './routes/about/projects/mcp/register-config'
+import { Route as AboutProjectsMcpResumeRouteImport } from './routes/about/projects/mcp/resume'
 import { Route as AboutProjectsMcpVectorRouteImport } from './routes/about/projects/mcp/vector'
 import { Route as ApiToolsRagChatRouteImport } from './routes/api/tools/rag/chat'
 import { Route as ApiV1ApiKeysIdRouteImport } from './routes/api/v1/api-keys.$id'
@@ -337,6 +339,11 @@ const ApimcpRegisterConfigRoute = ApimcpRegisterConfigRouteImport.update({
   path: '/api/register-config',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApimcpResumeRoute = ApimcpResumeRouteImport.update({
+  id: '/api/(mcp)/resume',
+  path: '/api/resume',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApimcpVectorRoute = ApimcpVectorRouteImport.update({
   id: '/api/(mcp)/vector',
   path: '/api/vector',
@@ -476,6 +483,11 @@ const AboutProjectsMcpRegisterConfigRoute =
     path: '/mcp/register-config',
     getParentRoute: () => AboutProjectsRouteRoute,
   } as any)
+const AboutProjectsMcpResumeRoute = AboutProjectsMcpResumeRouteImport.update({
+  id: '/mcp/resume',
+  path: '/mcp/resume',
+  getParentRoute: () => AboutProjectsRouteRoute,
+} as any)
 const AboutProjectsMcpVectorRoute = AboutProjectsMcpVectorRouteImport.update({
   id: '/mcp/vector',
   path: '/mcp/vector',
@@ -683,6 +695,7 @@ export interface FileRoutesByFullPath {
   '/api/github': typeof ApimcpGithubRoute
   '/api/mq': typeof ApimcpMqRoute
   '/api/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/resume': typeof ApimcpResumeRoute
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -710,6 +723,7 @@ export interface FileRoutesByFullPath {
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
+  '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
@@ -782,6 +796,7 @@ export interface FileRoutesByTo {
   '/api/github': typeof ApimcpGithubRoute
   '/api/mq': typeof ApimcpMqRoute
   '/api/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/resume': typeof ApimcpResumeRoute
   '/api/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -808,6 +823,7 @@ export interface FileRoutesByTo {
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
+  '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
@@ -884,6 +900,7 @@ export interface FileRoutesById {
   '/api/(mcp)/github': typeof ApimcpGithubRoute
   '/api/(mcp)/mq': typeof ApimcpMqRoute
   '/api/(mcp)/register-config': typeof ApimcpRegisterConfigRoute
+  '/api/(mcp)/resume': typeof ApimcpResumeRoute
   '/api/(mcp)/vector': typeof ApimcpVectorRoute
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -911,6 +928,7 @@ export interface FileRoutesById {
   '/about/projects/mcp/github': typeof AboutProjectsMcpGithubRoute
   '/about/projects/mcp/mq': typeof AboutProjectsMcpMqRoute
   '/about/projects/mcp/register-config': typeof AboutProjectsMcpRegisterConfigRoute
+  '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
@@ -989,6 +1007,7 @@ export interface FileRouteTypes {
     | '/api/github'
     | '/api/mq'
     | '/api/register-config'
+    | '/api/resume'
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
@@ -1016,6 +1035,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/github'
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
+    | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
@@ -1088,6 +1108,7 @@ export interface FileRouteTypes {
     | '/api/github'
     | '/api/mq'
     | '/api/register-config'
+    | '/api/resume'
     | '/api/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
@@ -1114,6 +1135,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/github'
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
+    | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
@@ -1189,6 +1211,7 @@ export interface FileRouteTypes {
     | '/api/(mcp)/github'
     | '/api/(mcp)/mq'
     | '/api/(mcp)/register-config'
+    | '/api/(mcp)/resume'
     | '/api/(mcp)/vector'
     | '/api/auth/github'
     | '/api/auth/logout'
@@ -1216,6 +1239,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/github'
     | '/about/projects/mcp/mq'
     | '/about/projects/mcp/register-config'
+    | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
     | '/api/v1/api-keys/$id'
@@ -1281,6 +1305,7 @@ export interface RootRouteChildren {
   ApimcpGithubRoute: typeof ApimcpGithubRoute
   ApimcpMqRoute: typeof ApimcpMqRoute
   ApimcpRegisterConfigRoute: typeof ApimcpRegisterConfigRoute
+  ApimcpResumeRoute: typeof ApimcpResumeRoute
   ApimcpVectorRoute: typeof ApimcpVectorRoute
   ApiAuthGithubRoute: typeof ApiAuthGithubRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
@@ -1620,6 +1645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApimcpRegisterConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/(mcp)/resume': {
+      id: '/api/(mcp)/resume'
+      path: '/api/resume'
+      fullPath: '/api/resume'
+      preLoaderRoute: typeof ApimcpResumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/(mcp)/vector': {
       id: '/api/(mcp)/vector'
       path: '/api/vector'
@@ -1807,6 +1839,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp/register-config'
       fullPath: '/about/projects/mcp/register-config'
       preLoaderRoute: typeof AboutProjectsMcpRegisterConfigRouteImport
+      parentRoute: typeof AboutProjectsRouteRoute
+    }
+    '/about/projects/mcp/resume': {
+      id: '/about/projects/mcp/resume'
+      path: '/mcp/resume'
+      fullPath: '/about/projects/mcp/resume'
+      preLoaderRoute: typeof AboutProjectsMcpResumeRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
     }
     '/about/projects/mcp/vector': {
@@ -2069,6 +2108,7 @@ interface AboutProjectsRouteRouteChildren {
   AboutProjectsMcpGithubRoute: typeof AboutProjectsMcpGithubRoute
   AboutProjectsMcpMqRoute: typeof AboutProjectsMcpMqRoute
   AboutProjectsMcpRegisterConfigRoute: typeof AboutProjectsMcpRegisterConfigRoute
+  AboutProjectsMcpResumeRoute: typeof AboutProjectsMcpResumeRoute
   AboutProjectsMcpVectorRoute: typeof AboutProjectsMcpVectorRoute
   AboutProjectsGithubIndexRoute: typeof AboutProjectsGithubIndexRoute
   AboutProjectsMcpIndexRoute: typeof AboutProjectsMcpIndexRoute
@@ -2086,6 +2126,7 @@ const AboutProjectsRouteRouteChildren: AboutProjectsRouteRouteChildren = {
   AboutProjectsMcpGithubRoute: AboutProjectsMcpGithubRoute,
   AboutProjectsMcpMqRoute: AboutProjectsMcpMqRoute,
   AboutProjectsMcpRegisterConfigRoute: AboutProjectsMcpRegisterConfigRoute,
+  AboutProjectsMcpResumeRoute: AboutProjectsMcpResumeRoute,
   AboutProjectsMcpVectorRoute: AboutProjectsMcpVectorRoute,
   AboutProjectsGithubIndexRoute: AboutProjectsGithubIndexRoute,
   AboutProjectsMcpIndexRoute: AboutProjectsMcpIndexRoute,
@@ -2321,6 +2362,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApimcpGithubRoute: ApimcpGithubRoute,
   ApimcpMqRoute: ApimcpMqRoute,
   ApimcpRegisterConfigRoute: ApimcpRegisterConfigRoute,
+  ApimcpResumeRoute: ApimcpResumeRoute,
   ApimcpVectorRoute: ApimcpVectorRoute,
   ApiAuthGithubRoute: ApiAuthGithubRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,

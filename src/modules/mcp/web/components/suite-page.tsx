@@ -5,6 +5,7 @@ import {
 	Boxes,
 	CalendarRange,
 	Database,
+	FileUser,
 	Github,
 	Network,
 	RadioTower,
@@ -17,11 +18,13 @@ import { DatabaseMcpPanel } from "#/modules/mcp/servers/database/panel";
 import { GithubMcpPanel } from "#/modules/mcp/servers/github/panel";
 import { MqMcpPanel } from "#/modules/mcp/servers/mq/panel";
 import { RegisterConfigMcpPanel } from "#/modules/mcp/servers/register-config/panel";
+import { ResumeMcpPanel } from "#/modules/mcp/servers/resume/panel";
 import { VectorMcpPanel } from "#/modules/mcp/servers/vector/panel";
 
 type SuiteKey =
 	| "blog"
 	| "annual"
+	| "resume"
 	| "github"
 	| "database"
 	| "mq"
@@ -50,6 +53,14 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			tagline: m.mcp_market_annual_tagline(),
 			badge: m.mcp_market_blog_badge(),
 			icon: CalendarRange,
+		},
+		{
+			key: "resume" as const,
+			to: "/about/projects/mcp/resume" as const,
+			label: m.mcp_market_resume_title(),
+			tagline: m.mcp_market_resume_tagline(),
+			badge: m.mcp_market_blog_badge(),
+			icon: FileUser,
 		},
 		{
 			key: "github" as const,
@@ -160,6 +171,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			<div className="island-shell hud-corners mt-6 rounded-2xl p-5 md:p-8">
 				{suite === "blog" && <BlogMcpPanel />}
 				{suite === "annual" && <AnnualMcpPanel />}
+				{suite === "resume" && <ResumeMcpPanel />}
 				{suite === "github" && <GithubMcpPanel />}
 				{suite === "database" && <DatabaseMcpPanel />}
 				{suite === "mq" && <MqMcpPanel />}

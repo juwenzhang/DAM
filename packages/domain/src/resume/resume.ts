@@ -10,6 +10,7 @@ export const RESUME_SECTION_IDS = [
 	"basic",
 	"summary",
 	"experience",
+	"internship",
 	"projects",
 	"education",
 	"skills",
@@ -18,6 +19,10 @@ export type ResumeSectionId = (typeof RESUME_SECTION_IDS)[number];
 
 export const RESUME_SKILLS_MODES = ["keywords", "detailed"] as const;
 export type ResumeSkillsMode = (typeof RESUME_SKILLS_MODES)[number];
+
+/** 校招 / 社招：决定写作 SOP 与示例口径，不改变已填写的内容 */
+export const RESUME_AUDIENCES = ["campus", "experienced"] as const;
+export type ResumeAudience = (typeof RESUME_AUDIENCES)[number];
 
 export const RESUME_VERSION = 1;
 export const RESUME_STORAGE_KEY = "dam-resume-workspace-v1";
@@ -42,6 +47,7 @@ export interface ResumeData {
 	skills: string;
 	skillsDetail: string;
 	experience: ResumeEntry[];
+	internships: ResumeEntry[];
 	projects: ResumeEntry[];
 	education: ResumeEntry[];
 }
@@ -49,13 +55,18 @@ export interface ResumeData {
 export type ResumeTextField = {
 	[K in keyof ResumeData]: ResumeData[K] extends string ? K : never;
 }[keyof ResumeData];
-export type ResumeEntryListKey = "experience" | "projects" | "education";
+export type ResumeEntryListKey =
+	| "experience"
+	| "internships"
+	| "projects"
+	| "education";
 
 export interface ResumeWorkspace {
 	version: typeof RESUME_VERSION;
 	data: ResumeData;
 	template: ResumeTemplate;
 	skillsMode: ResumeSkillsMode;
+	audience: ResumeAudience;
 	sectionOrder: ResumeSectionId[];
 }
 
@@ -85,6 +96,7 @@ export function createEmptyResume(): ResumeData {
 		skills: "",
 		skillsDetail: "",
 		experience: [],
+		internships: [],
 		projects: [],
 		education: [],
 	};
@@ -96,6 +108,7 @@ export function createDefaultWorkspace(): ResumeWorkspace {
 		data: createEmptyResume(),
 		template: "classic",
 		skillsMode: "detailed",
+		audience: "campus",
 		sectionOrder: [...RESUME_SECTION_IDS],
 	};
 }
@@ -124,6 +137,7 @@ export function cloneWorkspace(workspace: ResumeWorkspace): ResumeWorkspace {
 		data: {
 			...workspace.data,
 			experience: workspace.data.experience.map((item) => ({ ...item })),
+			internships: workspace.data.internships.map((item) => ({ ...item })),
 			projects: workspace.data.projects.map((item) => ({ ...item })),
 			education: workspace.data.education.map((item) => ({ ...item })),
 		},

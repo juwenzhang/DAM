@@ -23,6 +23,7 @@ describe("resume workspace", () => {
 			"experience",
 			"basic",
 			"summary",
+			"internship",
 			"projects",
 			"education",
 			"skills",
@@ -58,10 +59,13 @@ describe("resume workspace", () => {
 	test("cloneWorkspace deep-copies entry arrays and section order", () => {
 		const workspace = createDefaultWorkspace();
 		workspace.data.experience.push(createEmptyEntry());
+		workspace.data.internships.push(createEmptyEntry());
 		const copy = cloneWorkspace(workspace);
 		copy.data.experience[0].title = "Changed";
+		copy.data.internships[0].title = "Changed";
 		copy.sectionOrder.reverse();
 		expect(workspace.data.experience[0].title).toBe("");
+		expect(workspace.data.internships[0].title).toBe("");
 		expect(workspace.sectionOrder[0]).toBe("basic");
 	});
 
@@ -70,6 +74,7 @@ describe("resume workspace", () => {
 			"basic",
 			"summary",
 			"experience",
+			"internship",
 			"projects",
 			"education",
 			"skills",
@@ -89,7 +94,7 @@ describe("buildResumeFromSiteProfile", () => {
 		expect(data.website).toContain("github.com");
 		expect(data.phone).toBe("");
 		expect(data.location).toBe("");
-		expect(data.experience.length).toBeGreaterThan(0);
+		expect(data.internships.length).toBeGreaterThan(0);
 		expect(data.projects.length).toBeGreaterThan(0);
 		expect(data.education.length).toBe(1);
 	});
@@ -98,7 +103,7 @@ describe("buildResumeFromSiteProfile", () => {
 		const zh = buildResumeFromSiteProfile("zh-CN");
 		const en = buildResumeFromSiteProfile("en");
 		expect(en.title).not.toBe(zh.title);
-		expect(zh.experience[0]?.title).toBe("腾讯");
-		expect(en.experience[0]?.title).toBe("Tencent");
+		expect(zh.internships[0]?.title).toBe("腾讯");
+		expect(en.internships[0]?.title).toBe("Tencent");
 	});
 });
