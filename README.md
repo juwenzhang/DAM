@@ -346,7 +346,7 @@ pnpm local:down  # 停止
 | MongoDB      | `MONGODB_URI`                                                                                                                                 |
 | Redis        | `REDIS_URL`                                                                                                                                   |
 | GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET`                                                                 |
-| 站点         | `VITE_SITE_URL`（公开站点地址，不是密钥）                                                                                                     |
+| 站点         | `VITE_SITE_URL`（公开站点地址，不是密钥；生产 `https://dam.luhanxin.com`，`test` 分支 `https://test.dam.luhanxin.com`）                       |
 | 通知邮件     | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`RESEND_ANNOUNCEMENT_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL` |
 | 定时任务     | `CRON_SECRET`（保护 `/api/internal/outbox` 补偿端点；Vercel 环境变量与 GitHub Actions secret 保持同一值）                                     |
 
@@ -454,10 +454,19 @@ pnpm local:down  # 停止
 
 ---
 
+## 🌿 分支与发布流程（test → main）
+
+- `main`：生产分支，部署 `https://dam.luhanxin.com`；CI 通过后自动发送上线通知。
+- `test`：测试集成分支，部署 `https://test.dam.luhanxin.com`，用于上线前的功能与集成验证。
+- 流程：其他开发分支（`feat/*`、`fix/*` 等）完成后先合入 `test` 分支，在测试域名验证通过后再合入 `main` 发布生产。
+- 测试域名与分支级环境变量配置见 [`docs/guides/development.md`](docs/guides/development.md)「测试环境域名（test.dam.luhanxin.com）」。
+
+---
+
 ## ☁️ 部署（Vercel）
 
 1. 将仓库连接到 Vercel，Framework Preset 自动识别 TanStack Start / Nitro；
-2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（Production / Preview 按需），包括 `REDIS_URL`、`CRON_SECRET` 等；
+2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（按 Production / `test` 分支 / Preview 作用域设置，`VITE_SITE_URL` 按分支分别填生产或测试域名），包括 `REDIS_URL`、`CRON_SECRET` 等；
 3. 数据库 schema 变更时在本地执行 `pnpm db:push`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/api-docs`、`/api/v1/openapi.json`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID`、`RESEND_ANNOUNCEMENT_TEMPLATE_ID`（公告模板，默认 `dam-announcement`）与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台或通过 Templates API 创建并发布，详见 `docs/guides/resend-email.md`；

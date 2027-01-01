@@ -12,6 +12,14 @@ pnpm install
 pnpm dev
 ```
 
+## 分支与发布流程（test → main）
+
+- `main`：生产分支，部署到 `https://dam.luhanxin.com`；生产上线通知由 `main` 的 CI 通过后自动触发。
+- `test`：测试集成分支，部署到 `https://test.dam.luhanxin.com`（Vercel 绑定该分支）。
+- 开发流程：从最新 `main` 切功能分支开发 → 完成后先合入 `test` 分支，在 `https://test.dam.luhanxin.com` 验证 → 验证通过后再把 `test` 合入 `main` 发布生产。不要把未经 `test` 分支验证的改动直接合入 `main`。
+- `test` 域名与分支级环境变量配置见下文「测试环境域名（test.dam.luhanxin.com）」。
+- 注意：当前 `.github/workflows/ci.yml` 只在 push `main` 和 PR 到 `main` 时触发，push `test` 分支不会自动跑 CI；合入 `main` 前请在本地跑 `pnpm check` / `pnpm test`（或后续把 `test` 加入 CI 触发分支）。
+
 ## 常用命令
 
 - `pnpm add <pkg>`：新增依赖
@@ -30,24 +38,24 @@ pnpm dev
 
 复制 `.env.example` 为 `.env.local`，按 `.env.example` 中的变量填写：
 
-| 变量                         | 用途                                                                                                                          | 必需                                            |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `IMAGEKIT_PUBLIC_KEY`        | ImageKit 公共 key                                                                                                             | 接 ImageKit 时                                  |
-| `IMAGEKIT_PRIVATE_KEY`       | ImageKit 私有 key（仅服务端）                                                                                                 | 接 ImageKit 时                                  |
-| `IMAGEKIT_URL_ENDPOINT`      | ImageKit 端点 URL（服务端上传 / 拉取使用）                                                                                    | 接 ImageKit 时                                  |
-| `VITE_IMAGEKIT_URL_ENDPOINT` | 与上一项同值的公开 URL endpoint 别名（浏览器端拼 CDN 图片地址使用，不是密钥）                                                 | 接 ImageKit 时（Vercel 也需配置）               |
-| `GITHUB_TOKEN`               | 站点页面（Server Functions：作品集 / commit / 活动图 / 统计）使用的 GitHub 访问令牌；MCP 端点不使用它                         | 推荐（未配置会走未认证限额）                    |
-| `GITHUB_ORG_TOKEN`           | 可选：访问组织仓库（`lhx-space`）的专用 token；不填时组织仓库走免认证公开 API（限额较低）                                     | 组织有 token 策略限制时，建议配置               |
-| `VITE_SITE_URL`              | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用）                                                           | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
-| `MONGODB_URI`                | MongoDB Atlas 连接串（Vercel Integration 自动注入）                                                                           | 接 MongoDB 时                                   |
-| `POSTGRES_*`                 | Supabase / Vercel Postgres 连接变量（`POSTGRES_URL`、`POSTGRES_POOLER_HOST`、`POSTGRES_PRISMA_URL` 等，Integration 自动注入） | 接 Supabase 数据库时                            |
-| `SUPABASE_*`                 | Supabase 项目 URL、JWT secret、anon / service_role / publishable / secret key（Integration 自动注入；服务端密钥禁止 `VITE_`） | 接 Supabase 时                                  |
-| `VITE_PUBLIC_SUPABASE_*`     | Supabase 公开变量（URL、anon key、publishable key，可下发浏览器）                                                             | 接 Supabase 前端时                              |
-| `REDIS_URL`                  | Upstash Redis TLS 连接串 `rediss://...`（Integration 自动注入，仅服务端）                                                     | 接 Redis 时                                     |
-| `GITHUB_OAUTH_CLIENT_ID`     | GitHub OAuth App Client ID（仅用于站点 GitHub 登录，与 `GITHUB_TOKEN` 无关）                                                  | 需要登录时                                      |
-| `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth App Client Secret（仅服务端）                                                                                    | 需要登录时                                      |
-| `AUTH_SESSION_SECRET`        | 登录会话 Cookie 的 HMAC 签名密钥；建议 `openssl rand -base64 32` 生成，未配置时回退 `GITHUB_OAUTH_CLIENT_SECRET`              | 推荐                                            |
-| `GITHUB_OAUTH_REDIRECT_URI`  | 可选：显式指定 OAuth 回调地址（默认按请求来源拼 `/api/auth/github`）                                                          | 反向代理 / 自定义域名时可选                     |
+| 变量                         | 用途                                                                                                                                              | 必需                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `IMAGEKIT_PUBLIC_KEY`        | ImageKit 公共 key                                                                                                                                 | 接 ImageKit 时                                  |
+| `IMAGEKIT_PRIVATE_KEY`       | ImageKit 私有 key（仅服务端）                                                                                                                     | 接 ImageKit 时                                  |
+| `IMAGEKIT_URL_ENDPOINT`      | ImageKit 端点 URL（服务端上传 / 拉取使用）                                                                                                        | 接 ImageKit 时                                  |
+| `VITE_IMAGEKIT_URL_ENDPOINT` | 与上一项同值的公开 URL endpoint 别名（浏览器端拼 CDN 图片地址使用，不是密钥）                                                                     | 接 ImageKit 时（Vercel 也需配置）               |
+| `GITHUB_TOKEN`               | 站点页面（Server Functions：作品集 / commit / 活动图 / 统计）使用的 GitHub 访问令牌；MCP 端点不使用它                                             | 推荐（未配置会走未认证限额）                    |
+| `GITHUB_ORG_TOKEN`           | 可选：访问组织仓库（`lhx-space`）的专用 token；不填时组织仓库走免认证公开 API（限额较低）                                                         | 组织有 token 策略限制时，建议配置               |
+| `VITE_SITE_URL`              | 站点公开地址（SEO 的 canonical / og:image / sitemap / robots 使用；生产 `https://dam.luhanxin.com`，`test` 分支 `https://test.dam.luhanxin.com`） | 线上推荐（未填回退 `https://dam.luhanxin.com`） |
+| `MONGODB_URI`                | MongoDB Atlas 连接串（Vercel Integration 自动注入）                                                                                               | 接 MongoDB 时                                   |
+| `POSTGRES_*`                 | Supabase / Vercel Postgres 连接变量（`POSTGRES_URL`、`POSTGRES_POOLER_HOST`、`POSTGRES_PRISMA_URL` 等，Integration 自动注入）                     | 接 Supabase 数据库时                            |
+| `SUPABASE_*`                 | Supabase 项目 URL、JWT secret、anon / service_role / publishable / secret key（Integration 自动注入；服务端密钥禁止 `VITE_`）                     | 接 Supabase 时                                  |
+| `VITE_PUBLIC_SUPABASE_*`     | Supabase 公开变量（URL、anon key、publishable key，可下发浏览器）                                                                                 | 接 Supabase 前端时                              |
+| `REDIS_URL`                  | Upstash Redis TLS 连接串 `rediss://...`（Integration 自动注入，仅服务端）                                                                         | 接 Redis 时                                     |
+| `GITHUB_OAUTH_CLIENT_ID`     | GitHub OAuth App Client ID（仅用于站点 GitHub 登录，与 `GITHUB_TOKEN` 无关）                                                                      | 需要登录时                                      |
+| `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth App Client Secret（仅服务端）                                                                                                        | 需要登录时                                      |
+| `AUTH_SESSION_SECRET`        | 登录会话 Cookie 的 HMAC 签名密钥；建议 `openssl rand -base64 32` 生成，未配置时回退 `GITHUB_OAUTH_CLIENT_SECRET`                                  | 推荐                                            |
+| `GITHUB_OAUTH_REDIRECT_URI`  | 可选：显式指定 OAuth 回调地址（默认按请求来源拼 `/api/auth/github`）                                                                              | 反向代理 / 自定义域名时可选                     |
 
 规则：密钥只放服务端环境变量，不要加 `VITE_` 前缀；`.env.local` 已被 `.gitignore` 忽略，禁止提交。
 例外：`VITE_SITE_URL` 是公开的站点地址，不是密钥，可以加 `VITE_` 前缀以便浏览器端生成绝对 URL；`VITE_PUBLIC_SUPABASE_*` 仅放可公开的 URL / anon / publishable key。
@@ -164,7 +172,7 @@ pnpm dev
    ```
 4. 线上（Vercel）同样配置以上环境变量；回调地址与站点域名不一致时，可额外设置 `GITHUB_OAUTH_REDIRECT_URI` 覆盖。
 
-> GitHub OAuth App 只能配置一个 Authorization callback URL；本地和线上同时使用时，建议分别创建 `DAM Local` 与 `DAM` 两个 OAuth App，并分别配置各自的 Client ID / Client secret。
+> GitHub OAuth App 只能配置一个 Authorization callback URL；本地、测试与线上同时使用时，建议分别创建 `DAM Local`、`DAM Test` 与 `DAM` 三个 OAuth App，并分别配置各自的 Client ID / Client secret。测试环境回调地址为 `https://test.dam.luhanxin.com/api/auth/github`，变量仅作用于 `test` 分支，详见「测试环境域名（test.dam.luhanxin.com）」。
 
 ### 2. 登录流程与权限
 
@@ -224,6 +232,43 @@ pnpm dev
    期望 `canonical` / `og:image` / sitemap 中的地址均为 `https://dam.luhanxin.com/...`。
 4. 之后在 Google Search Console / Bing Webmaster Tools 中添加 `dam.luhanxin.com` 资源并提交 `https://dam.luhanxin.com/sitemap.xml`。
 
+## 测试环境域名（test.dam.luhanxin.com）
+
+`test` 分支绑定测试域名 `https://test.dam.luhanxin.com`，用于在合入 `main` 前验证功能与集成效果；生产域名仍为 `https://dam.luhanxin.com`。
+
+### 1. DNS 与 Vercel 域名
+
+1. 火山引擎云解析 DNS 为 `luhanxin.com` 添加记录：
+   - 记录类型：`CNAME`
+   - 主机记录：`test.dam`（对应 `test.dam.luhanxin.com`）
+   - 记录值：填 Vercel **Settings → Domains** 为该项目显示的 CNAME（当前项目为 `8160b6317ed9e48f.vercel-dns-017.com`，以页面实际显示为准）
+   - TTL：`600`（或 10 分钟）
+2. Vercel 项目 → **Settings → Domains** → 添加 `test.dam.luhanxin.com` → 将其绑定到 Git 分支 **`test`**（不要绑定 Production 分支）。
+3. 等待 Vercel 显示 **Valid Configuration**，SSL 证书自动签发后访问 `https://test.dam.luhanxin.com` 验证。
+
+### 2. 环境变量（限定 `test` 分支 / Preview）
+
+在 Vercel → **Settings → Environment Variables** 为 `test` 分支配置以下变量（使用分支过滤，避免影响 Production）：
+
+- `VITE_SITE_URL=https://test.dam.luhanxin.com`：决定 canonical / og:image / `sitemap.xml` / `robots.txt` / `llms.txt`、邮件与公告链接、MCP 分享链接的站点地址。它是构建期变量，修改后必须重新部署。
+- `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET`：建议新建独立 GitHub OAuth App `DAM Test`：
+  - Homepage URL：`https://test.dam.luhanxin.com`
+  - Authorization callback URL：`https://test.dam.luhanxin.com/api/auth/github`
+  - 把 Client ID / Client Secret（以及可选的独立 `AUTH_SESSION_SECRET`）限定到 `test` 分支。代码会按请求 host 自动拼 `/api/auth/github`（见 `src/modules/auth/infrastructure/github-oauth.server.ts`），无需修改代码；如显式设置 `GITHUB_OAUTH_REDIRECT_URI` 也必须与 OAuth App 回调一致。GitHub OAuth App 只能配置一个回调地址，不要直接改生产 OAuth App 的回调，否则会影响 `https://dam.luhanxin.com` 登录。
+- `COLLAB_WS_URL`：默认沿用现有 Railway 协作服务地址即可；如果测试域名要反代 `/collab`，再改为对应的 `wss://test.dam.luhanxin.com/collab` 并配置代理。
+- 其他服务（数据库 / Redis / ImageKit / Resend）：建议为 `test` 分支配置独立测试环境，至少确认不会污染生产数据或误发真实邮件。若测试环境发送邮件，`NOTIFICATION_FROM_EMAIL` 必须使用 Resend 已验证域名的发件地址（可沿用 `notifications@dam.luhanxin.com`）；Railway Worker 侧也要把 `VITE_SITE_URL` 设为 `https://test.dam.luhanxin.com`（或使用独立测试 Worker），否则邮件里的站点链接仍可能指向生产域名。
+- `test` 分支推送不会触发 `release-announcement.yml`（仅 `main` 的 CI 成功后触发）与 `outbox-cron.yml`（默认分支定时任务指向生产域名）；如需在测试环境验证这些流程，请手动触发并注意其 `SITE_URL` 默认值。
+
+### 3. 验证
+
+```bash
+curl -s https://test.dam.luhanxin.com/ | grep -E '<title>|canonical|og:image'
+curl -s https://test.dam.luhanxin.com/robots.txt
+curl -s https://test.dam.luhanxin.com/sitemap.xml | head
+```
+
+期望 canonical / og:image / sitemap 中的地址均为 `https://test.dam.luhanxin.com/...`；访问 `/sign-in` 使用 GitHub 登录后应回到测试域名对应页面。
+
 ## SEO / GEO 与路由体验约定
 
 - 新增页面：用 `src/lib/seo.ts` 的 `pageHead()` 输出唯一 title / description / canonical / OG / Twitter / JSON-LD；具体清单和 JSON-LD 映射见 `docs/guides/seo-geo.md`。
@@ -232,7 +277,7 @@ pnpm dev
 - 预加载：站点默认 `defaultPreload: "intent"` + `defaultPreloadStaleTime: 30_000`；新增内部 `<Link>` 显式加 `preload="intent"`。
 - 站点文件：`/robots.txt`、`/sitemap.xml`、`/llms.txt` 是服务端路由，改静态页面清单时同步更新 `src/routes/sitemap[.]xml.ts` 与 `src/routes/llms[.]txt.ts`。
 - 验证流程：`pnpm exec tsc --noEmit` → Biome → `pnpm build` → `pnpm preview` 后 curl 检查 SSR head、404 状态码与上述三个站点路由（详见 `docs/guides/seo-geo.md` 第 6 节）。
-- 线上配置：Vercel 环境变量里设置 `VITE_SITE_URL` 为真实域名；上线后用 Search Console 提交 sitemap，并用 Schema Validator / 社交调试工具检查。
+- 线上配置：Vercel 环境变量里按分支设置 `VITE_SITE_URL`（Production 为 `https://dam.luhanxin.com`，`test` 分支为 `https://test.dam.luhanxin.com`）；上线后用 Search Console 提交 sitemap，并用 Schema Validator / 社交调试工具检查。
 
 ## 排查
 

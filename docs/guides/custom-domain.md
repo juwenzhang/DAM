@@ -22,6 +22,8 @@
 
 > 记录值必须以 Vercel **Settings → Domains** 页面当时显示的 CNAME 完整值为准；不同项目的子域通常会分配不同值，不要照抄旧教程的 `cname.vercel-dns.com`。
 
+> 测试环境使用独立子域名 `https://test.dam.luhanxin.com`（绑定 `test` 分支），DNS 主机记录为 `test.dam`，其域名与环境变量配置见 `docs/guides/development.md`「测试环境域名（test.dam.luhanxin.com）」。
+
 ## 2. 实际操作步骤
 
 ### 2.1 在 Vercel 添加自定义域名

@@ -22,7 +22,7 @@
 - 代码质量：Biome
 - 编译器：React Compiler
 - i18n：Paraglide（已启用 `zh-CN` 默认 + `en`；文案统一放 `messages/*.json`，组件用 `m.*()` 读取，规范见 `docs/guides/i18n.md`）
-- 部署：Vercel
+- 部署：Vercel（生产 `main` → `https://dam.luhanxin.com`，测试 `test` → `https://test.dam.luhanxin.com`）
 - Markdown：gray-matter + remark/rehype，代码高亮用 Shiki / rehype-pretty-code
 - 安全：Markdown 输出必须 sanitize，防 XSS
 - SEO / GEO：公开页面统一通过 `src/lib/seo.ts` 的 `pageHead()` 输出唯一 title / description / canonical / Open Graph / Twitter Card / JSON-LD；异步路由必须配置骨架屏 loading、错误边界与 404（loader 中 `throw notFound()` 返回 404 状态码）；内部 `<Link>` 使用 `preload="intent"` 预加载。SOP 见 `docs/guides/seo-geo.md`
@@ -114,3 +114,4 @@ Markdown 文章：
 - 密钥只放服务端，不提交真实密钥
 - 缺失 API Key 时用 mock/fallback，不要阻塞开发
 - 完成后报告：改了什么、如何用 pnpm 验证、下一步建议
+- 分支流程：从最新 `main` 切功能分支开发，完成后先合入 `test` 分支并在 `https://test.dam.luhanxin.com` 验证，通过后再合入 `main` 发布生产；不要把未经 `test` 验证的改动直接合入 `main`

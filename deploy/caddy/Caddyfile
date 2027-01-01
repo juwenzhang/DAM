@@ -25,7 +25,7 @@
 	admin off
 }
 
-dam.luhanxin.com {
+test.dam.luhanxin.com {
 	# 本地内部 CA 自动签发证书，数据持久化在 /data 卷；80 端口自动 301 到 https
 	tls internal
 
