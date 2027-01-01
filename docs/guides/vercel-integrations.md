@@ -120,12 +120,13 @@ Authorization callback URL 线上填 `https://dam.luhanxin.com/api/auth/github`�
 
 以下变量在 Vercel → Settings → Environment Variables 手动新增，本地写入 `.env.local`：
 
-| 变量                                                                            | 说明                                                                              |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT`        | ImageKit 控制台 Developer Options 获取                                            |
-| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`                                             | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」                |
-| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET` | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」 |
-| `VITE_SITE_URL`                                                                 | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md`              |
+| 变量                                                                                                                                              | 说明                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT`                                                                          | ImageKit 控制台 Developer Options 获取                                                            |
+| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`                                                                                                               | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」                                |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET`                                                                   | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」                 |
+| `VITE_SITE_URL`                                                                                                                                   | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md`                              |
+| `RESEND_API_KEY` / `NOTIFICATION_FROM_EMAIL` / `RESEND_NOTIFICATION_TEMPLATE_ID` / `RESEND_ANNOUNCEMENT_TEMPLATE_ID` / `OWNER_NOTIFICATION_EMAIL` | Resend 通知与公告邮件配置，模板源文件与变量见 `docs/guides/resend-email.md`；未配置时自动跳过邮件 |
 
 ## 6. 检查清单
 

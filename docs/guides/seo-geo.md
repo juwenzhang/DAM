@@ -113,7 +113,7 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - 重要事实（学校、方向、技术栈、联系方式）只从 `src/modules/site/seed/profile.seed.ts` 读取，避免多处不一致；多语言展示字段同时提供 `focusEn` / `schoolEn` 等对应版本。
 - `pageHead()` 会按当前 locale 本地化 canonical / `og:url` / `og:locale`，国际化规范见 `docs/guides/i18n.md`。
 - 图片、图表关键信息保留文字说明 / `alt`。
-- [x] `/tools`、`/tools/resume` 与 `/about/projects/mcp/resume` 已加入 `sitemap.xml` 与 `llms.txt`，`/tools/resume` 输出 `WebApplication` JSON-LD；需登录的 `/tools/rag` 保持 `noIndex` 并在 `robots.txt` 屏蔽
+- [x] `/tools`、`/tools/resume` 与 `/about/projects/mcp/resume`、`/about/projects/mcp/announcements` 已加入 `sitemap.xml` 与 `llms.txt`，`/tools/resume` 输出 `WebApplication` JSON-LD；需登录的 `/tools/rag` 保持 `noIndex` 并在 `robots.txt` 屏蔽
 - [x] 首次访问按地区 / 浏览器语言自动 307 重定向到中英文版本；搜索引擎与 AI 爬虫保持原 URL，避免打乱语言分流与已索引页面
 
 ### 2.3 站外与衡量（运营动作，非代码）

@@ -1598,5 +1598,10 @@
 	"mcp_market_resume_tagline": "RESUME DRAFT // SOP & EXPORT",
 	"mcp_market_resume_desc": "Resume Studio MCP: read/write your sign-in synced draft, get campus vs. experienced writing SOP and examples, run ATS checks and export ATS text, Markdown, JSON or printable HTML.",
 	"mcp_suite_resume_meta_title": "Resume MCP Suite | MCP Market | DAM",
-	"mcp_suite_resume_meta_description": "Resume MCP suite: endpoint setup, token application, tool catalog and live Playground for resume draft editing and export."
+	"mcp_suite_resume_meta_description": "Resume MCP suite: endpoint setup, token application, tool catalog and live Playground for resume draft editing and export.",
+	"mcp_market_announcements_title": "Announcements MCP",
+	"mcp_market_announcements_tagline": "RELEASE & ANNOUNCEMENTS // IN-APP + EMAIL",
+	"mcp_market_announcements_desc": "Site announcements MCP: create and edit announcement / release notification drafts, preview rendered content and estimated recipients, send or schedule in-app notifications and emails, and inspect recipient delivery records; main branch releases can also create release drafts automatically via API.",
+	"mcp_suite_announcements_meta_title": "Announcements MCP Suite | MCP Market | DAM",
+	"mcp_suite_announcements_meta_description": "Announcements MCP suite: endpoint setup, token application, tool catalog and live Playground for announcement and release notification management."
 }

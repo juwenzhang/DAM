@@ -1,8 +1,14 @@
+import {
+	ANNOUNCEMENT_KIND_META,
+	normalizeAnnouncementKind,
+} from "@dam/contracts/notifications/announcement";
 import type { NotificationEmailResult } from "@dam/contracts/notifications/notification";
 import { sendMail } from "@dam/server-kit/mail/index.server";
 
 const DEFAULT_TEMPLATE_ID = "dam-notification";
+const DEFAULT_ANNOUNCEMENT_TEMPLATE_ID = "dam-announcement";
 const MAX_TEMPLATE_VARIABLE_LENGTH = 2_000;
+const MAX_ANNOUNCEMENT_HTML_LENGTH = 60_000;
 
 interface EmailTypeMeta {
 	eyebrow: string;
@@ -72,6 +78,18 @@ const TYPE_META: Record<string, EmailTypeMeta> = {
 		badge: "INVITE",
 		accent: "#b76e79",
 	},
+	ANNOUNCEMENT: {
+		eyebrow: "站点公告",
+		cta: "打开 DAM",
+		badge: "NOTICE",
+		accent: "#b76e79",
+	},
+	RELEASE_UPDATE: {
+		eyebrow: "版本上线",
+		cta: "查看更新内容",
+		badge: "RELEASE",
+		accent: "#5f8f7a",
+	},
 };
 
 const FALLBACK_META: EmailTypeMeta = {
@@ -134,6 +152,17 @@ function resolveSiteDomain(siteUrl: string): string {
 	}
 }
 
+function formatDateLabel(): string {
+	return new Intl.DateTimeFormat("zh-CN", {
+		timeZone: "Asia/Shanghai",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	})
+		.format(new Date())
+		.replace(/\//g, ".");
+}
+
 function buildTemplateVariables(
 	input: NotificationEmailInput,
 ): Record<string, string> {
@@ -145,14 +174,7 @@ function buildTemplateVariables(
 			.split(/\r?\n/)
 			.map((line) => line.trim())
 			.find(Boolean) || input.title;
-	const dateLabel = new Intl.DateTimeFormat("zh-CN", {
-		timeZone: "Asia/Shanghai",
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	})
-		.format(new Date())
-		.replace(/\//g, ".");
+	const dateLabel = formatDateLabel();
 
 	return {
 		PREHEADER: escapeTemplateValue(firstLine.slice(0, 160)),
@@ -183,6 +205,81 @@ export async function sendNotificationEmail(
 		subject: input.subject,
 		templateId,
 		variables: buildTemplateVariables(input),
+		idempotencyKey: input.idempotencyKey,
+	});
+}
+
+export interface AnnouncementEmailInput {
+	to: string;
+	subject: string;
+	kind: string;
+	title: string;
+	summary?: string | null;
+	aiSummary?: string | null;
+	/** 纯文本正文（已去除 Markdown 标记） */
+	bodyText: string;
+	/** 服务端渲染并 sanitize 后的 HTML 正文 */
+	bodyHtml: string;
+	link?: string | null;
+	/** 传给 Resend 的幂等键，重试时避免重复发信 */
+	idempotencyKey?: string;
+}
+
+function truncateText(value: string, maxLength: number): string {
+	return value.length <= maxLength
+		? value
+		: `${value.slice(0, Math.max(maxLength - 1, 0))}…`;
+}
+
+function buildAnnouncementTemplateVariables(
+	input: AnnouncementEmailInput,
+): Record<string, string> {
+	const kind = normalizeAnnouncementKind(input.kind);
+	const meta = ANNOUNCEMENT_KIND_META[kind];
+	const siteUrl = resolveSiteUrl();
+	const linkUrl = resolveLinkUrl(input.link, siteUrl);
+	const summary = input.summary?.trim() ?? "";
+	const aiSummary = input.aiSummary?.trim() ?? "";
+	const preheaderSource =
+		summary || aiSummary || input.bodyText.trim() || input.title;
+	const bodyHtml = truncateText(input.bodyHtml, MAX_ANNOUNCEMENT_HTML_LENGTH);
+
+	return {
+		PREHEADER: escapeTemplateValue(preheaderSource.slice(0, 160)),
+		KIND: escapeTemplateValue(kind),
+		EYEBROW: escapeTemplateValue(meta.eyebrow),
+		BADGE: escapeTemplateValue(meta.badge),
+		TITLE: escapeTemplateValue(input.title),
+		SUMMARY: escapeTemplateValue(summary),
+		AI_SUMMARY: escapeTemplateValue(aiSummary),
+		BODY: escapeTemplateValue(input.bodyText, 8_000),
+		// 已由服务端 Markdown 管线 sanitize；模板中使用 {{{BODY_HTML}}} 原样插入
+		BODY_HTML: bodyHtml,
+		CTA: escapeTemplateValue(meta.cta),
+		LINK_URL: escapeTemplateValue(linkUrl),
+		SITE_URL: escapeTemplateValue(siteUrl),
+		SITE_DOMAIN: escapeTemplateValue(resolveSiteDomain(siteUrl)),
+		ACCENT: meta.accent,
+		DATE: escapeTemplateValue(formatDateLabel()),
+	};
+}
+
+/** 公告 / 上线通知邮件：使用独立模板（默认 dam-announcement） */
+export async function sendAnnouncementEmail(
+	input: AnnouncementEmailInput,
+): Promise<NotificationEmailResult> {
+	if (!input.to?.trim()) {
+		return { status: "skipped", reason: "no_recipient" };
+	}
+	const templateId =
+		process.env.RESEND_ANNOUNCEMENT_TEMPLATE_ID?.trim() ||
+		DEFAULT_ANNOUNCEMENT_TEMPLATE_ID;
+
+	return sendMail({
+		to: input.to,
+		subject: input.subject,
+		templateId,
+		variables: buildAnnouncementTemplateVariables(input),
 		idempotencyKey: input.idempotencyKey,
 	});
 }

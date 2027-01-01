@@ -1,3 +1,4 @@
+import type { AnnouncementView } from "@dam/contracts/notifications/announcement";
 import type { SiteUserAdminView } from "@dam/contracts/users/user";
 import type { ExperienceAdminView } from "@dam/domain/experience/experience";
 import type { SiteProfileData } from "@dam/domain/site/profile";
@@ -15,6 +16,7 @@ import {
 	FolderGit2,
 	Loader2,
 	type LucideIcon,
+	Megaphone,
 	Pencil,
 	Plus,
 	RefreshCw,
@@ -57,6 +59,8 @@ import {
 } from "#/modules/blog/web/functions/share.functions";
 import { AdminExperiencePanel } from "#/modules/experience/web/admin-experience-panel";
 import { listExperiencesAdminFn } from "#/modules/experience/web/functions";
+import { AdminAnnouncementsPanel } from "#/modules/notifications/web/admin-announcements-panel";
+import { listAnnouncementsFn } from "#/modules/notifications/web/announcement.functions";
 import { AdminProjectsPanel } from "#/modules/projects/web/admin-projects-panel";
 import { listProjectsAdminFn } from "#/modules/projects/web/functions";
 import { AdminProfilePanel } from "#/modules/site/web/admin-profile-panel";
@@ -73,7 +77,8 @@ type ManageTab =
 	| "profile"
 	| "projects"
 	| "experience"
-	| "users";
+	| "users"
+	| "announcements";
 
 export const Route = createFileRoute("/settings/manage")({
 	validateSearch: (
@@ -95,7 +100,8 @@ export const Route = createFileRoute("/settings/manage")({
 			search.tab === "profile" ||
 			search.tab === "projects" ||
 			search.tab === "experience" ||
-			search.tab === "users"
+			search.tab === "users" ||
+			search.tab === "announcements"
 		) {
 			result.tab = search.tab;
 		}
@@ -118,25 +124,35 @@ export const Route = createFileRoute("/settings/manage")({
 			return {
 				allowed: false as const,
 				isPrimaryOwner: false,
+				canManageAnnouncements: false,
 				posts: [],
 				shareTokens: [] as ShareTokenAdminView[],
 				profile: null as SiteProfileData | null,
 				adminProjects: [],
 				adminExperiences: [] as ExperienceAdminView[],
 				users: [] as SiteUserAdminView[],
+				announcements: [] as AnnouncementView[],
 			};
 		}
-		const [sharesData, siteData, projectsData, experiencesData, usersData] =
-			await Promise.all([
-				listShareTokensFn(),
-				isPrimaryOwner ? getSiteBootstrapFn() : Promise.resolve(null),
-				isPrimaryOwner ? listProjectsAdminFn() : Promise.resolve(null),
-				isPrimaryOwner ? listExperiencesAdminFn() : Promise.resolve(null),
-				listSiteUsersFn(),
-			]);
+		const [
+			sharesData,
+			siteData,
+			projectsData,
+			experiencesData,
+			usersData,
+			announcementsData,
+		] = await Promise.all([
+			listShareTokensFn(),
+			isPrimaryOwner ? getSiteBootstrapFn() : Promise.resolve(null),
+			isPrimaryOwner ? listProjectsAdminFn() : Promise.resolve(null),
+			isPrimaryOwner ? listExperiencesAdminFn() : Promise.resolve(null),
+			listSiteUsersFn(),
+			listAnnouncementsFn(),
+		]);
 		return {
 			allowed: true as const,
 			isPrimaryOwner,
+			canManageAnnouncements: announcementsData.allowed,
 			posts: postsData.posts,
 			shareTokens: sharesData.allowed
 				? (sharesData.tokens as ShareTokenAdminView[])
@@ -147,6 +163,7 @@ export const Route = createFileRoute("/settings/manage")({
 				? experiencesData.experiences
 				: [],
 			users: usersData.allowed ? usersData.users : [],
+			announcements: announcementsData.allowed ? announcementsData.items : [],
 		};
 	},
 	pendingComponent: PageSkeleton,
@@ -211,9 +228,13 @@ function ManagePostsPage() {
 	const search = Route.useSearch();
 	const loaderData = Route.useLoaderData();
 	const isPrimaryOwner = loaderData.allowed ? loaderData.isPrimaryOwner : false;
+	const canManageAnnouncements = loaderData.allowed
+		? loaderData.canManageAnnouncements
+		: false;
 	const adminExperiences = loaderData.allowed
 		? loaderData.adminExperiences
 		: [];
+	const announcements = loaderData.allowed ? loaderData.announcements : [];
 	const requestedTab: ManageTab =
 		search.tab === "shares"
 			? "shares"
@@ -225,14 +246,18 @@ function ManagePostsPage() {
 						? "experience"
 						: search.tab === "users"
 							? "users"
-							: "posts";
+							: search.tab === "announcements"
+								? "announcements"
+								: "posts";
 	const tab: ManageTab =
 		!isPrimaryOwner &&
 		(requestedTab === "profile" ||
 			requestedTab === "projects" ||
 			requestedTab === "experience")
 			? "posts"
-			: requestedTab;
+			: requestedTab === "announcements" && !canManageAnnouncements
+				? "posts"
+				: requestedTab;
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>(
 		search.status ?? "all",
@@ -506,6 +531,16 @@ function ManagePostsPage() {
 							icon: UsersRound,
 							count: adminUsers.length,
 						},
+						...(canManageAnnouncements
+							? [
+									{
+										key: "announcements" as const,
+										label: "通知消息",
+										icon: Megaphone,
+										count: announcements.length,
+									},
+								]
+							: []),
 					] satisfies Array<{
 						key: ManageTab;
 						label: string;
@@ -737,6 +772,10 @@ function ManagePostsPage() {
 			) : tab === "users" ? (
 				<div className="mt-10">
 					<AdminUsersPanel initial={adminUsers} />
+				</div>
+			) : tab === "announcements" ? (
+				<div className="mt-10">
+					<AdminAnnouncementsPanel initial={announcements} />
 				</div>
 			) : (
 				<div className="mt-10 space-y-5">

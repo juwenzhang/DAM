@@ -7,11 +7,13 @@ import {
 	Database,
 	FileUser,
 	Github,
+	Megaphone,
 	Network,
 	RadioTower,
 } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { useM } from "#/lib/locale";
+import { AnnouncementsMcpPanel } from "#/modules/mcp/servers/announcements/panel";
 import { AnnualMcpPanel } from "#/modules/mcp/servers/annual/panel";
 import { BlogMcpPanel } from "#/modules/mcp/servers/blog/panel";
 import { DatabaseMcpPanel } from "#/modules/mcp/servers/database/panel";
@@ -25,6 +27,7 @@ type SuiteKey =
 	| "blog"
 	| "annual"
 	| "resume"
+	| "announcements"
 	| "github"
 	| "database"
 	| "mq"
@@ -61,6 +64,14 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 			tagline: m.mcp_market_resume_tagline(),
 			badge: m.mcp_market_blog_badge(),
 			icon: FileUser,
+		},
+		{
+			key: "announcements" as const,
+			to: "/about/projects/mcp/announcements" as const,
+			label: m.mcp_market_announcements_title(),
+			tagline: m.mcp_market_announcements_tagline(),
+			badge: m.mcp_market_blog_badge(),
+			icon: Megaphone,
 		},
 		{
 			key: "github" as const,
@@ -172,6 +183,7 @@ export function McpSuitePage({ suite }: { suite: SuiteKey }) {
 				{suite === "blog" && <BlogMcpPanel />}
 				{suite === "annual" && <AnnualMcpPanel />}
 				{suite === "resume" && <ResumeMcpPanel />}
+				{suite === "announcements" && <AnnouncementsMcpPanel />}
 				{suite === "github" && <GithubMcpPanel />}
 				{suite === "database" && <DatabaseMcpPanel />}
 				{suite === "mq" && <MqMcpPanel />}

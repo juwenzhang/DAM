@@ -26,7 +26,7 @@
 
 - 📝 **博客系统**：Markdown 写作、站长工作台、草稿 / 审核 / 发布、公开 / 私有可见性、协作者、全文搜索与相关度排序、搜索热词、限时分享链接
 - 👥 **多用户协作**：GitHub OAuth 登录、统一用户表、文章协作者、权限申请与站长审批、站内通知 + 邮件通知
-- 🔌 **REST API v1**：`/api/v1` 覆盖文章 / 审核 / 媒体 / 作品集 / 站点 / 通知 / 用户管理，支持 Cookie 与 API Key（scope 授权），提供 OpenAPI 文档与 `/api-docs` 在线调试页
+- 🔌 **REST API v1**：`/api/v1` 覆盖文章 / 审核 / 媒体 / 作品集 / 站点 / 通知 / 公告 / 用户管理，支持 Cookie 与 API Key（scope 授权），提供 OpenAPI 文档与 `/api-docs` 在线调试页
 - 🛡️ **API 防护**：按 API Key / Cookie 会话 / 匿名 IP + User-Agent 分层限流，写操作与媒体上传按权重计费，Redis Lua 原子计数并支持内存降级
 - 🧩 **MCP 能力**：项目内提供 `/api/blog` 远程 MCP 与 GitHub / Database / MQ / Vector / Register & Config 工具套件
 - 🗂️ **作品集**：GitHub 仓库动态元数据、提交记录、代码浏览、README / 中文 README、Material Icons 图标库
@@ -127,7 +127,8 @@ PostgreSQL（事实源）── Redis（派生缓存 / 限流桶）── MongoD
 - 邮件通知：Resend 官方 Node SDK + Resend 托管模板，代码只传模板变量；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
 - 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
 - 定时补偿：由 `.github/workflows/outbox-cron.yml` 每 5 分钟调用一次 `/api/internal/outbox`（GitHub Actions 调度可能略有延迟，但远快于 Hobby 每日一次）；仓库需配置 Actions secret `CRON_SECRET`，可选变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）
-- 邮件模板复用：全部事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML
+- 邮件模板复用：站内事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML；公告 / 上线通知使用独立模板 `dam-announcement`（`RESEND_ANNOUNCEMENT_TEMPLATE_ID`），正文由服务端 Markdown 渲染并 sanitize 后传入
+- 通知消息 / 上线公告：站长在 `/settings/manage?tab=announcements` 编辑站点公告、维护通知与上线通知，支持站内通知 + 邮件双通道、定时发送、测试发送、实时预览与收件人投递明细；也可通过 `/api/v1/announcements`（`announcements:read` / `announcements:write` / `announcements:send`）与 Announcements MCP 管理；`main` 分支 CI 通过后由 `.github/workflows/release-announcement.yml` 自动汇总提交生成上线通知草稿（可配置自动发送），字段预留 `aiSummary` 供后续 GitHub AI 代码审查摘要接入
 - 触发事件：首次 GitHub 登录注册、文章提交审核 / 审核通过 / 驳回、MCP 权限申请 / 审批结果、站长修改用户站点角色、站长直接调整 MCP 权限或启停访问
 
 ### 3. Blog MCP（`/api/blog`）
@@ -189,8 +190,8 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 ### 4. REST API v1、OpenAPI 与防爆刷
 
 - **统一入口**：`/api/v1` 提供 REST API，响应统一 `{ data }` / `{ error }` 信封并带 `X-API-Version: v1`；支持 Cookie 登录态与 API Key（`Authorization: Bearer dam_key_...` 或 `X-API-Key`）
-- **能力范围**：文章读写 / 审核 / 草稿与私有正文、媒体上传、作品集 CRUD、站点资料更新、通知已读、用户管理
-- **API Key**：在 `/account/api-keys` 创建与管理，按 scope 授权（文章、审核、媒体、作品集、站点、通知、用户管理等 16 个 scope），数据库只保存 SHA-256 哈希与前缀
+- **能力范围**：文章读写 / 审核 / 草稿与私有正文、媒体上传、作品集 CRUD、站点资料更新、通知已读、公告草稿 / 发送 / 收件人、用户管理
+- **API Key**：在 `/account/api-keys` 创建与管理，按 scope 授权（文章、审核、媒体、作品集、站点、通知、公告、用户管理等 26 个 scope），数据库只保存 SHA-256 哈希与前缀
 - **OpenAPI / Swagger**：`/api-docs` 页面随站点明暗主题自适应渲染 Swagger UI，并提供「获取 API Key」入口；原始规范位于 `/api/v1/openapi.json`（OpenAPI 3.1，含 429 公共错误响应）
 - **分层限流**：
   - 全局 IP + User-Agent 桶 300 次/分钟兜底；
@@ -201,11 +202,12 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 5. MCP Market 与其它套件
 
-站点 `/about/projects/mcp` 提供 8 套远程 MCP Playground：
+站点 `/about/projects/mcp` 提供 9 套远程 MCP Playground：
 
 - **Blog MCP**（`/about/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、封面生成、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
 - **Annual MCP**（`/about/projects/mcp/annual`）：年度总结发布与板块化写入（草稿、发布与删除）
 - **Resume MCP**（`/about/projects/mcp/resume`）：简历草稿读写（`/api/resume`，`resume:read` / `resume:write` / `resume:export`）、校招 / 社招写作 SOP 与每块案例、ATS 检查与 ATS 文本 / Markdown / JSON / 可打印 HTML 导出；与 `/tools/resume` 登录同步草稿
+- **Announcements MCP**（`/about/projects/mcp/announcements`）：站点公告与上线通知管理（`/api/announcements`，`announcements:read` / `announcements:write` / `announcements:send`），支持草稿增删改查、预览渲染与预计收件人、立即 / 定时发送、取消定时与收件人投递明细
 - GitHub MCP（客户端自带 Token，仓库 / 提交 / diff / README / 代码 / 语言统计）
 - Database MCP（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读）
 - MQ MCP（Kafka / RabbitMQ / Pulsar / MQTT 只读）
@@ -345,7 +347,7 @@ pnpm local:down  # 停止
 | Redis        | `REDIS_URL`                                                                                                                                   |
 | GitHub OAuth | `GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`AUTH_SESSION_SECRET`                                                                 |
 | 站点         | `VITE_SITE_URL`（公开站点地址，不是密钥）                                                                                                     |
-| 通知邮件     | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL`                                    |
+| 通知邮件     | `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`、`RESEND_NOTIFICATION_TEMPLATE_ID`、`RESEND_ANNOUNCEMENT_TEMPLATE_ID`、`OWNER_NOTIFICATION_EMAIL` |
 | 定时任务     | `CRON_SECRET`（保护 `/api/internal/outbox` 补偿端点；Vercel 环境变量与 GitHub Actions secret 保持同一值）                                     |
 
 > 密钥只放服务端环境变量，前端不可见；除 `VITE_SITE_URL` / 公开 Supabase 变量外，禁止使用 `VITE_` 前缀。
@@ -379,33 +381,33 @@ pnpm local:down  # 停止
 
 ## 🗺️ 路由速览
 
-| 路径                                                                              | 说明                                                                                            |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `/`                                                                               | 首页                                                                                            |
-| `/blog`                                                                           | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词                                                  |
-| `/blog/$slug`                                                                     | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见）                                     |
-| `/blog/new`、`/blog/edit/$slug`                                                   | 写作 / 编辑（站长与有权限作者）                                                                 |
-| `/settings/manage`                                                                | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核筛选、通过 / 驳回）  |
-| `/settings/about`                                                                 | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认）             |
-| `/blog/review`                                                                    | 兼容跳转 → `/settings/manage?status=pending_review`                                             |
-| `/account/posts`                                                                  | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                                           |
-| `/account/api-keys`                                                               | 个人 API Key 创建、scope 授权与撤销                                                             |
-| `/account/mcp/tokens`                                                             | MCP 令牌申请与管理                                                                              |
-| `/account/mcp/permissions`                                                        | 权限申请、审批与用户权限管理                                                                    |
-| `/api-docs`                                                                       | API 文档页面（Swagger UI + 获取 API Key 入口，适配明暗主题）                                    |
-| `/api/v1/openapi.json`                                                            | OpenAPI 3.1 规范 JSON                                                                           |
-| `/api/v1/*`                                                                       | REST API v1（Cookie / API Key + scope + 分层限流）                                              |
-| `/api/internal/outbox`                                                            | Outbox Cron 补偿端点（`CRON_SECRET` 保护）                                                      |
-| `/share/$token`                                                                   | 文章限时分享页（按访客去重计次）                                                                |
-| `/about/projects/github`、`/about/projects/material-icons`、`/about/projects/mcp` | 作品集与 MCP Market（含 `/about/projects/mcp/blog` Blog MCP 套件；旧 `/projects/*` 307 重定向） |
-| `/about/experience`、`/about`                                                     | 经历时间线与关于页（旧 `/experience` 307 重定向）                                               |
-| `/tools`                                                                          | 站内工具集入口（开放索引）                                                                      |
-| `/tools/resume`                                                                   | 在线简历编辑器（侧边栏分块 / Markdown 指令 / 校招社招 SOP / ATS / PDF / JSON / MD，开放索引）   |
-| `/tools/rag`                                                                      | 知识库 RAG 问答（需登录，noIndex）                                                              |
-| `/api/blog`、`/api/annual`、`/api/resume`                                         | 站内 Blog / Annual / Resume MCP 远程端点                                                        |
-| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config`  | 其它 MCP 端点                                                                                   |
-| `/api/auth/github`、`/api/auth/logout`                                            | GitHub OAuth 登录 / 登出                                                                        |
-| `/sitemap.xml`、`/robots.txt`、`/llms.txt`                                        | SEO / GEO 输出                                                                                  |
+| 路径                                                                              | 说明                                                                                                             |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/`                                                                               | 首页                                                                                                             |
+| `/blog`                                                                           | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词                                                                   |
+| `/blog/$slug`                                                                     | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见）                                                      |
+| `/blog/new`、`/blog/edit/$slug`                                                   | 写作 / 编辑（站长与有权限作者）                                                                                  |
+| `/settings/manage`                                                                | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 / 经历 / 用户管理 / 通知消息 Tabs，含待审核筛选、通过 / 驳回） |
+| `/settings/about`                                                                 | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认）                              |
+| `/blog/review`                                                                    | 兼容跳转 → `/settings/manage?status=pending_review`                                                              |
+| `/account/posts`                                                                  | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                                                            |
+| `/account/api-keys`                                                               | 个人 API Key 创建、scope 授权与撤销                                                                              |
+| `/account/mcp/tokens`                                                             | MCP 令牌申请与管理                                                                                               |
+| `/account/mcp/permissions`                                                        | 权限申请、审批与用户权限管理                                                                                     |
+| `/api-docs`                                                                       | API 文档页面（Swagger UI + 获取 API Key 入口，适配明暗主题）                                                     |
+| `/api/v1/openapi.json`                                                            | OpenAPI 3.1 规范 JSON                                                                                            |
+| `/api/v1/*`                                                                       | REST API v1（Cookie / API Key + scope + 分层限流）                                                               |
+| `/api/internal/outbox`                                                            | Outbox Cron 补偿端点（`CRON_SECRET` 保护）                                                                       |
+| `/share/$token`                                                                   | 文章限时分享页（按访客去重计次）                                                                                 |
+| `/about/projects/github`、`/about/projects/material-icons`、`/about/projects/mcp` | 作品集与 MCP Market（含 `/about/projects/mcp/blog` Blog MCP 套件；旧 `/projects/*` 307 重定向）                  |
+| `/about/experience`、`/about`                                                     | 经历时间线与关于页（旧 `/experience` 307 重定向）                                                                |
+| `/tools`                                                                          | 站内工具集入口（开放索引）                                                                                       |
+| `/tools/resume`                                                                   | 在线简历编辑器（侧边栏分块 / Markdown 指令 / 校招社招 SOP / ATS / PDF / JSON / MD，开放索引）                    |
+| `/tools/rag`                                                                      | 知识库 RAG 问答（需登录，noIndex）                                                                               |
+| `/api/blog`、`/api/annual`、`/api/resume`、`/api/announcements`                   | 站内 Blog / Annual / Resume / Announcements MCP 远程端点                                                         |
+| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config`  | 其它 MCP 端点                                                                                                    |
+| `/api/auth/github`、`/api/auth/logout`                                            | GitHub OAuth 登录 / 登出                                                                                         |
+| `/sitemap.xml`、`/robots.txt`、`/llms.txt`                                        | SEO / GEO 输出                                                                                                   |
 
 ---
 
@@ -458,8 +460,9 @@ pnpm local:down  # 停止
 2. 在 Project → Settings → Environment Variables 配置 `.env.example` 中的服务端变量（Production / Preview 按需），包括 `REDIS_URL`、`CRON_SECRET` 等；
 3. 数据库 schema 变更时在本地执行 `pnpm db:push`，站点文案初始化执行 `pnpm db:seed-site`；
 4. 部署后验证 `/blog`、`/api-docs`、`/api/v1/openapi.json`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
-5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID` 与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台创建并发布，详见 `docs/guides/resend-email.md`；
+5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID`、`RESEND_ANNOUNCEMENT_TEMPLATE_ID`（公告模板，默认 `dam-announcement`）与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台或通过 Templates API 创建并发布，详见 `docs/guides/resend-email.md`；
 6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。
+7. `main` 分支上线通知由 `.github/workflows/release-announcement.yml` 在 CI 通过后调用 `POST /api/v1/announcements` 生成草稿：在 `/account/mcp/api-keys` 为站长创建包含 `announcements:write` 的 API Key（若开启自动发送还需 `announcements:send`）并配置为 Actions secret `DAM_ANNOUNCEMENT_API_KEY`；默认只生成草稿，需在 `/settings/manage?tab=announcements` 审核后发送，配置仓库变量 `RELEASE_ANNOUNCEMENT_AUTO_SEND=true` 可自动发送（可同时配置 `SITE_URL`）。
 
 > 当前项目未引入 MQ；已提供 pnpm workspace 独立服务（`packages/collab` Hocuspocus + `packages/worker` Outbox 轮询，tsdown 打包），部署与鉴权见 `docs/guides/railway-services.md`，本地一键栈见 `docs/guides/local-docker.md`。未部署 Railway 时仍由 GitHub Actions 每 5 分钟补偿 `/api/internal/outbox`。通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。
 

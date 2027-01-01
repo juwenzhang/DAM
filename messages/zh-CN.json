@@ -1598,5 +1598,10 @@
 	"mcp_market_resume_tagline": "RESUME DRAFT // SOP & EXPORT",
 	"mcp_market_resume_desc": "简历工作台专用 MCP：读取/写入登录同步的草稿、获取校招与社招写作 SOP 与案例、执行 ATS 检查，并导出 ATS 文本、Markdown、JSON 与可打印 HTML。",
 	"mcp_suite_resume_meta_title": "Resume MCP 套件 | MCP Market | DAM",
-	"mcp_suite_resume_meta_description": "Resume MCP 套件：查看简历草稿读写 MCP 的端点配置、令牌申请入口、工具清单与在线 Playground 调用。"
+	"mcp_suite_resume_meta_description": "Resume MCP 套件：查看简历草稿读写 MCP 的端点配置、令牌申请入口、工具清单与在线 Playground 调用。",
+	"mcp_market_announcements_title": "Announcements MCP",
+	"mcp_market_announcements_tagline": "RELEASE & ANNOUNCEMENTS // IN-APP + EMAIL",
+	"mcp_market_announcements_desc": "站点通知消息 MCP：创建与编辑公告 / 上线通知草稿、预览渲染结果与预计收件人、发送或定时发送站内通知与邮件、查看收件人投递明细；GitHub main 分支发布后也可经 API 自动生成上线通知草稿。",
+	"mcp_suite_announcements_meta_title": "Announcements MCP 套件 | MCP Market | DAM",
+	"mcp_suite_announcements_meta_description": "Announcements MCP 套件：查看通知消息 / 公告管理 MCP 的端点配置、令牌申请入口、工具清单与在线 Playground 调用。"
 }

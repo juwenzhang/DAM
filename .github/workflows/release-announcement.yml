@@ -1,0 +1,151 @@
+name: Release Announcement
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-announcement-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  create-release-announcement:
+    name: Create release announcement
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push')
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Build release announcement payload
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${HEAD_SHA:0:7}"
+
+          # 优先以最近一个 tag 为基线，否则取最近提交
+          BASE=""
+          if git describe --tags --abbrev=0 "${HEAD_SHA}^" >/dev/null 2>&1; then
+            BASE="$(git describe --tags --abbrev=0 "${HEAD_SHA}^")"
+            RANGE="${BASE}..${HEAD_SHA}"
+          elif git rev-parse "${HEAD_SHA}^" >/dev/null 2>&1; then
+            RANGE="${HEAD_SHA}~10..${HEAD_SHA}"
+          else
+            RANGE="${HEAD_SHA}"
+          fi
+
+          FEATURES=""
+          FIXES=""
+          OTHERS=""
+          while IFS='|' read -r sha subject; do
+            [ -n "${sha}" ] || continue
+            case "${subject}" in
+              "feat"*": "*|"feat("*": "*)
+                text="$(printf '%s' "${subject}" | sed -E 's/^feat(\([^)]*\))?: //')"
+                FEATURES="${FEATURES}- ${text} (${sha})"$'\n'
+                ;;
+              "fix"*": "*|"fix("*": "*)
+                text="$(printf '%s' "${subject}" | sed -E 's/^fix(\([^)]*\))?: //')"
+                FIXES="${FIXES}- ${text} (${sha})"$'\n'
+                ;;
+              "perf"*": "*|"perf("*": "*|"refactor"*": "*|"refactor("*": "*)
+                text="$(printf '%s' "${subject}" | sed -E 's/^(perf|refactor)(\([^)]*\))?: //')"
+                OTHERS="${OTHERS}- ${text} (${sha})"$'\n'
+                ;;
+            esac
+          done < <(git log --pretty=format:'%h|%s' "${RANGE}")
+
+          # 没有符合约定的提交时，回退为最近 8 条提交标题
+          if [ -z "${FEATURES}${FIXES}${OTHERS}" ]; then
+            while IFS='|' read -r sha subject; do
+              [ -n "${sha}" ] || continue
+              OTHERS="${OTHERS}- ${subject} (${sha})"$'\n'
+            done < <(git log --pretty=format:'%h|%s' -n 8 "${HEAD_SHA}")
+          fi
+
+          BODY_MD=$'## 本次上线\n'
+          if [ -n "${FEATURES}" ]; then
+            BODY_MD+=$'\n### 新功能\n'"${FEATURES}"
+          fi
+          if [ -n "${FIXES}" ]; then
+            BODY_MD+=$'\n### 问题修复\n'"${FIXES}"
+          fi
+          if [ -n "${OTHERS}" ]; then
+            BODY_MD+=$'\n### 其他更新\n'"${OTHERS}"
+          fi
+          BODY_MD+=$'\n---\n'
+          BODY_MD+="由 GitHub Actions 在 main 分支 CI 通过后自动生成；请到站点管理「通知消息」审核内容后发送，或配置 RELEASE_ANNOUNCEMENT_AUTO_SEND=true 自动发送。"
+          BODY_MD+=$'\n> 提交：`'"${SHORT_SHA}"$'`'
+
+          FIRST_FEATURE="$(printf '%s' "${FEATURES}" | head -n 1 | sed -E 's/^- //; s/ \([0-9a-f]+\)$//')"
+          if [ -n "${FIRST_FEATURE}" ]; then
+            TITLE="DAM 更新：${FIRST_FEATURE}"
+          else
+            TITLE="DAM 上线更新 · ${SHORT_SHA}"
+          fi
+          TITLE="$(printf '%s' "${TITLE}" | cut -c1-120)"
+          SUMMARY="$(printf '%s' "${TITLE}" | cut -c1-200)"
+
+          jq -n \
+            --arg title "${TITLE}" \
+            --arg summary "${SUMMARY}" \
+            --arg bodyMarkdown "${BODY_MD}" \
+            --arg sha "${HEAD_SHA}" \
+            --arg dedupeKey "github-release:${HEAD_SHA}" \
+            '{
+              title: $title,
+              summary: $summary,
+              bodyMarkdown: $bodyMarkdown,
+              kind: "release",
+              channels: ["in_app", "email"],
+              audience: { type: "all" },
+              link: "/",
+              source: "github",
+              sourceRef: $sha,
+              dedupeKey: $dedupeKey
+            }' > payload.json
+
+          echo "Generated release announcement payload:"
+          cat payload.json
+
+      - name: Create announcement via API
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://dam.luhanxin.com' }}
+          ANNOUNCEMENT_API_KEY: ${{ secrets.DAM_ANNOUNCEMENT_API_KEY }}
+          AUTO_SEND: ${{ vars.RELEASE_ANNOUNCEMENT_AUTO_SEND || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANNOUNCEMENT_API_KEY}" ]; then
+            echo "DAM_ANNOUNCEMENT_API_KEY secret is not configured" >&2
+            exit 1
+          fi
+          if [ "${AUTO_SEND}" = "true" ]; then
+            MODE="publish"
+          else
+            MODE="draft"
+          fi
+          jq --arg mode "${MODE}" '. + { mode: $mode }' payload.json > request.json
+          curl --fail-with-body --silent --show-error \
+            --max-time 30 \
+            -X POST \
+            -H "Authorization: Bearer ${ANNOUNCEMENT_API_KEY}" \
+            -H "Content-Type: application/json" \
+            --data @request.json \
+            "${SITE_URL%/}/api/v1/announcements"
+          echo

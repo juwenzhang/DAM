@@ -1,4 +1,5 @@
 import {
+	ANNOUNCEMENT_MCP_TOOLS,
 	ANNUAL_MCP_TOOLS,
 	BLOG_MCP_TOOLS,
 	RESUME_MCP_TOOLS,
@@ -13,6 +14,7 @@ import {
 	Database,
 	FileUser,
 	Github,
+	Megaphone,
 	Network,
 	RadioTower,
 	ShieldCheck,
@@ -38,10 +40,11 @@ import {
 	VECTOR_TOOLS,
 } from "#/modules/mcp/servers/vector/tools";
 
-const SUITE_COUNT = 8;
+const SUITE_COUNT = 9;
 const BLOG_TOOL_COUNT = BLOG_MCP_TOOLS.length;
 const ANNUAL_TOOL_COUNT = ANNUAL_MCP_TOOLS.length;
 const RESUME_TOOL_COUNT = RESUME_MCP_TOOLS.length;
+const ANNOUNCEMENT_TOOL_COUNT = ANNOUNCEMENT_MCP_TOOLS.length;
 const TOTAL_ENGINES =
 	DB_TYPES.length +
 	MQ_ENGINES.length +
@@ -114,6 +117,21 @@ export function McpMarketPage() {
 			tags: RESUME_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
 			extraCount: RESUME_TOOL_COUNT - 6,
 			footer: m.mcp_market_tools_count({ count: `${RESUME_TOOL_COUNT}` }),
+		},
+		{
+			key: "announcements",
+			to: "/about/projects/mcp/announcements" as const,
+			Icon: Megaphone,
+			title: m.mcp_market_announcements_title(),
+			tagline: m.mcp_market_announcements_tagline(),
+			desc: m.mcp_market_announcements_desc(),
+			badge: m.mcp_market_blog_badge(),
+			endpoint: "/api/announcements",
+			tags: ANNOUNCEMENT_MCP_TOOLS.slice(0, 6).map((tool) => tool.name),
+			extraCount: ANNOUNCEMENT_TOOL_COUNT - 6,
+			footer: m.mcp_market_tools_count({
+				count: `${ANNOUNCEMENT_TOOL_COUNT}`,
+			}),
 		},
 		{
 			key: "github",

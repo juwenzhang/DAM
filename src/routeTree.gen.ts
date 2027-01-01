@@ -48,6 +48,7 @@ import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
 import { Route as AccountMcpApiKeysRouteImport } from './routes/account/mcp/api-keys'
 import { Route as AccountMcpPermissionsRouteImport } from './routes/account/mcp/permissions'
 import { Route as AccountMcpTokensRouteImport } from './routes/account/mcp/tokens'
+import { Route as ApimcpAnnouncementsRouteImport } from './routes/api/(mcp)/announcements'
 import { Route as ApimcpAnnualRouteImport } from './routes/api/(mcp)/annual'
 import { Route as ApimcpBlogRouteImport } from './routes/api/(mcp)/blog'
 import { Route as ApimcpDatabaseRouteImport } from './routes/api/(mcp)/database'
@@ -59,6 +60,7 @@ import { Route as ApimcpVectorRouteImport } from './routes/api/(mcp)/vector'
 import { Route as ApiAuthGithubRouteImport } from './routes/api/auth/github'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiInternalOutboxRouteImport } from './routes/api/internal/outbox'
+import { Route as ApiV1AnnouncementsRouteImport } from './routes/api/v1/announcements'
 import { Route as ApiV1ApiKeysRouteImport } from './routes/api/v1/api-keys'
 import { Route as ApiV1ExperiencesRouteImport } from './routes/api/v1/experiences'
 import { Route as ApiV1MeRouteImport } from './routes/api/v1/me'
@@ -76,6 +78,7 @@ import { Route as BlogEditSlugRouteImport } from './routes/blog/edit/$slug'
 import { Route as AboutProjectsOwnerRepoRouteRouteImport } from './routes/about/projects/$owner/$repo/route'
 import { Route as AboutProjectsGithubIndexRouteImport } from './routes/about/projects/github/index'
 import { Route as AboutProjectsMcpIndexRouteImport } from './routes/about/projects/mcp/index'
+import { Route as AboutProjectsMcpAnnouncementsRouteImport } from './routes/about/projects/mcp/announcements'
 import { Route as AboutProjectsMcpAnnualRouteImport } from './routes/about/projects/mcp/annual'
 import { Route as AboutProjectsMcpBlogRouteImport } from './routes/about/projects/mcp/blog'
 import { Route as AboutProjectsMcpDatabaseRouteImport } from './routes/about/projects/mcp/database'
@@ -85,6 +88,7 @@ import { Route as AboutProjectsMcpRegisterConfigRouteImport } from './routes/abo
 import { Route as AboutProjectsMcpResumeRouteImport } from './routes/about/projects/mcp/resume'
 import { Route as AboutProjectsMcpVectorRouteImport } from './routes/about/projects/mcp/vector'
 import { Route as ApiToolsRagChatRouteImport } from './routes/api/tools/rag/chat'
+import { Route as ApiV1AnnouncementsIdRouteImport } from './routes/api/v1/announcements.$id'
 import { Route as ApiV1ApiKeysIdRouteImport } from './routes/api/v1/api-keys.$id'
 import { Route as ApiV1ExperiencesIdRouteImport } from './routes/api/v1/experiences.$id'
 import { Route as ApiV1ExperiencesReorderRouteImport } from './routes/api/v1/experiences.reorder'
@@ -102,6 +106,10 @@ import { Route as AboutProjectsOwnerRepoCodeRouteImport } from './routes/about/p
 import { Route as AboutProjectsOwnerRepoReadmeRouteImport } from './routes/about/projects/$owner/$repo/readme'
 import { Route as AboutProjectsOwnerRepoReadmeZhRouteImport } from './routes/about/projects/$owner/$repo/readme-zh'
 import { Route as AboutProjectsGithubOwnerRepoRouteRouteImport } from './routes/about/projects/github/$owner/$repo/route'
+import { Route as ApiV1AnnouncementsIdCancelRouteImport } from './routes/api/v1/announcements.$id.cancel'
+import { Route as ApiV1AnnouncementsIdRecipientsRouteImport } from './routes/api/v1/announcements.$id.recipients'
+import { Route as ApiV1AnnouncementsIdSendRouteImport } from './routes/api/v1/announcements.$id.send'
+import { Route as ApiV1AnnouncementsIdSendTestRouteImport } from './routes/api/v1/announcements.$id.send-test'
 import { Route as AboutProjectsGithubOwnerRepoIndexRouteImport } from './routes/about/projects/github/$owner/$repo/index'
 import { Route as AboutProjectsGithubOwnerRepoCodeRouteImport } from './routes/about/projects/github/$owner/$repo/code'
 import { Route as AboutProjectsGithubOwnerRepoReadmeRouteImport } from './routes/about/projects/github/$owner/$repo/readme'
@@ -309,6 +317,11 @@ const AccountMcpTokensRoute = AccountMcpTokensRouteImport.update({
   path: '/tokens',
   getParentRoute: () => AccountMcpRouteRoute,
 } as any)
+const ApimcpAnnouncementsRoute = ApimcpAnnouncementsRouteImport.update({
+  id: '/api/(mcp)/announcements',
+  path: '/api/announcements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApimcpAnnualRoute = ApimcpAnnualRouteImport.update({
   id: '/api/(mcp)/annual',
   path: '/api/annual',
@@ -362,6 +375,11 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
 const ApiInternalOutboxRoute = ApiInternalOutboxRouteImport.update({
   id: '/api/internal/outbox',
   path: '/api/internal/outbox',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AnnouncementsRoute = ApiV1AnnouncementsRouteImport.update({
+  id: '/api/v1/announcements',
+  path: '/api/v1/announcements',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1ApiKeysRoute = ApiV1ApiKeysRouteImport.update({
@@ -451,6 +469,12 @@ const AboutProjectsMcpIndexRoute = AboutProjectsMcpIndexRouteImport.update({
   path: '/mcp/',
   getParentRoute: () => AboutProjectsRouteRoute,
 } as any)
+const AboutProjectsMcpAnnouncementsRoute =
+  AboutProjectsMcpAnnouncementsRouteImport.update({
+    id: '/mcp/announcements',
+    path: '/mcp/announcements',
+    getParentRoute: () => AboutProjectsRouteRoute,
+  } as any)
 const AboutProjectsMcpAnnualRoute = AboutProjectsMcpAnnualRouteImport.update({
   id: '/mcp/annual',
   path: '/mcp/annual',
@@ -497,6 +521,11 @@ const ApiToolsRagChatRoute = ApiToolsRagChatRouteImport.update({
   id: '/api/tools/rag/chat',
   path: '/api/tools/rag/chat',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AnnouncementsIdRoute = ApiV1AnnouncementsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiV1AnnouncementsRoute,
 } as any)
 const ApiV1ApiKeysIdRoute = ApiV1ApiKeysIdRouteImport.update({
   id: '/$id',
@@ -589,6 +618,30 @@ const AboutProjectsGithubOwnerRepoRouteRoute =
     id: '/github/$owner/$repo',
     path: '/github/$owner/$repo',
     getParentRoute: () => AboutProjectsRouteRoute,
+  } as any)
+const ApiV1AnnouncementsIdCancelRoute =
+  ApiV1AnnouncementsIdCancelRouteImport.update({
+    id: '/cancel',
+    path: '/cancel',
+    getParentRoute: () => ApiV1AnnouncementsIdRoute,
+  } as any)
+const ApiV1AnnouncementsIdRecipientsRoute =
+  ApiV1AnnouncementsIdRecipientsRouteImport.update({
+    id: '/recipients',
+    path: '/recipients',
+    getParentRoute: () => ApiV1AnnouncementsIdRoute,
+  } as any)
+const ApiV1AnnouncementsIdSendRoute =
+  ApiV1AnnouncementsIdSendRouteImport.update({
+    id: '/send',
+    path: '/send',
+    getParentRoute: () => ApiV1AnnouncementsIdRoute,
+  } as any)
+const ApiV1AnnouncementsIdSendTestRoute =
+  ApiV1AnnouncementsIdSendTestRouteImport.update({
+    id: '/send-test',
+    path: '/send-test',
+    getParentRoute: () => ApiV1AnnouncementsIdRoute,
   } as any)
 const AboutProjectsGithubOwnerRepoIndexRoute =
   AboutProjectsGithubOwnerRepoIndexRouteImport.update({
@@ -689,6 +742,7 @@ export interface FileRoutesByFullPath {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/announcements': typeof ApimcpAnnouncementsRoute
   '/api/annual': typeof ApimcpAnnualRoute
   '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
@@ -700,6 +754,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/announcements': typeof ApiV1AnnouncementsRouteWithChildren
   '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
   '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -717,6 +772,7 @@ export interface FileRoutesByFullPath {
   '/account/mcp/': typeof AccountMcpIndexRoute
   '/blog/annual/': typeof BlogAnnualIndexRoute
   '/about/projects/$owner/$repo': typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  '/about/projects/mcp/announcements': typeof AboutProjectsMcpAnnouncementsRoute
   '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
@@ -726,6 +782,7 @@ export interface FileRoutesByFullPath {
   '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
+  '/api/v1/announcements/$id': typeof ApiV1AnnouncementsIdRouteWithChildren
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -744,6 +801,10 @@ export interface FileRoutesByFullPath {
   '/about/projects/$owner/$repo/code': typeof AboutProjectsOwnerRepoCodeRoute
   '/about/projects/$owner/$repo/readme': typeof AboutProjectsOwnerRepoReadmeRoute
   '/about/projects/$owner/$repo/readme-zh': typeof AboutProjectsOwnerRepoReadmeZhRoute
+  '/api/v1/announcements/$id/cancel': typeof ApiV1AnnouncementsIdCancelRoute
+  '/api/v1/announcements/$id/recipients': typeof ApiV1AnnouncementsIdRecipientsRoute
+  '/api/v1/announcements/$id/send': typeof ApiV1AnnouncementsIdSendRoute
+  '/api/v1/announcements/$id/send-test': typeof ApiV1AnnouncementsIdSendTestRoute
   '/about/projects/$owner/$repo/': typeof AboutProjectsOwnerRepoIndexRoute
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
@@ -790,6 +851,7 @@ export interface FileRoutesByTo {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/announcements': typeof ApimcpAnnouncementsRoute
   '/api/annual': typeof ApimcpAnnualRoute
   '/api/blog': typeof ApimcpBlogRoute
   '/api/database': typeof ApimcpDatabaseRoute
@@ -801,6 +863,7 @@ export interface FileRoutesByTo {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/announcements': typeof ApiV1AnnouncementsRouteWithChildren
   '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
   '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -817,6 +880,7 @@ export interface FileRoutesByTo {
   '/about/projects': typeof AboutProjectsIndexRoute
   '/account/mcp': typeof AccountMcpIndexRoute
   '/blog/annual': typeof BlogAnnualIndexRoute
+  '/about/projects/mcp/announcements': typeof AboutProjectsMcpAnnouncementsRoute
   '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
@@ -826,6 +890,7 @@ export interface FileRoutesByTo {
   '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
+  '/api/v1/announcements/$id': typeof ApiV1AnnouncementsIdRouteWithChildren
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -843,6 +908,10 @@ export interface FileRoutesByTo {
   '/about/projects/$owner/$repo/code': typeof AboutProjectsOwnerRepoCodeRoute
   '/about/projects/$owner/$repo/readme': typeof AboutProjectsOwnerRepoReadmeRoute
   '/about/projects/$owner/$repo/readme-zh': typeof AboutProjectsOwnerRepoReadmeZhRoute
+  '/api/v1/announcements/$id/cancel': typeof ApiV1AnnouncementsIdCancelRoute
+  '/api/v1/announcements/$id/recipients': typeof ApiV1AnnouncementsIdRecipientsRoute
+  '/api/v1/announcements/$id/send': typeof ApiV1AnnouncementsIdSendRoute
+  '/api/v1/announcements/$id/send-test': typeof ApiV1AnnouncementsIdSendTestRoute
   '/about/projects/$owner/$repo': typeof AboutProjectsOwnerRepoIndexRoute
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
@@ -894,6 +963,7 @@ export interface FileRoutesById {
   '/account/mcp/api-keys': typeof AccountMcpApiKeysRoute
   '/account/mcp/permissions': typeof AccountMcpPermissionsRoute
   '/account/mcp/tokens': typeof AccountMcpTokensRoute
+  '/api/(mcp)/announcements': typeof ApimcpAnnouncementsRoute
   '/api/(mcp)/annual': typeof ApimcpAnnualRoute
   '/api/(mcp)/blog': typeof ApimcpBlogRoute
   '/api/(mcp)/database': typeof ApimcpDatabaseRoute
@@ -905,6 +975,7 @@ export interface FileRoutesById {
   '/api/auth/github': typeof ApiAuthGithubRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/internal/outbox': typeof ApiInternalOutboxRoute
+  '/api/v1/announcements': typeof ApiV1AnnouncementsRouteWithChildren
   '/api/v1/api-keys': typeof ApiV1ApiKeysRouteWithChildren
   '/api/v1/experiences': typeof ApiV1ExperiencesRouteWithChildren
   '/api/v1/me': typeof ApiV1MeRoute
@@ -922,6 +993,7 @@ export interface FileRoutesById {
   '/account/mcp/': typeof AccountMcpIndexRoute
   '/blog/annual/': typeof BlogAnnualIndexRoute
   '/about/projects/$owner/$repo': typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  '/about/projects/mcp/announcements': typeof AboutProjectsMcpAnnouncementsRoute
   '/about/projects/mcp/annual': typeof AboutProjectsMcpAnnualRoute
   '/about/projects/mcp/blog': typeof AboutProjectsMcpBlogRoute
   '/about/projects/mcp/database': typeof AboutProjectsMcpDatabaseRoute
@@ -931,6 +1003,7 @@ export interface FileRoutesById {
   '/about/projects/mcp/resume': typeof AboutProjectsMcpResumeRoute
   '/about/projects/mcp/vector': typeof AboutProjectsMcpVectorRoute
   '/api/tools/rag/chat': typeof ApiToolsRagChatRoute
+  '/api/v1/announcements/$id': typeof ApiV1AnnouncementsIdRouteWithChildren
   '/api/v1/api-keys/$id': typeof ApiV1ApiKeysIdRoute
   '/api/v1/experiences/$id': typeof ApiV1ExperiencesIdRoute
   '/api/v1/experiences/reorder': typeof ApiV1ExperiencesReorderRoute
@@ -949,6 +1022,10 @@ export interface FileRoutesById {
   '/about/projects/$owner/$repo/code': typeof AboutProjectsOwnerRepoCodeRoute
   '/about/projects/$owner/$repo/readme': typeof AboutProjectsOwnerRepoReadmeRoute
   '/about/projects/$owner/$repo/readme-zh': typeof AboutProjectsOwnerRepoReadmeZhRoute
+  '/api/v1/announcements/$id/cancel': typeof ApiV1AnnouncementsIdCancelRoute
+  '/api/v1/announcements/$id/recipients': typeof ApiV1AnnouncementsIdRecipientsRoute
+  '/api/v1/announcements/$id/send': typeof ApiV1AnnouncementsIdSendRoute
+  '/api/v1/announcements/$id/send-test': typeof ApiV1AnnouncementsIdSendTestRoute
   '/about/projects/$owner/$repo/': typeof AboutProjectsOwnerRepoIndexRoute
   '/about/projects/github/$owner/$repo/code': typeof AboutProjectsGithubOwnerRepoCodeRoute
   '/about/projects/github/$owner/$repo/readme': typeof AboutProjectsGithubOwnerRepoReadmeRoute
@@ -1001,6 +1078,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/announcements'
     | '/api/annual'
     | '/api/blog'
     | '/api/database'
@@ -1012,6 +1090,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/announcements'
     | '/api/v1/api-keys'
     | '/api/v1/experiences'
     | '/api/v1/me'
@@ -1029,6 +1108,7 @@ export interface FileRouteTypes {
     | '/account/mcp/'
     | '/blog/annual/'
     | '/about/projects/$owner/$repo'
+    | '/about/projects/mcp/announcements'
     | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
@@ -1038,6 +1118,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
+    | '/api/v1/announcements/$id'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1056,6 +1137,10 @@ export interface FileRouteTypes {
     | '/about/projects/$owner/$repo/code'
     | '/about/projects/$owner/$repo/readme'
     | '/about/projects/$owner/$repo/readme-zh'
+    | '/api/v1/announcements/$id/cancel'
+    | '/api/v1/announcements/$id/recipients'
+    | '/api/v1/announcements/$id/send'
+    | '/api/v1/announcements/$id/send-test'
     | '/about/projects/$owner/$repo/'
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
@@ -1102,6 +1187,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/announcements'
     | '/api/annual'
     | '/api/blog'
     | '/api/database'
@@ -1113,6 +1199,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/announcements'
     | '/api/v1/api-keys'
     | '/api/v1/experiences'
     | '/api/v1/me'
@@ -1129,6 +1216,7 @@ export interface FileRouteTypes {
     | '/about/projects'
     | '/account/mcp'
     | '/blog/annual'
+    | '/about/projects/mcp/announcements'
     | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
@@ -1138,6 +1226,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
+    | '/api/v1/announcements/$id'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1155,6 +1244,10 @@ export interface FileRouteTypes {
     | '/about/projects/$owner/$repo/code'
     | '/about/projects/$owner/$repo/readme'
     | '/about/projects/$owner/$repo/readme-zh'
+    | '/api/v1/announcements/$id/cancel'
+    | '/api/v1/announcements/$id/recipients'
+    | '/api/v1/announcements/$id/send'
+    | '/api/v1/announcements/$id/send-test'
     | '/about/projects/$owner/$repo'
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
@@ -1205,6 +1298,7 @@ export interface FileRouteTypes {
     | '/account/mcp/api-keys'
     | '/account/mcp/permissions'
     | '/account/mcp/tokens'
+    | '/api/(mcp)/announcements'
     | '/api/(mcp)/annual'
     | '/api/(mcp)/blog'
     | '/api/(mcp)/database'
@@ -1216,6 +1310,7 @@ export interface FileRouteTypes {
     | '/api/auth/github'
     | '/api/auth/logout'
     | '/api/internal/outbox'
+    | '/api/v1/announcements'
     | '/api/v1/api-keys'
     | '/api/v1/experiences'
     | '/api/v1/me'
@@ -1233,6 +1328,7 @@ export interface FileRouteTypes {
     | '/account/mcp/'
     | '/blog/annual/'
     | '/about/projects/$owner/$repo'
+    | '/about/projects/mcp/announcements'
     | '/about/projects/mcp/annual'
     | '/about/projects/mcp/blog'
     | '/about/projects/mcp/database'
@@ -1242,6 +1338,7 @@ export interface FileRouteTypes {
     | '/about/projects/mcp/resume'
     | '/about/projects/mcp/vector'
     | '/api/tools/rag/chat'
+    | '/api/v1/announcements/$id'
     | '/api/v1/api-keys/$id'
     | '/api/v1/experiences/$id'
     | '/api/v1/experiences/reorder'
@@ -1260,6 +1357,10 @@ export interface FileRouteTypes {
     | '/about/projects/$owner/$repo/code'
     | '/about/projects/$owner/$repo/readme'
     | '/about/projects/$owner/$repo/readme-zh'
+    | '/api/v1/announcements/$id/cancel'
+    | '/api/v1/announcements/$id/recipients'
+    | '/api/v1/announcements/$id/send'
+    | '/api/v1/announcements/$id/send-test'
     | '/about/projects/$owner/$repo/'
     | '/about/projects/github/$owner/$repo/code'
     | '/about/projects/github/$owner/$repo/readme'
@@ -1299,6 +1400,7 @@ export interface RootRouteChildren {
   ToolsResumeRoute: typeof ToolsResumeRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
+  ApimcpAnnouncementsRoute: typeof ApimcpAnnouncementsRoute
   ApimcpAnnualRoute: typeof ApimcpAnnualRoute
   ApimcpBlogRoute: typeof ApimcpBlogRoute
   ApimcpDatabaseRoute: typeof ApimcpDatabaseRoute
@@ -1310,6 +1412,7 @@ export interface RootRouteChildren {
   ApiAuthGithubRoute: typeof ApiAuthGithubRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiInternalOutboxRoute: typeof ApiInternalOutboxRoute
+  ApiV1AnnouncementsRoute: typeof ApiV1AnnouncementsRouteWithChildren
   ApiV1ApiKeysRoute: typeof ApiV1ApiKeysRouteWithChildren
   ApiV1ExperiencesRoute: typeof ApiV1ExperiencesRouteWithChildren
   ApiV1MeRoute: typeof ApiV1MeRoute
@@ -1603,6 +1706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountMcpTokensRouteImport
       parentRoute: typeof AccountMcpRouteRoute
     }
+    '/api/(mcp)/announcements': {
+      id: '/api/(mcp)/announcements'
+      path: '/api/announcements'
+      fullPath: '/api/announcements'
+      preLoaderRoute: typeof ApimcpAnnouncementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/(mcp)/annual': {
       id: '/api/(mcp)/annual'
       path: '/api/annual'
@@ -1678,6 +1788,13 @@ declare module '@tanstack/react-router' {
       path: '/api/internal/outbox'
       fullPath: '/api/internal/outbox'
       preLoaderRoute: typeof ApiInternalOutboxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/announcements': {
+      id: '/api/v1/announcements'
+      path: '/api/v1/announcements'
+      fullPath: '/api/v1/announcements'
+      preLoaderRoute: typeof ApiV1AnnouncementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/api-keys': {
@@ -1799,6 +1916,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutProjectsMcpIndexRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
     }
+    '/about/projects/mcp/announcements': {
+      id: '/about/projects/mcp/announcements'
+      path: '/mcp/announcements'
+      fullPath: '/about/projects/mcp/announcements'
+      preLoaderRoute: typeof AboutProjectsMcpAnnouncementsRouteImport
+      parentRoute: typeof AboutProjectsRouteRoute
+    }
     '/about/projects/mcp/annual': {
       id: '/about/projects/mcp/annual'
       path: '/mcp/annual'
@@ -1861,6 +1985,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/tools/rag/chat'
       preLoaderRoute: typeof ApiToolsRagChatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/announcements/$id': {
+      id: '/api/v1/announcements/$id'
+      path: '/$id'
+      fullPath: '/api/v1/announcements/$id'
+      preLoaderRoute: typeof ApiV1AnnouncementsIdRouteImport
+      parentRoute: typeof ApiV1AnnouncementsRoute
     }
     '/api/v1/api-keys/$id': {
       id: '/api/v1/api-keys/$id'
@@ -1980,6 +2111,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/about/projects/github/$owner/$repo'
       preLoaderRoute: typeof AboutProjectsGithubOwnerRepoRouteRouteImport
       parentRoute: typeof AboutProjectsRouteRoute
+    }
+    '/api/v1/announcements/$id/cancel': {
+      id: '/api/v1/announcements/$id/cancel'
+      path: '/cancel'
+      fullPath: '/api/v1/announcements/$id/cancel'
+      preLoaderRoute: typeof ApiV1AnnouncementsIdCancelRouteImport
+      parentRoute: typeof ApiV1AnnouncementsIdRoute
+    }
+    '/api/v1/announcements/$id/recipients': {
+      id: '/api/v1/announcements/$id/recipients'
+      path: '/recipients'
+      fullPath: '/api/v1/announcements/$id/recipients'
+      preLoaderRoute: typeof ApiV1AnnouncementsIdRecipientsRouteImport
+      parentRoute: typeof ApiV1AnnouncementsIdRoute
+    }
+    '/api/v1/announcements/$id/send': {
+      id: '/api/v1/announcements/$id/send'
+      path: '/send'
+      fullPath: '/api/v1/announcements/$id/send'
+      preLoaderRoute: typeof ApiV1AnnouncementsIdSendRouteImport
+      parentRoute: typeof ApiV1AnnouncementsIdRoute
+    }
+    '/api/v1/announcements/$id/send-test': {
+      id: '/api/v1/announcements/$id/send-test'
+      path: '/send-test'
+      fullPath: '/api/v1/announcements/$id/send-test'
+      preLoaderRoute: typeof ApiV1AnnouncementsIdSendTestRouteImport
+      parentRoute: typeof ApiV1AnnouncementsIdRoute
     }
     '/about/projects/github/$owner/$repo/': {
       id: '/about/projects/github/$owner/$repo/'
@@ -2102,6 +2261,7 @@ interface AboutProjectsRouteRouteChildren {
   AboutProjectsMaterialIconsRoute: typeof AboutProjectsMaterialIconsRoute
   AboutProjectsIndexRoute: typeof AboutProjectsIndexRoute
   AboutProjectsOwnerRepoRouteRoute: typeof AboutProjectsOwnerRepoRouteRouteWithChildren
+  AboutProjectsMcpAnnouncementsRoute: typeof AboutProjectsMcpAnnouncementsRoute
   AboutProjectsMcpAnnualRoute: typeof AboutProjectsMcpAnnualRoute
   AboutProjectsMcpBlogRoute: typeof AboutProjectsMcpBlogRoute
   AboutProjectsMcpDatabaseRoute: typeof AboutProjectsMcpDatabaseRoute
@@ -2120,6 +2280,7 @@ const AboutProjectsRouteRouteChildren: AboutProjectsRouteRouteChildren = {
   AboutProjectsIndexRoute: AboutProjectsIndexRoute,
   AboutProjectsOwnerRepoRouteRoute:
     AboutProjectsOwnerRepoRouteRouteWithChildren,
+  AboutProjectsMcpAnnouncementsRoute: AboutProjectsMcpAnnouncementsRoute,
   AboutProjectsMcpAnnualRoute: AboutProjectsMcpAnnualRoute,
   AboutProjectsMcpBlogRoute: AboutProjectsMcpBlogRoute,
   AboutProjectsMcpDatabaseRoute: AboutProjectsMcpDatabaseRoute,
@@ -2194,6 +2355,34 @@ const AccountMcpRouteRouteChildren: AccountMcpRouteRouteChildren = {
 const AccountMcpRouteRouteWithChildren = AccountMcpRouteRoute._addFileChildren(
   AccountMcpRouteRouteChildren,
 )
+
+interface ApiV1AnnouncementsIdRouteChildren {
+  ApiV1AnnouncementsIdCancelRoute: typeof ApiV1AnnouncementsIdCancelRoute
+  ApiV1AnnouncementsIdRecipientsRoute: typeof ApiV1AnnouncementsIdRecipientsRoute
+  ApiV1AnnouncementsIdSendRoute: typeof ApiV1AnnouncementsIdSendRoute
+  ApiV1AnnouncementsIdSendTestRoute: typeof ApiV1AnnouncementsIdSendTestRoute
+}
+
+const ApiV1AnnouncementsIdRouteChildren: ApiV1AnnouncementsIdRouteChildren = {
+  ApiV1AnnouncementsIdCancelRoute: ApiV1AnnouncementsIdCancelRoute,
+  ApiV1AnnouncementsIdRecipientsRoute: ApiV1AnnouncementsIdRecipientsRoute,
+  ApiV1AnnouncementsIdSendRoute: ApiV1AnnouncementsIdSendRoute,
+  ApiV1AnnouncementsIdSendTestRoute: ApiV1AnnouncementsIdSendTestRoute,
+}
+
+const ApiV1AnnouncementsIdRouteWithChildren =
+  ApiV1AnnouncementsIdRoute._addFileChildren(ApiV1AnnouncementsIdRouteChildren)
+
+interface ApiV1AnnouncementsRouteChildren {
+  ApiV1AnnouncementsIdRoute: typeof ApiV1AnnouncementsIdRouteWithChildren
+}
+
+const ApiV1AnnouncementsRouteChildren: ApiV1AnnouncementsRouteChildren = {
+  ApiV1AnnouncementsIdRoute: ApiV1AnnouncementsIdRouteWithChildren,
+}
+
+const ApiV1AnnouncementsRouteWithChildren =
+  ApiV1AnnouncementsRoute._addFileChildren(ApiV1AnnouncementsRouteChildren)
 
 interface ApiV1ApiKeysRouteChildren {
   ApiV1ApiKeysIdRoute: typeof ApiV1ApiKeysIdRoute
@@ -2356,6 +2545,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsResumeRoute: ToolsResumeRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
+  ApimcpAnnouncementsRoute: ApimcpAnnouncementsRoute,
   ApimcpAnnualRoute: ApimcpAnnualRoute,
   ApimcpBlogRoute: ApimcpBlogRoute,
   ApimcpDatabaseRoute: ApimcpDatabaseRoute,
@@ -2367,6 +2557,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthGithubRoute: ApiAuthGithubRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiInternalOutboxRoute: ApiInternalOutboxRoute,
+  ApiV1AnnouncementsRoute: ApiV1AnnouncementsRouteWithChildren,
   ApiV1ApiKeysRoute: ApiV1ApiKeysRouteWithChildren,
   ApiV1ExperiencesRoute: ApiV1ExperiencesRouteWithChildren,
   ApiV1MeRoute: ApiV1MeRoute,

@@ -392,6 +392,8 @@ enum NotificationType {
   USER_ROLE_CHANGED         @map("user_role_changed")
   PERMISSION_UPDATED        @map("permission_updated")
   POST_COLLABORATOR_INVITED @map("post_collaborator_invited")
+  ANNOUNCEMENT              @map("announcement")
+  RELEASE_UPDATE            @map("release_update")
 }
 
 /// Yjs 协作文档快照：与公开文章版本隔离，服务端持久化用于断线 / 离线恢复。
@@ -427,6 +429,98 @@ model Notification {
   @@index([recipientUserId, readAt, createdAt])
   @@index([recipientUserId, createdAt])
   @@map("notifications")
+}
+
+// ───────────────────────── 通知消息 / 公告（站点管理 · API · MCP · GitHub 上线通知）─────────────────────────
+
+enum AnnouncementKind {
+  RELEASE      @map("release")
+  ANNOUNCEMENT @map("announcement")
+  MAINTENANCE  @map("maintenance")
+}
+
+enum AnnouncementStatus {
+  DRAFT     @map("draft")
+  SCHEDULED @map("scheduled")
+  SENDING   @map("sending")
+  SENT      @map("sent")
+  FAILED    @map("failed")
+  CANCELLED @map("cancelled")
+}
+
+enum AnnouncementSource {
+  MANUAL @map("manual")
+  API    @map("api")
+  MCP    @map("mcp")
+  GITHUB @map("github")
+}
+
+enum AnnouncementRecipientStatus {
+  PENDING @map("pending")
+  SENT    @map("sent")
+  SKIPPED @map("skipped")
+  FAILED  @map("failed")
+}
+
+/// 可编辑的通知消息 / 公告：草稿 → 定时 / 发送中 → 已发送 / 失败 / 已取消。
+/// 发送时复用站内 Notification 与邮件 Outbox（announcement.email）。
+model Announcement {
+  id             String              @id @default(uuid()) @db.Uuid
+  title          String
+  summary        String              @default("")
+  bodyMarkdown   String              @map("body_markdown")
+  link           String?
+  kind           AnnouncementKind    @default(ANNOUNCEMENT)
+  status         AnnouncementStatus  @default(DRAFT)
+  /// AnnouncementChannel[]：in_app / email
+  channels       Json                @default("[\"in_app\",\"email\"]")
+  /// AnnouncementAudience：all / owners / logins / emails
+  audience       Json                @default("{\"type\":\"all\"}")
+  source         AnnouncementSource  @default(MANUAL)
+  sourceRef      String?             @map("source_ref")
+  aiSummary      String?             @map("ai_summary")
+  dedupeKey      String?             @unique @map("dedupe_key")
+  scheduledAt    DateTime?           @map("scheduled_at")
+  sentAt         DateTime?           @map("sent_at")
+  createdByLogin String?             @map("created_by_login")
+  updatedByLogin String?             @map("updated_by_login")
+  recipientCount Int                 @default(0) @map("recipient_count")
+  sentCount      Int                 @default(0) @map("sent_count")
+  failedCount    Int                 @default(0) @map("failed_count")
+  skippedCount   Int                 @default(0) @map("skipped_count")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+  recipients     AnnouncementRecipient[]
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+  @@map("announcements")
+}
+
+/// 公告收件人投递明细：按 recipientKey（user:<id> 或 email:<addr>）在单条公告内唯一。
+model AnnouncementRecipient {
+  id             String                      @id @default(uuid()) @db.Uuid
+  announcementId String                      @map("announcement_id") @db.Uuid
+  announcement   Announcement                @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  recipientKey   String                      @map("recipient_key")
+  userId         String?                     @map("user_id") @db.Uuid
+  login          String?
+  email          String?
+  status         AnnouncementRecipientStatus @default(PENDING)
+  /// 期望投递通道（in_app / email）
+  channels       Json                        @default("[]")
+  /// 已成功投递通道（in_app / email）
+  channelsSent   Json                        @default("[]") @map("channels_sent")
+  notificationId String?                     @map("notification_id") @db.Uuid
+  error          String?
+  sentAt         DateTime?                   @map("sent_at")
+  createdAt      DateTime                    @default(now()) @map("created_at")
+  updatedAt      DateTime                    @updatedAt @map("updated_at")
+
+  @@unique([announcementId, recipientKey])
+  @@index([announcementId, status])
+  @@index([userId])
+  @@map("announcement_recipients")
 }
 
 enum McpRequestStatus {
