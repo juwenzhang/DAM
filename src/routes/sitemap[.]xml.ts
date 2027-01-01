@@ -78,6 +78,8 @@ async function buildSitemap(): Promise<string> {
 			priority: "0.8",
 		},
 		{ path: "/about", changefreq: "monthly", priority: "0.8" },
+		{ path: "/tools", changefreq: "weekly", priority: "0.8" },
+		{ path: "/tools/resume", changefreq: "monthly", priority: "0.7" },
 		...posts.map((post) => ({
 			path: `/blog/${post.slug}`,
 			lastmod: post.date || undefined,

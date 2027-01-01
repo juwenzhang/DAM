@@ -384,3 +384,31 @@ export function jsonLdFaq(
 		})),
 	};
 }
+
+/** 站内公开工具页的 WebApplication 结构化数据（GEO：便于 AI / 搜索引擎理解工具用途） */
+export function jsonLdWebApplication(opts: {
+	name: string;
+	description: string;
+	path: string;
+	featureList?: string[];
+}): JsonLd {
+	return {
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		name: opts.name,
+		description: opts.description,
+		url: absoluteUrl(opts.path),
+		applicationCategory: "UtilitiesApplication",
+		operatingSystem: "Any",
+		browserRequirements: "Modern browser with JavaScript enabled",
+		inLanguage: getLocale() === "en" ? "en" : "zh-CN",
+		isPartOf: {
+			"@type": "WebSite",
+			"@id": `${SITE_URL}/#website`,
+			url: SITE_URL,
+		},
+		...(opts.featureList?.length
+			? { featureList: opts.featureList.join(", ") }
+			: {}),
+	};
+}

@@ -31,7 +31,8 @@
 - 🧩 **MCP 能力**：项目内提供 `/api/blog` 远程 MCP 与 GitHub / Database / MQ / Vector / Register & Config 工具套件
 - 🗂️ **作品集**：GitHub 仓库动态元数据、提交记录、代码浏览、README / 中文 README、Material Icons 图标库
 - 💼 **经历时间线**：工作、实习、校园、项目、GitHub 经历统一展示与类型筛选
-- 🌍 **双语与 SEO/GEO**：Paraglide `zh-CN` / `en`、SSR、canonical、Open Graph、JSON-LD、sitemap、robots、llms.txt
+- 🛠️ **站内工具集**：知识库 RAG 问答与在线简历编辑器（结构化编辑、A4 实时预览、ATS 检查、PDF / JSON 导出）
+- 🌍 **双语与 SEO/GEO**：Paraglide `zh-CN` / `en`、按地区与浏览器语言自动选择页面语言、SSR、canonical、Open Graph、JSON-LD、sitemap、robots、llms.txt
 
 ---
 
@@ -200,9 +201,10 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 5. MCP Market 与其它套件
 
-站点 `/projects/mcp` 提供 6 套远程 MCP Playground：
+站点 `/about/projects/mcp` 提供 7 套远程 MCP Playground：
 
-- **Blog MCP**（`/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、封面生成、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
+- **Blog MCP**（`/about/projects/mcp/blog`）：站内文章写作与内容管理（搜索/热词、写作提示词、封面生成、创建/更新/发布/审核、媒体上传、分享链接，使用站内限时令牌鉴权）
+- **Annual MCP**（`/about/projects/mcp/annual`）：年度总结发布与板块化写入（草稿、发布与删除）
 - GitHub MCP（客户端自带 Token，仓库 / 提交 / diff / README / 代码 / 语言统计）
 - Database MCP（PostgreSQL / MySQL / MariaDB / SQL Server / MongoDB / Redis / Elasticsearch / ClickHouse 只读）
 - MQ MCP（Kafka / RabbitMQ / Pulsar / MQTT 只读）
@@ -213,10 +215,17 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 ### 6. 作品集与经历
 
-- **作品集**：`/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/settings/manage?tab=projects` 在线增删改 / 排序 / 显隐；封面支持本地上传自动裁切 1200×630 WebP 入 ImageKit，也支持针对作品集风格的 AI 提示词 + 封面预览生成后上传；封面会展示在 `/projects/github` 列表与项目详情、`/about` 精选项目与 `/experience` 项目经历卡片，无封面时沿用原卡片样式，替换封面会清理旧托管文件）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
-- **Material Icons**：`/projects/material-icons` 图标库
-- **工作与实习经历**：`/experience` 合并页，支持类型筛选；旧 `/work`、`/internship` 307 重定向
+- **作品集**：`/about/projects/github` 仓库动态元数据（清单来自 PostgreSQL，可在 `/settings/manage?tab=projects` 在线增删改 / 排序 / 显隐；封面支持本地上传自动裁切 1200×630 WebP 入 ImageKit，也支持针对作品集风格的 AI 提示词 + 封面预览生成后上传；封面会展示在 `/about/projects/github` 列表与项目详情、`/about` 精选项目与 `/about/experience` 项目经历卡片，无封面时沿用原卡片样式，替换封面会清理旧托管文件）、语言占比、活跃度图表、提交记录、代码浏览、README / 中文 README
+- **Material Icons**：`/about/projects/material-icons` 图标库
+- **工作与实习经历**：`/about/experience` 合并页，支持类型筛选；旧 `/work`、`/internship`、`/experience` 307 重定向
 - **关于页**：`/about` 个人信息、技术栈、FAQ、Person JSON-LD（个人资料来自 PostgreSQL，可在 `/settings/manage?tab=profile` 编辑；关于页双语简介、研发兴趣、技术能力分组、精选项目、自定义 FAQ 可在 `/settings/about` 在线编辑）
+
+### 7. 站内工具集与自动语言
+
+- **工具集入口**：`/tools` 汇总站内工具，采用全屏工作台模式（不套全站 Header / Footer），中英文双语。
+- **在线简历编辑器**（`/tools/resume`）：结构化编辑（基本信息 / 简介 / 工作 / 项目 / 教育 / 技能，章节可排序）、4 套模板 A4 实时预览、撤销/重做、`localStorage` 自动保存、JSON 导入导出、8 项 ATS 兼容性检查与规范化纯文本导出、打印导出 A4 PDF；支持一键载入站点已有资料作为起点。领域模型与 ATS 校验在 `@dam/domain/resume`，简历数据仅保存在本机浏览器，不上传云端。
+- **知识库 RAG**（`/tools/rag`）：登录用户可检索平台公开内容并上传个人文档，带引用回答（需登录，不对外开放索引）。
+- **按地区自动选择语言**：首次访问无语言前缀的页面时，`src/server.ts` 按「手动偏好 cookie > CDN 地区头（`x-vercel-ip-country` / `cf-ipcountry` 等）> `Accept-Language`」判定并 307 重定向到对应语言版本；手动切换写入 `dam-locale` cookie 记住选择；爬虫与非文档请求不受影响。详见 [`docs/guides/i18n.md`](docs/guides/i18n.md)。
 
 ---
 
@@ -225,7 +234,7 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 ```text
 packages/                    pnpm workspace 包（源码直出，exports 指向 src/*.ts）
 ├─ contracts/                @dam/contracts 纯契约（类型 / zod / 共享常量，含 session 常量）
-├─ domain/                   @dam/domain 纯领域规则与 ImageKit 路径约定
+├─ domain/                   @dam/domain 纯领域规则与 ImageKit 路径约定（含简历模型与 ATS 校验）
 ├─ server-kit/               @dam/server-kit 通用服务端运行时（Prisma / MongoDB / Redis / HTTP / MCP / Outbox / Mail）
 │  └─ src/generated/prisma/  Prisma Client 生成产物（不手改，已 gitignore）
 ├─ media/                    @dam/media ImageKit 适配、封面生成与媒体上传
@@ -241,6 +250,7 @@ src/                         TanStack Start 应用层
 │  │  ├─ api-keys.tsx         个人 API Key 管理
 │  │  └─ mcp/                 MCP 令牌与权限申请（tabs 子路由）
 │  ├─ projects/               作品集 / GitHub / Material Icons / MCP Market
+│  ├─ tools/                  站内工具集（/tools、/tools/rag、/tools/resume）
 │  ├─ settings/               站长站点管理 / 关于页内容编辑
 │  ├─ share/$token.tsx        文章限时分享页
 │  ├─ api-docs.tsx            Swagger UI 文档页（适配站点明暗主题）
@@ -260,11 +270,12 @@ src/                         TanStack Start 应用层
 │  ├─ users/                  统一站点用户与角色管理
 │  ├─ experience/             经历模型、seed 与展示
 │  ├─ photos/                 照片墙与照片集
+│  ├─ resume/                 在线简历编辑器（表单 / A4 预览 / ATS 面板 / zod 解析 / 站点资料 seed）
 │  ├─ collab/                 协作应用入口（服务实现与令牌在 @dam/collab）
 │  ├─ github/                 GitHub 统计、作品集与贡献图
 │  └─ 契约（contracts/）与纯领域（domain/）已分别迁至 packages/contracts、packages/domain
 ├─ components/                layout / ui / auth / decor
-├─ lib/                       seo / date / locale / utils 等通用工具
+├─ lib/                       seo / date / locale / locale-auto / utils 等通用工具
 ├─ data/                      material icons 静态映射
 ├─ paraglide/                 Paraglide 生成产物（不手改）
 └─ server.ts / router.tsx     TanStack Start 入口与路由实例
@@ -367,30 +378,33 @@ pnpm local:down  # 停止
 
 ## 🗺️ 路由速览
 
-| 路径                                                                             | 说明                                                                                           |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `/`                                                                              | 首页                                                                                           |
-| `/blog`                                                                          | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词                                                 |
-| `/blog/$slug`                                                                    | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见）                                    |
-| `/blog/new`、`/blog/edit/$slug`                                                  | 写作 / 编辑（站长与有权限作者）                                                                |
-| `/settings/manage`                                                               | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核筛选、通过 / 驳回） |
-| `/settings/about`                                                                | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认）            |
-| `/blog/review`                                                                   | 兼容跳转 → `/settings/manage?status=pending_review`                                            |
-| `/account/posts`                                                                 | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                                          |
-| `/account/api-keys`                                                              | 个人 API Key 创建、scope 授权与撤销                                                            |
-| `/account/mcp/tokens`                                                            | MCP 令牌申请与管理                                                                             |
-| `/account/mcp/permissions`                                                       | 权限申请、审批与用户权限管理                                                                   |
-| `/api-docs`                                                                      | API 文档页面（Swagger UI + 获取 API Key 入口，适配明暗主题）                                   |
-| `/api/v1/openapi.json`                                                           | OpenAPI 3.1 规范 JSON                                                                          |
-| `/api/v1/*`                                                                      | REST API v1（Cookie / API Key + scope + 分层限流）                                             |
-| `/api/internal/outbox`                                                           | Outbox Cron 补偿端点（`CRON_SECRET` 保护）                                                     |
-| `/share/$token`                                                                  | 文章限时分享页（按访客去重计次）                                                               |
-| `/projects/github`、`/projects/material-icons`、`/projects/mcp`                  | 作品集与 MCP Market（含 `/projects/mcp/blog` Blog MCP 套件）                                   |
-| `/experience`、`/about`                                                          | 经历时间线与关于页                                                                             |
-| `/api/blog`                                                                      | Blog MCP 远程端点                                                                              |
-| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config` | 其它 MCP 端点                                                                                  |
-| `/api/auth/github`、`/api/auth/logout`                                           | GitHub OAuth 登录 / 登出                                                                       |
-| `/sitemap.xml`、`/robots.txt`、`/llms.txt`                                       | SEO / GEO 输出                                                                                 |
+| 路径                                                                              | 说明                                                                                            |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/`                                                                               | 首页                                                                                            |
+| `/blog`                                                                           | 博客列表 + 全文 / 标签 / 协作者搜索筛选 + 热词                                                  |
+| `/blog/$slug`                                                                     | 文章详情（公开文章未登录仅预览；私有文章仅站长 / 作者可见）                                     |
+| `/blog/new`、`/blog/edit/$slug`                                                   | 写作 / 编辑（站长与有权限作者）                                                                 |
+| `/settings/manage`                                                                | 站长站点管理（文章 / 分享链接 / 个人资料 / 作品集 / 用户管理 Tabs，含待审核筛选、通过 / 驳回）  |
+| `/settings/about`                                                                 | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认）             |
+| `/blog/review`                                                                    | 兼容跳转 → `/settings/manage?status=pending_review`                                             |
+| `/account/posts`                                                                  | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                                           |
+| `/account/api-keys`                                                               | 个人 API Key 创建、scope 授权与撤销                                                             |
+| `/account/mcp/tokens`                                                             | MCP 令牌申请与管理                                                                              |
+| `/account/mcp/permissions`                                                        | 权限申请、审批与用户权限管理                                                                    |
+| `/api-docs`                                                                       | API 文档页面（Swagger UI + 获取 API Key 入口，适配明暗主题）                                    |
+| `/api/v1/openapi.json`                                                            | OpenAPI 3.1 规范 JSON                                                                           |
+| `/api/v1/*`                                                                       | REST API v1（Cookie / API Key + scope + 分层限流）                                              |
+| `/api/internal/outbox`                                                            | Outbox Cron 补偿端点（`CRON_SECRET` 保护）                                                      |
+| `/share/$token`                                                                   | 文章限时分享页（按访客去重计次）                                                                |
+| `/about/projects/github`、`/about/projects/material-icons`、`/about/projects/mcp` | 作品集与 MCP Market（含 `/about/projects/mcp/blog` Blog MCP 套件；旧 `/projects/*` 307 重定向） |
+| `/about/experience`、`/about`                                                     | 经历时间线与关于页（旧 `/experience` 307 重定向）                                               |
+| `/tools`                                                                          | 站内工具集入口（开放索引）                                                                      |
+| `/tools/resume`                                                                   | 在线简历编辑器（A4 预览 / ATS 检查 / PDF / JSON，开放索引）                                     |
+| `/tools/rag`                                                                      | 知识库 RAG 问答（需登录，noIndex）                                                              |
+| `/api/blog`                                                                       | Blog MCP 远程端点                                                                               |
+| `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config`  | 其它 MCP 端点                                                                                   |
+| `/api/auth/github`、`/api/auth/logout`                                            | GitHub OAuth 登录 / 登出                                                                        |
+| `/sitemap.xml`、`/robots.txt`、`/llms.txt`                                        | SEO / GEO 输出                                                                                  |
 
 ---
 

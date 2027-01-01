@@ -12,6 +12,7 @@ import {
 	jsonLdPerson,
 	jsonLdProfilePage,
 	jsonLdSoftwareSourceCode,
+	jsonLdWebApplication,
 	jsonLdWebsite,
 	pageHead,
 	SITE_NAME,
@@ -256,5 +257,20 @@ describe("JSON-LD builders", () => {
 		expect(repo.dateCreated).toBe("2025-01-01T00:00:00Z");
 		expect(repo.dateModified).toBe("2026-01-01T00:00:00Z");
 		expect(repo.url).toBe(absoluteUrl("/about/projects/github/tester/DAM"));
+	});
+
+	test("jsonLdWebApplication describes public in-site tools", () => {
+		const app = jsonLdWebApplication({
+			name: "Resume Editor",
+			description: "Edit resumes online",
+			path: "/tools/resume",
+			featureList: ["A4 preview", "ATS check"],
+		});
+		expect(app["@type"]).toBe("WebApplication");
+		expect(app.name).toBe("Resume Editor");
+		expect(app.url).toBe(absoluteUrl("/tools/resume"));
+		expect(app.applicationCategory).toBe("UtilitiesApplication");
+		expect(app.featureList).toBe("A4 preview, ATS check");
+		expect(app.isPartOf).toMatchObject({ "@id": `${SITE_URL}/#website` });
 	});
 });

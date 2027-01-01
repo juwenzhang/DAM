@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, FileText, Sparkles } from "lucide-react";
 import { PageHeader } from "#/components/layout/PageHeader";
 import { PageSkeleton, RouteError } from "#/components/layout/RouteStates";
 import { useM } from "#/lib/locale";
@@ -12,7 +12,6 @@ export const Route = createFileRoute("/tools/")({
 			title: m.tools_meta_title(),
 			description: m.tools_meta_description(),
 			path: "/tools",
-			noIndex: true,
 		}),
 	pendingComponent: PageSkeleton,
 	errorComponent: RouteError,
@@ -28,6 +27,15 @@ function ToolsPage() {
 			label: m.tools_rag_label(),
 			desc: m.tools_rag_desc(),
 			badge: m.tools_rag_badge(),
+			icon: BookOpen,
+		},
+		{
+			to: "/tools/resume" as const,
+			code: "02",
+			label: m.tools_resume_label(),
+			desc: m.tools_resume_desc(),
+			badge: m.tools_resume_badge(),
+			icon: FileText,
 		},
 	];
 	return (
@@ -46,7 +54,7 @@ function ToolsPage() {
 						className="feature-card island-shell hud-corners group relative flex items-start gap-4 overflow-hidden rounded-xl p-5 no-underline"
 					>
 						<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-(--chip-line) bg-(--surface) text-(--sakura)">
-							<BookOpen size={22} aria-hidden="true" />
+							<tool.icon size={22} aria-hidden="true" />
 						</span>
 						<span className="min-w-0 flex-1">
 							<span className="flex items-center justify-between gap-2">
