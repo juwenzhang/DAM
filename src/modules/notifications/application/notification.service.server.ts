@@ -41,6 +41,8 @@ export interface CreateNotificationInput {
 	dedupeKey?: string | null;
 	/** 可选覆盖收件人邮箱（默认读取 users.email） */
 	recipientEmail?: string | null;
+	/** 是否同时写入邮件 outbox（默认 true；公告等独立邮件通道可传 false） */
+	deliverEmail?: boolean;
 }
 
 async function clearUnreadCache(userId: string): Promise<void> {
@@ -68,6 +70,7 @@ export async function createNotification(
 	}
 
 	let notification: Notification;
+	const deliverEmail = input.deliverEmail !== false;
 	try {
 		notification = await prisma.$transaction(async (tx) => {
 			const created = await tx.notification.create({
@@ -83,15 +86,17 @@ export async function createNotification(
 					dedupeKey: input.dedupeKey ?? null,
 				},
 			});
-			await enqueueOutboxEvent(tx, {
-				type: NOTIFICATION_EMAIL_OUTBOX,
-				aggregateType: "notification",
-				aggregateId: created.id,
-				payload: {
-					notificationId: created.id,
-					recipientEmail: input.recipientEmail ?? null,
-				},
-			});
+			if (deliverEmail) {
+				await enqueueOutboxEvent(tx, {
+					type: NOTIFICATION_EMAIL_OUTBOX,
+					aggregateType: "notification",
+					aggregateId: created.id,
+					payload: {
+						notificationId: created.id,
+						recipientEmail: input.recipientEmail ?? null,
+					},
+				});
+			}
 			return created;
 		});
 	} catch (error) {
@@ -105,7 +110,7 @@ export async function createNotification(
 	}
 
 	await clearUnreadCache(input.recipientUserId);
-	scheduleNotificationEmailOutbox();
+	if (deliverEmail) scheduleNotificationEmailOutbox();
 	return notification;
 }
 

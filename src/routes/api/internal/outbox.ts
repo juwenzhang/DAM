@@ -41,9 +41,13 @@ async function handleOutboxRequest(request: Request): Promise<Response> {
 	const { processNotificationEmailOutbox } = await import(
 		"@dam/notifications/outbox.server"
 	);
+	const { dispatchDueAnnouncements } = await import(
+		"#/modules/notifications/application/announcement.service.server"
+	);
 	try {
+		const announcements = await dispatchDueAnnouncements();
 		const result = await processNotificationEmailOutbox({ limit: 20 });
-		return jsonResponse(200, { ok: true, ...result });
+		return jsonResponse(200, { ok: true, ...result, announcements });
 	} catch (error) {
 		console.error(
 			"[outbox] cron process failed:",

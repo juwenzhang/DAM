@@ -57,6 +57,11 @@ const openApiDocument = {
 		{ name: "ApiKeys", description: "Self-service API key management" },
 		{ name: "Site", description: "Site profile and about content" },
 		{ name: "Notifications", description: "In-app notifications" },
+		{
+			name: "Announcements",
+			description:
+				"Editable announcement / release notifications (site owner only)",
+		},
 		{ name: "GitHub", description: "Portfolio GitHub data (read-only)" },
 		{ name: "Users", description: "Site user management" },
 	],
@@ -292,6 +297,75 @@ const openApiDocument = {
 					body: { type: "string" },
 					link: { type: ["string", "null"] },
 					readAt: { type: ["string", "null"] },
+					createdAt: { type: "string" },
+				},
+			},
+			AnnouncementView: {
+				type: "object",
+				properties: {
+					id: { type: "string" },
+					title: { type: "string" },
+					summary: { type: "string" },
+					bodyMarkdown: { type: "string" },
+					link: { type: ["string", "null"] },
+					kind: {
+						type: "string",
+						enum: ["release", "announcement", "maintenance"],
+					},
+					status: {
+						type: "string",
+						enum: [
+							"draft",
+							"scheduled",
+							"sending",
+							"sent",
+							"failed",
+							"cancelled",
+						],
+					},
+					channels: {
+						type: "array",
+						items: { type: "string", enum: ["in_app", "email"] },
+					},
+					audience: { type: "object" },
+					source: {
+						type: "string",
+						enum: ["manual", "api", "mcp", "github"],
+					},
+					sourceRef: { type: ["string", "null"] },
+					aiSummary: { type: ["string", "null"] },
+					dedupeKey: { type: ["string", "null"] },
+					scheduledAt: { type: ["string", "null"] },
+					sentAt: { type: ["string", "null"] },
+					createdAt: { type: "string" },
+					updatedAt: { type: "string" },
+					createdByLogin: { type: ["string", "null"] },
+					updatedByLogin: { type: ["string", "null"] },
+					recipientCount: { type: "integer" },
+					sentCount: { type: "integer" },
+					failedCount: { type: "integer" },
+					skippedCount: { type: "integer" },
+				},
+			},
+			AnnouncementRecipientView: {
+				type: "object",
+				properties: {
+					id: { type: "string" },
+					announcementId: { type: "string" },
+					userId: { type: ["string", "null"] },
+					login: { type: ["string", "null"] },
+					email: { type: ["string", "null"] },
+					status: {
+						type: "string",
+						enum: ["pending", "sent", "skipped", "failed"],
+					},
+					channelsSent: {
+						type: "array",
+						items: { type: "string", enum: ["in_app", "email"] },
+					},
+					notificationId: { type: ["string", "null"] },
+					error: { type: ["string", "null"] },
+					sentAt: { type: ["string", "null"] },
 					createdAt: { type: "string" },
 				},
 			},
@@ -1012,6 +1086,335 @@ const openApiDocument = {
 				security: authSecurity,
 				responses: {
 					"200": dataResponse("Updated count", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements": {
+			get: {
+				tags: ["Announcements"],
+				summary: "List announcements (owner only)",
+				description: "Requires API key scope: announcements:read",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "status",
+						in: "query",
+						schema: {
+							type: "string",
+							enum: [
+								"draft",
+								"scheduled",
+								"sending",
+								"sent",
+								"failed",
+								"cancelled",
+							],
+						},
+					},
+					{
+						name: "limit",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 100 },
+					},
+				],
+				responses: {
+					"200": dataResponse("Announcement list", {
+						type: "object",
+						properties: {
+							items: {
+								type: "array",
+								items: { $ref: "#/components/schemas/AnnouncementView" },
+							},
+							total: { type: "integer" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+			post: {
+				tags: ["Announcements"],
+				summary: "Create an announcement draft or publish it (owner only)",
+				description:
+					"Requires API key scope: announcements:write. With mode=publish also requires announcements:send. A duplicate dedupeKey returns the existing record with deduped=true.",
+				security: authSecurity,
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								required: ["title", "bodyMarkdown"],
+								properties: {
+									title: { type: "string", maxLength: 160 },
+									summary: { type: "string", maxLength: 400 },
+									bodyMarkdown: { type: "string", maxLength: 20000 },
+									link: { type: ["string", "null"] },
+									kind: {
+										type: "string",
+										enum: ["release", "announcement", "maintenance"],
+									},
+									channels: {
+										type: "array",
+										items: { type: "string", enum: ["in_app", "email"] },
+									},
+									audience: {
+										type: "object",
+										description:
+											'{ "type": "all" | "owners" } or { "type": "logins", "logins": [...] } or { "type": "emails", "emails": [...] }',
+									},
+									scheduledAt: { type: ["string", "null"] },
+									aiSummary: { type: ["string", "null"] },
+									source: {
+										type: "string",
+										enum: ["manual", "api", "mcp", "github"],
+									},
+									sourceRef: { type: ["string", "null"] },
+									dedupeKey: { type: ["string", "null"] },
+									mode: { type: "string", enum: ["draft", "publish"] },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Existing announcement (deduped)", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+							deduped: { type: "boolean" },
+						},
+					}),
+					"201": dataResponse("Created announcement", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+							deduped: { type: "boolean" },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements/{id}": {
+			get: {
+				tags: ["Announcements"],
+				summary: "Get an announcement (owner only)",
+				description: "Requires API key scope: announcements:read",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Announcement detail", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+			patch: {
+				tags: ["Announcements"],
+				summary: "Update an editable announcement (owner only)",
+				description: "Requires API key scope: announcements:write",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: { type: "object" },
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated announcement", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+			delete: {
+				tags: ["Announcements"],
+				summary: "Delete an announcement (owner only)",
+				description: "Requires API key scope: announcements:write",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Deleted", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements/{id}/send": {
+			post: {
+				tags: ["Announcements"],
+				summary: "Send or schedule an announcement (owner only)",
+				description:
+					"Requires API key scope: announcements:send. Omit scheduledAt to send immediately; a future scheduledAt schedules delivery.",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: false,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								properties: {
+									scheduledAt: { type: ["string", "null"] },
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Sent or scheduled announcement", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements/{id}/send-test": {
+			post: {
+				tags: ["Announcements"],
+				summary: "Send a test email for an announcement (owner only)",
+				description: "Requires API key scope: announcements:send",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: false,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								properties: { email: { type: "string" } },
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Test send result", {
+						type: "object",
+						properties: {
+							status: { type: "string", enum: ["sent", "skipped", "failed"] },
+							to: { type: ["string", "null"] },
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements/{id}/cancel": {
+			post: {
+				tags: ["Announcements"],
+				summary: "Cancel a scheduled announcement (owner only)",
+				description: "Requires API key scope: announcements:write",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				responses: {
+					"200": dataResponse("Cancelled announcement", {
+						type: "object",
+						properties: {
+							announcement: {
+								$ref: "#/components/schemas/AnnouncementView",
+							},
+						},
+					}),
+					...commonErrorResponses,
+				},
+			},
+		},
+		"/api/v1/announcements/{id}/recipients": {
+			get: {
+				tags: ["Announcements"],
+				summary: "List announcement recipients (owner only)",
+				description: "Requires API key scope: announcements:read",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+					{
+						name: "limit",
+						in: "query",
+						schema: { type: "integer", minimum: 1, maximum: 500 },
+					},
+				],
+				responses: {
+					"200": dataResponse("Recipient list", {
+						type: "object",
+						properties: {
+							items: {
+								type: "array",
+								items: {
+									$ref: "#/components/schemas/AnnouncementRecipientView",
+								},
+							},
+							total: { type: "integer" },
+						},
+					}),
 					...commonErrorResponses,
 				},
 			},

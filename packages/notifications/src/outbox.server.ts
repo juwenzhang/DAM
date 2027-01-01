@@ -5,9 +5,14 @@ import {
 	processOutboxBatch,
 } from "@dam/server-kit/outbox/outbox.server";
 import { z } from "zod";
+import {
+	ANNOUNCEMENT_EMAIL_OUTBOX,
+	handleAnnouncementEmailEvent,
+} from "./announcement.server";
 import { sendNotificationEmail } from "./email.server";
 
 export const NOTIFICATION_EMAIL_OUTBOX = "notification.email";
+export { ANNOUNCEMENT_EMAIL_OUTBOX } from "./announcement.server";
 
 const payloadSchema = z.object({
 	notificationId: z.string().min(1),
@@ -77,6 +82,7 @@ export async function processNotificationEmailOutbox(
 		limit: options.limit,
 		handlers: {
 			[NOTIFICATION_EMAIL_OUTBOX]: handleNotificationEmailEvent,
+			[ANNOUNCEMENT_EMAIL_OUTBOX]: handleAnnouncementEmailEvent,
 		},
 	});
 }

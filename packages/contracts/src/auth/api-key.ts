@@ -17,6 +17,9 @@ export const API_KEY_SCOPES = [
 	"share:write",
 	"notifications:read",
 	"notifications:write",
+	"announcements:read",
+	"announcements:write",
+	"announcements:send",
 	"api-keys:read",
 	"api-keys:write",
 	"github:read",
@@ -103,6 +106,18 @@ export const API_KEY_SCOPE_META: Record<ApiKeyScope, ApiKeyScopeMeta> = {
 	"notifications:write": {
 		label: "标记通知已读",
 		description: "将当前账号的通知标记为已读",
+	},
+	"announcements:read": {
+		label: "读取通知消息",
+		description: "查看公告草稿、发送状态与收件人记录（仅站长）",
+	},
+	"announcements:write": {
+		label: "管理通知消息",
+		description: "创建、编辑、取消或删除公告与上线通知草稿（仅站长）",
+	},
+	"announcements:send": {
+		label: "发送通知消息",
+		description: "向注册用户批量发送站内通知与邮件公告（仅站长）",
 	},
 	"api-keys:read": {
 		label: "读取 API Key",

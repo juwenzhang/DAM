@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, rstest, test } from "@rstest/core";
 
 rstest.mock("@dam/notifications/email.server", () => ({
+	sendAnnouncementEmail: rstest.fn(),
 	sendNotificationEmail: rstest.fn(),
 }));
 
@@ -12,16 +13,24 @@ rstest.mock("@dam/server-kit/outbox/outbox.server", () => ({
 	processOutboxBatch: rstest.fn(),
 }));
 
-import { sendNotificationEmail } from "@dam/notifications/email.server";
 import {
+	sendAnnouncementEmail,
+	sendNotificationEmail,
+} from "@dam/notifications/email.server";
+import {
+	ANNOUNCEMENT_EMAIL_OUTBOX,
 	NOTIFICATION_EMAIL_OUTBOX,
 	processNotificationEmailOutbox,
 	scheduleNotificationEmailOutbox,
 } from "@dam/notifications/outbox.server";
 import { getPrisma } from "@dam/server-kit/db/prisma.server";
-import type { OutboxEvent } from "@dam/server-kit/generated/prisma/client";
+import {
+	AnnouncementRecipientStatus,
+	type OutboxEvent,
+} from "@dam/server-kit/generated/prisma/client";
 import { processOutboxBatch } from "@dam/server-kit/outbox/outbox.server";
 
+const sendAnnouncementEmailMock = rstest.mocked(sendAnnouncementEmail);
 const sendNotificationEmailMock = rstest.mocked(sendNotificationEmail);
 const getPrismaMock = rstest.mocked(getPrisma);
 const processOutboxBatchMock = rstest.mocked(processOutboxBatch);
@@ -29,6 +38,14 @@ const processOutboxBatchMock = rstest.mocked(processOutboxBatch);
 interface PrismaMock {
 	notification: {
 		findUnique: ReturnType<typeof rstest.fn>;
+		update: ReturnType<typeof rstest.fn>;
+	};
+	announcementRecipient: {
+		findUnique: ReturnType<typeof rstest.fn>;
+		update: ReturnType<typeof rstest.fn>;
+		count: ReturnType<typeof rstest.fn>;
+	};
+	announcement: {
 		update: ReturnType<typeof rstest.fn>;
 	};
 }
@@ -39,12 +56,20 @@ function createPrismaMock(): PrismaMock {
 			findUnique: rstest.fn(),
 			update: rstest.fn(),
 		},
+		announcementRecipient: {
+			findUnique: rstest.fn(),
+			update: rstest.fn(),
+			count: rstest.fn(),
+		},
+		announcement: {
+			update: rstest.fn(),
+		},
 	};
 }
 
 type OutboxHandler = (event: OutboxEvent) => Promise<void>;
 
-async function loadHandler(): Promise<OutboxHandler> {
+async function loadHandlers(): Promise<Record<string, OutboxHandler>> {
 	processOutboxBatchMock.mockResolvedValue({
 		processed: 0,
 		succeeded: 0,
@@ -57,7 +82,11 @@ async function loadHandler(): Promise<OutboxHandler> {
 		handlers: Record<string, OutboxHandler>;
 	};
 	expect(args.limit).toBe(5);
-	return args.handlers[NOTIFICATION_EMAIL_OUTBOX];
+	return args.handlers;
+}
+
+async function loadHandler(): Promise<OutboxHandler> {
+	return (await loadHandlers())[NOTIFICATION_EMAIL_OUTBOX];
 }
 
 function event(payload: unknown): OutboxEvent {
@@ -72,15 +101,104 @@ describe("notification email outbox", () => {
 		getPrismaMock.mockReturnValue(prisma as never);
 		prisma.notification.update.mockResolvedValue({});
 		sendNotificationEmailMock.mockResolvedValue({ status: "sent" } as never);
+		sendAnnouncementEmailMock.mockResolvedValue({ status: "sent" } as never);
 	});
 
-	test("registers the notification.email handler and forwards limit", async () => {
-		const handler = await loadHandler();
-		expect(typeof handler).toBe("function");
+	test("registers notification.email and announcement.email handlers and forwards limit", async () => {
+		const handlers = await loadHandlers();
+		expect(typeof handlers[NOTIFICATION_EMAIL_OUTBOX]).toBe("function");
+		expect(typeof handlers[ANNOUNCEMENT_EMAIL_OUTBOX]).toBe("function");
 		expect(processOutboxBatchMock).toHaveBeenCalledWith({
 			limit: 5,
-			handlers: { [NOTIFICATION_EMAIL_OUTBOX]: handler },
+			handlers: {
+				[NOTIFICATION_EMAIL_OUTBOX]: handlers[NOTIFICATION_EMAIL_OUTBOX],
+				[ANNOUNCEMENT_EMAIL_OUTBOX]: handlers[ANNOUNCEMENT_EMAIL_OUTBOX],
+			},
 		});
+	});
+
+	test("announcement.email handler sends email and marks recipient sent", async () => {
+		const handlers = await loadHandlers();
+		const handler = handlers[ANNOUNCEMENT_EMAIL_OUTBOX];
+		prisma.announcementRecipient.findUnique.mockResolvedValue({
+			id: "rec-1",
+			announcementId: "ann-1",
+			status: AnnouncementRecipientStatus.PENDING,
+			channelsSent: ["in_app"],
+			notificationId: "notification-1",
+			sentAt: null,
+			emailError: null,
+		});
+		prisma.announcementRecipient.update.mockResolvedValue({});
+		prisma.announcementRecipient.count
+			.mockResolvedValueOnce(1)
+			.mockResolvedValueOnce(0)
+			.mockResolvedValueOnce(0)
+			.mockResolvedValueOnce(0);
+		prisma.announcement.update.mockResolvedValue({});
+		sendAnnouncementEmailMock.mockResolvedValue({ status: "sent" } as never);
+
+		await handler(
+			event({
+				announcementId: "ann-1",
+				recipientId: "rec-1",
+				to: "reader@example.com",
+				subject: "Subject",
+				kind: "release",
+				title: "Title",
+				summary: "Summary",
+				aiSummary: null,
+				bodyText: "Body",
+				bodyHtml: "<p>Body</p>",
+				link: "/blog",
+			}),
+		);
+
+		expect(sendAnnouncementEmailMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				to: "reader@example.com",
+				subject: "Subject",
+				kind: "release",
+				title: "Title",
+				idempotencyKey: "announcement/ann-1/rec-1",
+			}),
+		);
+		expect(prisma.announcementRecipient.update).toHaveBeenCalledWith({
+			where: { id: "rec-1" },
+			data: expect.objectContaining({
+				status: AnnouncementRecipientStatus.SENT,
+				channelsSent: ["in_app", "email"],
+				error: null,
+			}),
+		});
+		expect(prisma.announcement.update).toHaveBeenCalledWith({
+			where: { id: "ann-1" },
+			data: expect.objectContaining({ sentCount: 1 }),
+		});
+	});
+
+	test("announcement.email skips already sent recipients and invalid payloads", async () => {
+		const handlers = await loadHandlers();
+		const handler = handlers[ANNOUNCEMENT_EMAIL_OUTBOX];
+		await expect(handler(event({ announcementId: "" }))).rejects.toThrow(
+			"invalid announcement.email outbox payload",
+		);
+
+		prisma.announcementRecipient.findUnique.mockResolvedValue({
+			id: "rec-1",
+			announcementId: "ann-1",
+			status: AnnouncementRecipientStatus.SENT,
+		});
+		await handler(
+			event({
+				announcementId: "ann-1",
+				recipientId: "rec-1",
+				to: "reader@example.com",
+				subject: "Subject",
+				title: "Title",
+			}),
+		);
+		expect(sendAnnouncementEmailMock).not.toHaveBeenCalled();
 	});
 
 	test("rejects invalid payloads and ignores missing notifications", async () => {

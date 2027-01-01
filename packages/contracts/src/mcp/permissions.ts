@@ -24,6 +24,9 @@ export const MCP_PERMISSIONS = [
 	"resume:read",
 	"resume:write",
 	"resume:export",
+	"announcements:read",
+	"announcements:write",
+	"announcements:send",
 ] as const;
 
 export type McpPermission = (typeof MCP_PERMISSIONS)[number];
@@ -166,6 +169,31 @@ export const MCP_PERMISSION_META: Record<McpPermission, McpPermissionMeta> = {
 			"导出 ATS 纯文本、Markdown、JSON 或可打印 HTML 简历（PDF 请用网页打印）。",
 		descriptionEn:
 			"Export ATS plain text, Markdown, JSON or printable HTML (use browser print for PDF).",
+	},
+	"announcements:read": {
+		key: "announcements:read",
+		label: "读取通知消息",
+		labelEn: "Read announcements",
+		description: "查看公告草稿、发送状态、预览与收件人记录（仅站长默认拥有）。",
+		descriptionEn:
+			"View announcement drafts, delivery status, previews and recipient records (owner by default).",
+	},
+	"announcements:write": {
+		key: "announcements:write",
+		label: "管理通知消息",
+		labelEn: "Manage announcements",
+		description: "创建、编辑、取消或删除公告与上线通知草稿。",
+		descriptionEn:
+			"Create, edit, cancel or delete announcement and release notification drafts.",
+	},
+	"announcements:send": {
+		key: "announcements:send",
+		label: "发送通知消息",
+		labelEn: "Send announcements",
+		description:
+			"向注册用户批量发送站内通知与邮件公告（或按 scheduledAt 定时发送）。",
+		descriptionEn:
+			"Send announcements to registered users via in-app notifications and email, or schedule them with scheduledAt.",
 	},
 };
 
@@ -539,6 +567,107 @@ export function getResumeMcpToolInfo(
 	name: string,
 ): AnnualMcpToolInfo | undefined {
 	return RESUME_MCP_TOOLS.find((tool) => tool.name === name);
+}
+
+/** 通知消息 / 公告 MCP 工具元数据 */
+export const ANNOUNCEMENT_MCP_TOOLS: AnnualMcpToolInfo[] = [
+	{
+		name: "list_announcements",
+		title: "通知消息列表",
+		titleEn: "List announcements",
+		description:
+			"列出站点通知消息 / 公告（草稿、定时、发送中、已发送、失败、已取消），返回状态、通道、收件人范围与发送统计。",
+		descriptionEn:
+			"List site announcements (draft, scheduled, sending, sent, failed, cancelled) with status, channels, audience and delivery counts.",
+		permission: "announcements:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "get_announcement",
+		title: "通知消息详情",
+		titleEn: "Get announcement",
+		description:
+			"按 id 获取公告详情，包含 Markdown 正文、收件人范围、来源（手动 / API / MCP / GitHub）与发送统计。",
+		descriptionEn:
+			"Get an announcement by id with Markdown body, audience, source (manual / API / MCP / GitHub) and delivery counts.",
+		permission: "announcements:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "preview_announcement",
+		title: "预览通知消息",
+		titleEn: "Preview announcement",
+		description:
+			"传入标题、正文 Markdown 与收件人范围，返回邮件主题、渲染后的富文本 HTML、站内通知正文、跳转链接与预计收件人数。",
+		descriptionEn:
+			"Preview an announcement from title, Markdown body and audience: email subject, rendered HTML, in-app text, link and estimated recipient counts.",
+		permission: "announcements:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "list_announcement_recipients",
+		title: "通知消息收件人",
+		titleEn: "List announcement recipients",
+		description:
+			"查看某条公告的收件人投递记录（登录名、邮箱、通道、状态与错误信息）。",
+		descriptionEn:
+			"List delivery records for an announcement (login, email, channels, status and errors).",
+		permission: "announcements:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "create_announcement_draft",
+		title: "创建通知消息草稿",
+		titleEn: "Create announcement draft",
+		description:
+			"创建通知消息草稿（类型 release / announcement / maintenance，通道 in_app / email，收件人 all / owners / logins / emails）。传 publish=true 且具备 announcements:send 时立即发送或按 scheduledAt 定时发送；重复 dedupeKey 返回已有记录。",
+		descriptionEn:
+			"Create an announcement draft (kind release / announcement / maintenance, channels in_app / email, audience all / owners / logins / emails). With publish=true and announcements:send it sends immediately or schedules at scheduledAt; a duplicate dedupeKey returns the existing record.",
+		permission: "announcements:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "update_announcement",
+		title: "更新通知消息",
+		titleEn: "Update announcement",
+		description:
+			"按 id 更新草稿 / 定时 / 失败公告的标题、摘要、正文、链接、类型、通道、收件人或定时时间；未传字段保留原值。",
+		descriptionEn:
+			"Update title, summary, body, link, kind, channels, audience or schedule of a draft / scheduled / failed announcement; omitted fields keep their values.",
+		permission: "announcements:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "send_announcement",
+		title: "发送通知消息",
+		titleEn: "Send announcement",
+		description:
+			"发送指定公告：无 scheduledAt 立即写入站内通知并投递邮件，传未来 scheduledAt 则定时发送；重复调用对已处理收件人幂等。",
+		descriptionEn:
+			"Send an announcement: immediately creates in-app notifications and queues emails, or schedules for a future scheduledAt; repeated calls are idempotent per recipient.",
+		permission: "announcements:send",
+		supportsIdempotency: true,
+	},
+	{
+		name: "cancel_announcement",
+		title: "取消定时通知",
+		titleEn: "Cancel announcement",
+		description: "取消尚未开始发送的定时公告（scheduled → cancelled）。",
+		descriptionEn:
+			"Cancel a scheduled announcement that has not started sending (scheduled → cancelled).",
+		permission: "announcements:write",
+		supportsIdempotency: true,
+	},
+];
+
+export function getAnnouncementMcpToolInfo(
+	name: string,
+): AnnualMcpToolInfo | undefined {
+	return ANNOUNCEMENT_MCP_TOOLS.find((tool) => tool.name === name);
 }
 
 const PERMISSION_SET = new Set<string>(MCP_PERMISSIONS);

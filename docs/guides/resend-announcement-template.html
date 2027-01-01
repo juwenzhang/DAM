@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="color-scheme" content="light" />
+	<title>DAM</title>
+	<style>
+		@media (max-width: 600px) {
+			.container { width: 100% !important; }
+			.px { padding-left: 20px !important; padding-right: 20px !important; }
+		}
+		.body-html h1, .body-html h2, .body-html h3 {
+			margin: 20px 0 8px;
+			font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
+			font-weight: 700;
+			line-height: 1.4;
+			color: #221819;
+		}
+		.body-html h1 { font-size: 20px; }
+		.body-html h2 { font-size: 17px; }
+		.body-html h3 { font-size: 15px; }
+		.body-html p { margin: 0 0 12px; }
+		.body-html ul, .body-html ol { margin: 0 0 12px; padding-left: 20px; }
+		.body-html li { margin: 4px 0; }
+		.body-html a { color: #9c4f5f; text-decoration: underline; }
+		.body-html code {
+			padding: 1px 5px;
+			border-radius: 4px;
+			background-color: #f7ece8;
+			font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			font-size: 12px;
+		}
+		.body-html pre {
+			margin: 0 0 12px;
+			padding: 12px;
+			overflow-x: auto;
+			border-radius: 10px;
+			background-color: #221819;
+			color: #fffaf7;
+		}
+		.body-html pre code { padding: 0; background: transparent; color: inherit; }
+		.body-html blockquote {
+			margin: 0 0 12px;
+			padding-left: 12px;
+			border-left: 3px solid #ead8d2;
+			color: #7a6560;
+		}
+		.body-html hr { border: 0; border-top: 1px solid #f0e0da; margin: 18px 0; }
+	</style>
+</head>
+<body style="margin:0;padding:0;background-color:#f5ece8;">
+	<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">{{{PREHEADER}}}</div>
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5ece8;">
+		<tr>
+			<td align="center" style="padding:32px 16px;">
+				<table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" class="container" style="width:560px;max-width:560px;background-color:#fffaf7;border:1px solid #ead8d2;border-radius:20px;overflow:hidden;">
+					<tr>
+						<td class="px" style="padding:24px 28px;background-color:#221819;">
+							<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+								<tr>
+									<td style="vertical-align:middle;">
+										<div style="font-family:Georgia,'Times New Roman','Songti SC',serif;font-size:22px;font-weight:700;letter-spacing:0.08em;line-height:1.2;color:#fffaf7;">DAM</div>
+										<div style="margin-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#d9a6ae;">Personal Dev Hub</div>
+									</td>
+									<td align="right" style="vertical-align:middle;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:11px;letter-spacing:0.06em;color:#bfa6a0;">{{{DATE}}}</td>
+								</tr>
+							</table>
+						</td>
+					</tr>
+					<tr>
+						<td style="height:3px;background-color:{{{ACCENT}}};font-size:0;line-height:0;">&nbsp;</td>
+					</tr>
+					<tr>
+						<td class="px" style="padding:28px 28px 26px;">
+							<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px;">
+								<tr>
+									<td style="padding:4px 10px;background-color:#f7e3e7;border-radius:999px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:11px;font-weight:600;letter-spacing:0.08em;color:#9c4f5f;">{{{EYEBROW}}}</td>
+									<td style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+									<td style="padding:4px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:10px;letter-spacing:0.14em;color:#b19891;">{{{BADGE}}}</td>
+								</tr>
+							</table>
+							<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman','Songti SC',serif;font-size:24px;font-weight:700;line-height:1.35;color:#221819;">{{{TITLE}}}</h1>
+							<div style="margin:0 0 14px;white-space:pre-wrap;word-break:break-word;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.85;color:#5f4b47;">{{{SUMMARY}}}</div>
+							<div style="margin:0 0 18px;padding:12px 14px;border-radius:12px;background-color:#fbf1ee;border:1px solid #f0ded8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:13px;line-height:1.8;color:#5f4b47;">
+								<div style="margin-bottom:4px;font-size:10px;letter-spacing:0.14em;color:#9c4f5f;">AI SUMMARY</div>
+								{{{AI_SUMMARY}}}
+							</div>
+							<div class="body-html" style="margin:0;word-break:break-word;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.85;color:#4a3a37;">{{{BODY_HTML}}}</div>
+							<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+								<tr>
+									<td style="border-radius:12px;background-color:#221819;">
+										<a href="{{{LINK_URL}}}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:14px;font-weight:600;line-height:1.2;color:#fffaf7;text-decoration:none;border-radius:12px;">{{{CTA}}} →</a>
+									</td>
+								</tr>
+							</table>
+							<p style="margin:14px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:11px;line-height:1.6;color:#a08b86;word-break:break-all;">如果按钮无法点击，请复制链接到浏览器打开：<br /><a href="{{{LINK_URL}}}" target="_blank" rel="noopener noreferrer" style="color:{{{ACCENT}}};text-decoration:underline;">{{{LINK_URL}}}</a></p>
+						</td>
+					</tr>
+					<tr>
+						<td class="px" style="padding:18px 28px;border-top:1px solid #f0e0da;background-color:#fcf6f3;">
+							<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:11px;line-height:1.7;color:#9a817b;">
+								<strong style="color:#6f5a55;">DAM · Personal Dev Hub</strong><br />
+								此邮件为站点公告 / 上线通知，由站长通过通知消息中心发送，请勿直接回复。<br />
+								<a href="{{{SITE_URL}}}" target="_blank" rel="noopener noreferrer" style="color:{{{ACCENT}}};text-decoration:none;">{{{SITE_DOMAIN}}}</a>
+							</p>
+						</td>
+					</tr>
+				</table>
+			</td>
+		</tr>
+	</table>
+</body>
+</html>

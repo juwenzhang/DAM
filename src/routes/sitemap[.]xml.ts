@@ -52,6 +52,11 @@ async function buildSitemap(): Promise<string> {
 			priority: "0.8",
 		},
 		{
+			path: "/about/projects/mcp/announcements",
+			changefreq: "weekly",
+			priority: "0.8",
+		},
+		{
 			path: "/about/projects/mcp/github",
 			changefreq: "weekly",
 			priority: "0.8",
