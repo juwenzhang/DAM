@@ -226,7 +226,7 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 ### 7. 站内工具集与自动语言
 
 - **工具集入口**：`/tools` 汇总站内工具，采用全屏工作台模式（不套全站 Header / Footer），中英文双语。
-- **在线简历编辑器**（`/tools/resume`）：侧边栏切换编辑每一块（基本信息 / 简介 / 工作 / 实习 / 项目 / 教育 / 技能，章节可排序）、Markdown 分块与全篇源码编辑及 `/` 指令（`/bullet`、`/star`、`/impact`、`/summary`、`/intern`、`/project`、`/skill`、`/example`）、校招 / 社招写作 SOP 与每块填写案例、紧凑字号与 4 套模板 A4 实时预览、撤销/重做、`localStorage` 自动保存、登录后与 `ResumeDraft` 服务端草稿同步并支持 Resume MCP 读写、JSON / Markdown 导入导出、8 项 ATS 兼容性检查与规范化纯文本导出、打印导出 A4 PDF；支持一键载入站点已有资料作为起点。领域模型、ATS、Markdown 与 SOP 规则在 `@dam/domain/resume`，未登录数据仅保存在本机浏览器。
+- **在线简历编辑器**（`/tools/resume`）：侧边栏切换编辑每一块（基本信息 / 简介 / 工作 / 实习 / 项目 / 教育 / 技能，章节可排序）、Markdown 分块与全篇源码编辑及 `/` 指令（`/bullet`、`/star`、`/impact`、`/summary`、`/intern`、`/project`、`/skill`、`/example`）、校招 / 社招写作 SOP 与每块填写案例、紧凑字号与 4 套模板 A4 实时预览、撤销/重做、`localStorage` 自动保存、登录后与 `ResumeDraft` 服务端草稿同步并支持 Resume MCP 读写、JSON / Markdown 导入导出、8 项 ATS 兼容性检查与规范化纯文本导出、打印导出 A4 PDF；支持一键载入站点已有资料作为起点。领域模型、ATS、Markdown 与 SOP 规则在 `@dam/domain/resume`；页面需 GitHub 登录后使用（草稿按账号隔离，`localStorage` 仅作本机兜底备份）。
 - **知识库 RAG**（`/tools/rag`）：登录用户可检索平台公开内容并上传个人文档，带引用回答（需登录，不对外开放索引）。
 - **按地区自动选择语言**：首次访问无语言前缀的页面时，`src/server.ts` 按「手动偏好 cookie > CDN 地区头（`x-vercel-ip-country` / `cf-ipcountry` 等）> `Accept-Language`」判定并 307 重定向到对应语言版本；手动切换写入 `dam-locale` cookie 记住选择；爬虫与非文档请求不受影响。详见 [`docs/guides/i18n.md`](docs/guides/i18n.md)。
 
@@ -402,7 +402,7 @@ pnpm local:down  # 停止
 | `/about/projects/github`、`/about/projects/material-icons`、`/about/projects/mcp` | 作品集与 MCP Market（含 `/about/projects/mcp/blog` Blog MCP 套件；旧 `/projects/*` 307 重定向）                  |
 | `/about/experience`、`/about`                                                     | 经历时间线与关于页（旧 `/experience` 307 重定向）                                                                |
 | `/tools`                                                                          | 站内工具集入口（开放索引）                                                                                       |
-| `/tools/resume`                                                                   | 在线简历编辑器（侧边栏分块 / Markdown 指令 / 校招社招 SOP / ATS / PDF / JSON / MD，开放索引）                    |
+| `/tools/resume`                                                                   | 在线简历编辑器（侧边栏分块 / Markdown 指令 / 校招社招 SOP / ATS / PDF / JSON / MD，需登录，noIndex）             |
 | `/tools/rag`                                                                      | 知识库 RAG 问答（需登录，noIndex）                                                                               |
 | `/api/blog`、`/api/annual`、`/api/resume`、`/api/announcements`                   | 站内 Blog / Annual / Resume / Announcements MCP 远程端点                                                         |
 | `/api/github`、`/api/database`、`/api/mq`、`/api/vector`、`/api/register-config`  | 其它 MCP 端点                                                                                                    |

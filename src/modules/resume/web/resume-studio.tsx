@@ -376,9 +376,15 @@ export function ResumeStudio() {
 
 	const handleDeleteCloudDraft = () => {
 		if (!signedIn) return;
-		void deleteResumeDraftFn().then(() => {
-			setNotice("resume_status_cleared");
-		});
+		void deleteResumeDraftFn()
+			.then((result) => {
+				setNotice(
+					result.deleted
+						? "resume_status_cleared"
+						: "resume_status_cloud_failed",
+				);
+			})
+			.catch(() => setNotice("resume_status_cloud_failed"));
 	};
 
 	const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {

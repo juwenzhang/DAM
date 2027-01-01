@@ -73,7 +73,6 @@ async function buildLlmsTxt(): Promise<string> {
 		`- [工作与实习](${SITE_URL}/about/experience): 聚合工作与实习经历，支持按类型筛选`,
 		`- [关于](${SITE_URL}/about): 作者简介、联系方式、技术栈与常见问题`,
 		`- [工具集](${SITE_URL}/tools): 站内实用工具入口`,
-		`- [在线简历编辑器](${SITE_URL}/tools/resume): 侧边栏分块编辑与 Markdown / 指令输入，支持实习经历板块、校招社招写作 SOP 与每块案例、4 套紧凑 A4 预览、章节排序、撤销/重做、ATS 检查与 PDF / Markdown / JSON / 纯文本导出；未登录保存在本机，登录后与服务端草稿同步并可通过 Resume MCP 读写`,
 		"",
 	];
 
@@ -118,7 +117,7 @@ async function buildLlmsTxt(): Promise<string> {
 		"- 页面均为服务端渲染（SSR），无需执行 JavaScript 即可读取正文与元数据。",
 		`- 站点地图：${SITE_URL}/sitemap.xml`,
 		"- /api/ 路径为数据接口，请勿抓取。",
-		"- /tools/rag 需要登录，不对公开爬虫开放；公开工具页（/tools、/tools/resume）可正常抓取与引用。",
+		"- /tools/rag 与 /tools/resume 需要登录，不对公开爬虫开放；/tools 可正常抓取与引用。",
 		"",
 	);
 

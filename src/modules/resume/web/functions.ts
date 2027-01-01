@@ -1,5 +1,27 @@
 import type { ResumeWorkspace } from "@dam/domain/resume/resume";
 import { createServerFn } from "@tanstack/react-start";
+import { parseResumeWorkspace } from "../model/parse";
+
+async function requireResumeLogin(): Promise<string> {
+	const { getViewer, ForbiddenError } = await import(
+		"#/modules/auth/application/auth.service.server"
+	);
+	const viewer = await getViewer();
+	if (!viewer.signedIn || !viewer.login) {
+		throw new ForbiddenError("请先登录");
+	}
+	return viewer.login;
+}
+
+export const getResumeSessionFn = createServerFn({ method: "GET" }).handler(
+	async (): Promise<{ signedIn: boolean }> => {
+		const { getViewer } = await import(
+			"#/modules/auth/application/auth.service.server"
+		);
+		const viewer = await getViewer();
+		return { signedIn: Boolean(viewer.signedIn && viewer.login) };
+	},
+);
 
 export const getResumeDraftFn = createServerFn({ method: "GET" }).handler(
 	async (): Promise<{
@@ -14,44 +36,38 @@ export const getResumeDraftFn = createServerFn({ method: "GET" }).handler(
 		const { isResumeDraftStorageReady, getResumeDraft, resumeDraftOwnerKey } =
 			await import("#/modules/resume/application/draft.service.server");
 		const storageReady = isResumeDraftStorageReady();
-		if (!viewer.signedIn) {
+		if (!viewer.signedIn || !viewer.login) {
 			return { signedIn: false, storageReady, workspace: null };
 		}
-		const workspace = viewer.login
-			? await getResumeDraft(resumeDraftOwnerKey(viewer.login))
-			: null;
+		const workspace = await getResumeDraft(resumeDraftOwnerKey(viewer.login));
 		return { signedIn: true, storageReady, workspace };
 	},
 );
 
 export const saveResumeDraftFn = createServerFn({ method: "POST" })
-	.validator((data: unknown) => data as ResumeWorkspace)
+	.validator((data: unknown): ResumeWorkspace => {
+		const parsed = parseResumeWorkspace(data);
+		if (!parsed) throw new Error("简历草稿数据格式无效");
+		return parsed;
+	})
 	.handler(async (ctx): Promise<{ saved: boolean }> => {
-		const { getViewer } = await import(
-			"#/modules/auth/application/auth.service.server"
-		);
-		const viewer = await getViewer();
-		if (!viewer.signedIn || !viewer.login) return { saved: false };
+		const login = await requireResumeLogin();
 		const { saveResumeDraft, resumeDraftOwnerKey } = await import(
 			"#/modules/resume/application/draft.service.server"
 		);
 		return {
-			saved: await saveResumeDraft(resumeDraftOwnerKey(viewer.login), ctx.data),
+			saved: await saveResumeDraft(resumeDraftOwnerKey(login), ctx.data),
 		};
 	});
 
 export const deleteResumeDraftFn = createServerFn({
 	method: "POST",
 }).handler(async (): Promise<{ deleted: boolean }> => {
-	const { getViewer } = await import(
-		"#/modules/auth/application/auth.service.server"
-	);
-	const viewer = await getViewer();
-	if (!viewer.signedIn || !viewer.login) return { deleted: false };
+	const login = await requireResumeLogin();
 	const { deleteResumeDraft, resumeDraftOwnerKey } = await import(
 		"#/modules/resume/application/draft.service.server"
 	);
 	return {
-		deleted: await deleteResumeDraft(resumeDraftOwnerKey(viewer.login)),
+		deleted: await deleteResumeDraft(resumeDraftOwnerKey(login)),
 	};
 });
