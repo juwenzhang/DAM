@@ -24,7 +24,7 @@
 - 代码质量：Biome
 - 编译器：React Compiler
 - i18n：Paraglide（当前可保留结构，按需启用）
-- 部署：Vercel
+- 部署：Vercel（生产 `main` → `https://dam.luhanxin.com`，测试 `test` → `https://test.dam.luhanxin.com`）
 - Markdown：gray-matter + remark/rehype，代码高亮用 Shiki / rehype-pretty-code
 - 安全：Markdown 输出必须 sanitize，防 XSS
 - API 层决策：默认使用 Server Functions；不引入 tRPC；不默认引入 oRPC。未来若需对外公开类型安全 API，优先评估 oRPC。
@@ -90,3 +90,4 @@ Markdown 文章：
 - 密钥只放服务端，不提交真实密钥
 - 缺失 API Key 时用 mock/fallback，不要阻塞开发
 - 完成后报告：改了什么、如何用 pnpm 验证、下一步建议
+- 分支流程：从最新 `main` 切功能分支开发，完成后先合入 `test` 分支并在 `https://test.dam.luhanxin.com` 验证，通过后再合入 `main` 发布生产；不要把未经 `test` 验证的改动直接合入 `main`

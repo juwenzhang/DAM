@@ -114,19 +114,19 @@ GITHUB_OAUTH_CLIENT_SECRET=...
 AUTH_SESSION_SECRET=... # 可用 openssl rand -base64 32 生成
 ```
 
-Authorization callback URL 线上填 `https://dam.luhanxin.com/api/auth/github`，本地填 `http://localhost:3000/api/auth/github`。本地与线上环境不同时建议分别创建 OAuth App，或用 `GITHUB_OAUTH_REDIRECT_URI` 覆盖回调地址。详细步骤见 `docs/guides/development.md`「GitHub OAuth 登录配置」。
+Authorization callback URL 生产环境填 `https://dam.luhanxin.com/api/auth/github`，测试环境填 `https://test.dam.luhanxin.com/api/auth/github`，本地填 `http://localhost:3000/api/auth/github`。本地与线上环境不同时建议分别创建 OAuth App（测试环境推荐单独的 `DAM Test` OAuth App，并只在 `test` 分支环境变量中配置），或用 `GITHUB_OAUTH_REDIRECT_URI` 覆盖回调地址。详细步骤见 `docs/guides/development.md`「GitHub OAuth 登录配置」与「测试环境域名（test.dam.luhanxin.com）」。
 
 ## 5. 手动配置项（非 Integration）
 
 以下变量在 Vercel → Settings → Environment Variables 手动新增，本地写入 `.env.local`：
 
-| 变量                                                                                                                                              | 说明                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT`                                                                          | ImageKit 控制台 Developer Options 获取                                                            |
-| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`                                                                                                               | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」                                |
-| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET`                                                                   | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」                 |
-| `VITE_SITE_URL`                                                                                                                                   | 生产填 `https://dam.luhanxin.com`，见 `docs/guides/custom-domain.md`                              |
-| `RESEND_API_KEY` / `NOTIFICATION_FROM_EMAIL` / `RESEND_NOTIFICATION_TEMPLATE_ID` / `RESEND_ANNOUNCEMENT_TEMPLATE_ID` / `OWNER_NOTIFICATION_EMAIL` | Resend 通知与公告邮件配置，模板源文件与变量见 `docs/guides/resend-email.md`；未配置时自动跳过邮件 |
+| 变量                                                                                                                                              | 说明                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT`                                                                          | ImageKit 控制台 Developer Options 获取                                                                                                              |
+| `GITHUB_TOKEN` / `GITHUB_ORG_TOKEN`                                                                                                               | 获取步骤见 `docs/guides/development.md`「GitHub Token 获取与配置」                                                                                  |
+| `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` / `AUTH_SESSION_SECRET`                                                                   | GitHub OAuth 登录配置，详见 `docs/guides/development.md`「GitHub OAuth 登录配置」                                                                   |
+| `VITE_SITE_URL`                                                                                                                                   | 生产填 `https://dam.luhanxin.com`，`test` 分支填 `https://test.dam.luhanxin.com`，见 `docs/guides/custom-domain.md` 与 `docs/guides/development.md` |
+| `RESEND_API_KEY` / `NOTIFICATION_FROM_EMAIL` / `RESEND_NOTIFICATION_TEMPLATE_ID` / `RESEND_ANNOUNCEMENT_TEMPLATE_ID` / `OWNER_NOTIFICATION_EMAIL` | Resend 通知与公告邮件配置，模板源文件与变量见 `docs/guides/resend-email.md`；未配置时自动跳过邮件                                                   |
 
 ## 6. 检查清单
 

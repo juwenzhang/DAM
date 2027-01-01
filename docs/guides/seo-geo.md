@@ -11,9 +11,9 @@
 
 ### 1.1 站点地址
 
-- 全站唯一来源：环境变量 `VITE_SITE_URL`（公开配置，不是密钥），当前生产域名 `https://dam.luhanxin.com`；未配置时代码回退到该地址。
+- 全站唯一来源：环境变量 `VITE_SITE_URL`（公开配置，不是密钥），生产域名 `https://dam.luhanxin.com`，测试分支 `test` 使用 `https://test.dam.luhanxin.com`；未配置时代码回退到生产地址。
 - `src/lib/seo.ts` 负责拼接绝对 URL：`canonical`、`og:url`、`og:image`、JSON-LD 里的 `url` 一律是绝对地址。
-- 线上（Vercel）务必配置：Project → Settings → Environment Variables → `VITE_SITE_URL=https://dam.luhanxin.com`，重新部署。
+- 线上（Vercel）务必按环境配置：Production 分支填 `VITE_SITE_URL=https://dam.luhanxin.com`，`test` 分支 / Preview 填 `VITE_SITE_URL=https://test.dam.luhanxin.com`，修改后重新部署；配置步骤见 `docs/guides/development.md`「测试环境域名（test.dam.luhanxin.com）」。
 
 ### 1.2 每个可索引页面必须具备
 
