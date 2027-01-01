@@ -27,17 +27,28 @@ const batchLimit = Math.min(
 	Math.max(Number(process.env.OUTBOX_BATCH_LIMIT ?? 20) || 20, 1),
 	100,
 );
+const maintenanceIntervalMs = Math.max(
+	Number(process.env.OUTBOX_MAINTENANCE_INTERVAL_MS ?? 60_000) || 60_000,
+	1000,
+);
 
 let stopping = false;
 let timer: NodeJS.Timeout | null = null;
 let inFlight: Promise<void> | null = null;
+let lastMaintenanceAt = 0;
 
 async function runOnce(): Promise<void> {
 	try {
-		const result = await processNotificationEmailOutbox({ limit: batchLimit });
-		if (result.picked > 0) {
+		const now = Date.now();
+		const maintenance = now - lastMaintenanceAt >= maintenanceIntervalMs;
+		if (maintenance) lastMaintenanceAt = now;
+		const result = await processNotificationEmailOutbox({
+			limit: batchLimit,
+			maintenance,
+		});
+		if (result.picked > 0 || result.recovered > 0 || result.reconciled > 0) {
 			console.log(
-				`[worker:outbox] picked=${result.picked} published=${result.published} failed=${result.failed} skipped=${result.skipped}`,
+				`[worker:outbox] picked=${result.picked} published=${result.published} failed=${result.failed} skipped=${result.skipped} recovered=${result.recovered} reconciled=${result.reconciled}`,
 			);
 		}
 	} catch (error) {
@@ -74,7 +85,7 @@ process.on("SIGINT", () => void shutdown("SIGINT"));
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 console.log(
-	`[worker:outbox] started pollIntervalMs=${pollIntervalMs} batchLimit=${batchLimit}`,
+	`[worker:outbox] started pollIntervalMs=${pollIntervalMs} batchLimit=${batchLimit} maintenanceIntervalMs=${maintenanceIntervalMs}`,
 );
 inFlight = runOnce().finally(() => {
 	inFlight = null;

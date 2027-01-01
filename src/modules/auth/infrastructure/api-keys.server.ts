@@ -97,6 +97,37 @@ export async function revokeApiKeyRecord(
 	return updated.count > 0;
 }
 
+export type UpdateApiKeyRecordResult =
+	| { status: "updated"; apiKey: ApiKeyView }
+	| { status: "not_found" }
+	| { status: "revoked" }
+	| { status: "expired" };
+
+/** 修改当前用户已有 API Key 的名称与 scopes；仅有效（未撤销、未过期）Key 可修改 */
+export async function updateApiKeyRecord(
+	userId: string,
+	keyId: string,
+	input: { name?: string; scopes?: ApiKeyScope[] },
+): Promise<UpdateApiKeyRecordResult> {
+	const prisma = getPrisma();
+	const existing = await prisma.apiKey.findFirst({
+		where: { id: keyId, userId },
+	});
+	if (!existing) return { status: "not_found" };
+	if (existing.revokedAt) return { status: "revoked" };
+	if (existing.expiresAt && existing.expiresAt.getTime() <= Date.now()) {
+		return { status: "expired" };
+	}
+	const updated = await prisma.apiKey.update({
+		where: { id: existing.id },
+		data: {
+			...(input.name !== undefined ? { name: input.name } : {}),
+			...(input.scopes !== undefined ? { scopes: input.scopes } : {}),
+		},
+	});
+	return { status: "updated", apiKey: toApiKeyView(updated) };
+}
+
 /** 校验 Bearer API Key 并映射为统一 Actor（kind=api-key） */
 export async function resolveApiKeyActor(token: string): Promise<Actor | null> {
 	if (!isApiKeyTokenFormat(token)) return null;

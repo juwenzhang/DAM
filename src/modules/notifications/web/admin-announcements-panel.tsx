@@ -40,6 +40,7 @@ import {
 	listAnnouncementRecipientsFn,
 	listAnnouncementsFn,
 	previewAnnouncementFn,
+	retryAnnouncementFn,
 	sendAnnouncementFn,
 	sendAnnouncementTestFn,
 	updateAnnouncementFn,
@@ -466,6 +467,33 @@ export function AdminAnnouncementsPanel({
 		}
 	};
 
+	const handleRetryFailed = async (item: AnnouncementView) => {
+		setWorkingId(item.id);
+		setError(null);
+		setNotice(null);
+		try {
+			const result = await retryAnnouncementFn({ data: { id: item.id } });
+			replaceItem(result.announcement);
+			setNotice(
+				result.requeued > 0
+					? `已重新入队 ${result.requeued} 封失败邮件：${item.title}`
+					: `已重新派发未送达收件人：${item.title}`,
+			);
+			if (recipientsTarget?.id === item.id) {
+				setRecipientsLoading(true);
+				const refreshed = await listAnnouncementRecipientsFn({
+					data: { id: item.id },
+				});
+				setRecipients(refreshed.items);
+			}
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : "重试失败收件人失败");
+		} finally {
+			setRecipientsLoading(false);
+			setWorkingId(null);
+		}
+	};
+
 	const busy = workingId !== null;
 
 	return (
@@ -647,6 +675,19 @@ export function AdminAnnouncementsPanel({
 											>
 												<XCircle size={13} aria-hidden="true" />
 												取消定时
+											</Button>
+										)}
+										{(item.status === "failed" ||
+											(item.status === "sent" && item.failedCount > 0)) && (
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												onClick={() => void handleRetryFailed(item)}
+												disabled={busy}
+											>
+												<RefreshCw size={13} aria-hidden="true" />
+												重试失败
 											</Button>
 										)}
 										{item.recipientCount > 0 && (

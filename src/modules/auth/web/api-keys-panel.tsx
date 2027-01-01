@@ -9,8 +9,10 @@ import {
 	Copy,
 	KeySquare,
 	Loader2,
+	Pencil,
 	Plus,
 	RefreshCw,
+	Save,
 	Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -22,6 +24,7 @@ import {
 	createApiKeyFn,
 	getApiKeysFn,
 	revokeApiKeyFn,
+	updateApiKeyFn,
 } from "./api-key.functions";
 
 const inputClass =
@@ -64,6 +67,59 @@ function statusClass(status: ApiKeyView["status"]): string {
 	return "border-(--chip-line) bg-(--chip-bg) text-(--ink-soft)";
 }
 
+function ScopeCheckboxes({
+	scopes,
+	selected,
+	onToggle,
+}: {
+	scopes: ApiKeyScope[];
+	selected: ApiKeyScope[];
+	onToggle: (scope: ApiKeyScope) => void;
+}) {
+	if (scopes.length === 0) {
+		return (
+			<p className="text-xs text-(--ink-soft)">当前账号暂无可授予权限。</p>
+		);
+	}
+	return (
+		<div className="grid gap-2 sm:grid-cols-2">
+			{scopes.map((scope) => {
+				const checked = selected.includes(scope);
+				const meta = API_KEY_SCOPE_META[scope];
+				return (
+					<label
+						key={scope}
+						className={cn(
+							"flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
+							checked
+								? "border-(--sakura)/50 bg-(--sakura)/5"
+								: "border-(--line) bg-(--chip-bg)",
+						)}
+					>
+						<input
+							type="checkbox"
+							checked={checked}
+							onChange={() => onToggle(scope)}
+							className="mt-0.5 accent-(--sakura)"
+						/>
+						<span className="min-w-0">
+							<span className="block text-xs font-semibold text-(--ink)">
+								{meta.label}
+							</span>
+							<span className="mt-0.5 block font-mono text-[0.64rem] text-(--sakura)">
+								{scope}
+							</span>
+							<span className="mt-0.5 block text-[0.7rem] leading-5 text-(--ink-soft)">
+								{meta.description}
+							</span>
+						</span>
+					</label>
+				);
+			})}
+		</div>
+	);
+}
+
 export function ApiKeysPanel() {
 	const queryClient = useQueryClient();
 	const {
@@ -89,12 +145,21 @@ export function ApiKeysPanel() {
 	const [createdToken, setCreatedToken] = useState<string | null>(null);
 	const [copied, setCopied] = useState(false);
 	const [revokingId, setRevokingId] = useState<string | null>(null);
+	const [editingId, setEditingId] = useState<string | null>(null);
+	const [editName, setEditName] = useState("");
+	const [editScopes, setEditScopes] = useState<ApiKeyScope[]>([]);
+	const [editError, setEditError] = useState<string | null>(null);
+	const [savingEdit, setSavingEdit] = useState(false);
 
 	const allowedScopes = data?.allowedScopes ?? [];
 	const keys = data?.keys ?? [];
 	const validSelected = selected.filter((scope) =>
 		allowedScopes.includes(scope),
 	);
+	const editingKey = keys.find((key) => key.id === editingId) ?? null;
+	const unavailableScopes = editingKey
+		? editingKey.scopes.filter((scope) => !allowedScopes.includes(scope))
+		: [];
 
 	const toggleScope = (scope: ApiKeyScope) => {
 		setSelected((prev) =>
@@ -102,6 +167,48 @@ export function ApiKeysPanel() {
 				? prev.filter((item) => item !== scope)
 				: [...prev, scope],
 		);
+	};
+
+	const startEdit = (key: ApiKeyView) => {
+		setEditingId(key.id);
+		setEditName(key.name);
+		setEditScopes(key.scopes.filter((scope) => allowedScopes.includes(scope)));
+		setEditError(null);
+	};
+
+	const cancelEdit = () => {
+		setEditingId(null);
+		setEditName("");
+		setEditScopes([]);
+		setEditError(null);
+	};
+
+	const toggleEditScope = (scope: ApiKeyScope) => {
+		setEditScopes((prev) =>
+			prev.includes(scope)
+				? prev.filter((item) => item !== scope)
+				: [...prev, scope],
+		);
+	};
+
+	const handleUpdate = async (id: string) => {
+		setSavingEdit(true);
+		setEditError(null);
+		try {
+			await updateApiKeyFn({
+				data: {
+					id,
+					name: editName.trim(),
+					scopes: editScopes.filter((scope) => allowedScopes.includes(scope)),
+				},
+			});
+			await queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+			cancelEdit();
+		} catch (cause) {
+			setEditError(errorMessage(cause, "更新 API Key 失败"));
+		} finally {
+			setSavingEdit(false);
+		}
 	};
 
 	const handleCreate = async () => {
@@ -281,47 +388,11 @@ export function ApiKeysPanel() {
 
 				<div className="mt-4">
 					<p className="mb-2 text-xs text-(--ink-soft)">权限范围</p>
-					{allowedScopes.length === 0 ? (
-						<p className="text-xs text-(--ink-soft)">
-							当前账号暂无可授予权限。
-						</p>
-					) : (
-						<div className="grid gap-2 sm:grid-cols-2">
-							{allowedScopes.map((scope) => {
-								const checked = selected.includes(scope);
-								const meta = API_KEY_SCOPE_META[scope];
-								return (
-									<label
-										key={scope}
-										className={cn(
-											"flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
-											checked
-												? "border-(--sakura)/50 bg-(--sakura)/5"
-												: "border-(--line) bg-(--chip-bg)",
-										)}
-									>
-										<input
-											type="checkbox"
-											checked={checked}
-											onChange={() => toggleScope(scope)}
-											className="mt-0.5 accent-(--sakura)"
-										/>
-										<span className="min-w-0">
-											<span className="block text-xs font-semibold text-(--ink)">
-												{meta.label}
-											</span>
-											<span className="mt-0.5 block font-mono text-[0.64rem] text-(--sakura)">
-												{scope}
-											</span>
-											<span className="mt-0.5 block text-[0.7rem] leading-5 text-(--ink-soft)">
-												{meta.description}
-											</span>
-										</span>
-									</label>
-								);
-							})}
-						</div>
-					)}
+					<ScopeCheckboxes
+						scopes={allowedScopes}
+						selected={validSelected}
+						onToggle={toggleScope}
+					/>
 				</div>
 
 				{error && (
@@ -400,27 +471,109 @@ export function ApiKeysPanel() {
 										</div>
 									</div>
 									{key.status === "active" && (
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
-											disabled={revokingId === key.id}
-											onClick={() => void handleRevoke(key.id)}
-										>
-											{revokingId === key.id ? (
-												<Loader2
-													size={13}
-													className="animate-spin"
-													aria-hidden="true"
-												/>
-											) : (
-												<Trash2 size={13} aria-hidden="true" />
+										<div className="flex flex-wrap items-center gap-2">
+											{editingId !== key.id && (
+												<Button
+													type="button"
+													size="sm"
+													variant="outline"
+													disabled={savingEdit}
+													onClick={() => startEdit(key)}
+												>
+													<Pencil size={13} aria-hidden="true" />
+													编辑
+												</Button>
 											)}
-											撤销
-										</Button>
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												className="border-red-400/40 text-red-300 hover:bg-red-500/10 hover:text-red-200"
+												disabled={revokingId === key.id || savingEdit}
+												onClick={() => void handleRevoke(key.id)}
+											>
+												{revokingId === key.id ? (
+													<Loader2
+														size={13}
+														className="animate-spin"
+														aria-hidden="true"
+													/>
+												) : (
+													<Trash2 size={13} aria-hidden="true" />
+												)}
+												撤销
+											</Button>
+										</div>
 									)}
 								</div>
+								{editingId === key.id && (
+									<div className="mt-4 space-y-3 border-t border-(--line) pt-4">
+										<label className="block">
+											<span className="mb-1.5 block text-xs text-(--ink-soft)">
+												名称
+											</span>
+											<input
+												value={editName}
+												onChange={(event) => setEditName(event.target.value)}
+												maxLength={64}
+												className={inputClass}
+											/>
+										</label>
+										<div>
+											<p className="mb-2 text-xs text-(--ink-soft)">权限范围</p>
+											{unavailableScopes.length > 0 && (
+												<p className="mb-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[0.7rem] leading-5 text-amber-200">
+													以下旧权限不在当前账号可授予范围，保存后将被移除：
+													<span className="font-mono">
+														{unavailableScopes.join(", ")}
+													</span>
+												</p>
+											)}
+											<ScopeCheckboxes
+												scopes={allowedScopes}
+												selected={editScopes}
+												onToggle={toggleEditScope}
+											/>
+										</div>
+										{editError && (
+											<div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm wrap-break-word text-red-200">
+												{editError}
+											</div>
+										)}
+										<div className="flex justify-end gap-2">
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												disabled={savingEdit}
+												onClick={cancelEdit}
+											>
+												取消
+											</Button>
+											<Button
+												type="button"
+												size="sm"
+												disabled={
+													savingEdit ||
+													!editName.trim() ||
+													editScopes.length === 0
+												}
+												onClick={() => void handleUpdate(key.id)}
+											>
+												{savingEdit ? (
+													<Loader2
+														size={13}
+														className="animate-spin"
+														aria-hidden="true"
+													/>
+												) : (
+													<Save size={13} aria-hidden="true" />
+												)}
+												保存
+											</Button>
+										</div>
+									</div>
+								)}
 							</div>
 						))}
 					</div>

@@ -131,5 +131,7 @@ RESEND_ANNOUNCEMENT_TEMPLATE_ID=dam-announcement
 - `skipped` 会写入 `email_error = skipped: <reason>`，便于排查配置缺失；
 - 通知创建时在同一 PostgreSQL 事务写入 `notifications` 与 `outbox_events`（`notification.email`），创建后尽力即时投递；失败或进程退出由 `pnpm outbox:process` / `/api/internal/outbox` 补偿（GitHub Actions 每 5 分钟调用一次）；
 - 公告发送时站内通知直接写入 `notifications`（不再重复入 `notification.email`），邮件按收件人写入 `outbox_events`（`announcement.email`），由 Outbox 处理器调用 `sendAnnouncementEmail` 并以 `announcement/<id>/<recipientId>` 作为 Resend 幂等键；发送结果回写 `announcement_recipients` 与公告计数；
-- `/api/internal/outbox` 每次还会触发 `dispatchDueAnnouncements()`，派发 `scheduledAt` 已到期的定时公告；
+- 邮件发送失败未超过 `maxAttempts` 时按指数退避重试；进入 `FAILED` 后 worker / cron 会在冷却期（默认 10 分钟）后自动重新入队，默认最多恢复 3 轮、最长 24 小时；非法 payload 与 Resend 不可重试 4xx 标记为 `permanent_failure`，不自动补发；
+- 公告失败 / 部分失败收件人可在 `/settings/manage?tab=announcements` 点击「重试失败」：优先重放 `FAILED` 的 `announcement.email` 事件，没有历史失败事件时重新派发未送达收件人；
+- `/api/internal/outbox` 每次还会触发 `dispatchDueAnnouncements()`，派发 `scheduledAt` 已到期的定时公告（GitHub Actions 每 5 分钟调用）；
 - 邮件发送是 best-effort，不阻塞站内通知与主业务。

@@ -628,20 +628,24 @@ enum OutboxStatus {
 
 /// 事务内写入的业务事件，由 worker / cron 异步投递，失败按退避重试。
 model OutboxEvent {
-  id            String       @id @default(uuid()) @db.Uuid
-  type          String
-  aggregateType String?      @map("aggregate_type")
-  aggregateId   String?      @map("aggregate_id")
-  payload       Json         @default("{}")
-  status        OutboxStatus @default(PENDING)
-  attempts      Int          @default(0)
-  maxAttempts   Int          @default(5) @map("max_attempts")
-  availableAt   DateTime     @default(now()) @map("available_at")
-  lockedAt      DateTime?    @map("locked_at")
-  processedAt   DateTime?    @map("processed_at")
-  lastError     String?      @map("last_error")
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
+  id               String       @id @default(uuid()) @db.Uuid
+  type             String
+  aggregateType    String?      @map("aggregate_type")
+  aggregateId      String?      @map("aggregate_id")
+  payload          Json         @default("{}")
+  status           OutboxStatus @default(PENDING)
+  attempts         Int          @default(0)
+  maxAttempts      Int          @default(5) @map("max_attempts")
+  /// 从 FAILED 自动重新入队的次数（用于限制失败补发轮数）
+  recoveryAttempts Int          @default(0) @map("recovery_attempts")
+  /// 永久失败（payload 非法或不可重试的 4xx 等），不进入自动补发，仅可人工重试
+  permanentFailure Boolean      @default(false) @map("permanent_failure")
+  availableAt      DateTime     @default(now()) @map("available_at")
+  lockedAt         DateTime?    @map("locked_at")
+  processedAt      DateTime?    @map("processed_at")
+  lastError        String?      @map("last_error")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
 
   @@index([status, availableAt])
   @@index([type, status])

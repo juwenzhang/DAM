@@ -43,7 +43,7 @@ describe("API contract sync", () => {
 			"/api/v1/share-links": ["get", "post"],
 			"/api/v1/share-links/{id}": ["patch", "delete"],
 			"/api/v1/api-keys": ["get", "post"],
-			"/api/v1/api-keys/{id}": ["delete"],
+			"/api/v1/api-keys/{id}": ["patch", "delete"],
 			"/api/v1/github/projects": ["get"],
 			"/api/v1/github/repos/{owner}/{repo}": ["get"],
 			"/api/v1/github/repos/{owner}/{repo}/commits": ["get"],

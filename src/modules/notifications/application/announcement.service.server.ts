@@ -38,7 +38,10 @@ import {
 	resolveAnnouncementRecipientChannels,
 	stripAnnouncementMarkdown,
 } from "@dam/domain/notifications/announcement";
-import { refreshAnnouncementDispatchState } from "@dam/notifications/announcement.server";
+import {
+	refreshAnnouncementDispatchState,
+	retryFailedAnnouncementEmails,
+} from "@dam/notifications/announcement.server";
 import { sendAnnouncementEmail } from "@dam/notifications/email.server";
 import {
 	ANNOUNCEMENT_EMAIL_OUTBOX,
@@ -592,14 +595,22 @@ async function dispatchAnnouncement(
 	const claimed = await prisma.announcement.updateMany({
 		where: {
 			id,
-			status: {
-				in: [
-					PrismaAnnouncementStatus.DRAFT,
-					PrismaAnnouncementStatus.SCHEDULED,
-					PrismaAnnouncementStatus.FAILED,
-					PrismaAnnouncementStatus.CANCELLED,
-				],
-			},
+			OR: [
+				{
+					status: {
+						in: [
+							PrismaAnnouncementStatus.DRAFT,
+							PrismaAnnouncementStatus.SCHEDULED,
+							PrismaAnnouncementStatus.FAILED,
+							PrismaAnnouncementStatus.CANCELLED,
+						],
+					},
+				},
+				{
+					status: PrismaAnnouncementStatus.SENT,
+					failedCount: { gt: 0 },
+				},
+			],
 		},
 		data: { status: PrismaAnnouncementStatus.SENDING },
 	});
@@ -728,6 +739,8 @@ async function dispatchAnnouncement(
 						data: {
 							notificationId,
 							channelsSent: sentChannels as Prisma.InputJsonValue,
+							status: AnnouncementRecipientStatus.PENDING,
+							error: null,
 						},
 					});
 					await enqueueOutboxEvent(tx, {
@@ -818,6 +831,53 @@ export async function sendAnnouncement(
 	}
 
 	return dispatchAnnouncement(existing, actorLogin(actor));
+}
+
+export interface RetryAnnouncementResult {
+	announcement: AnnouncementView;
+	/** 重新入队的失败邮件事件数 */
+	requeued: number;
+	/** 是否回退为重新派发未送达收件人（无历史失败事件时） */
+	redispatched: boolean;
+}
+
+/**
+ * 重试发送失败 / 部分失败的公告收件人：
+ * 优先重放已有 FAILED 的 announcement.email 事件；若没有可重放事件（例如建事件前就失败），
+ * 则重新派发未送达收件人。仅站长可操作。
+ */
+export async function retryAnnouncementForActor(
+	actor: Actor,
+	id: string,
+): Promise<RetryAnnouncementResult> {
+	assertOwnerActor(actor, "仅站点所有者可管理通知消息");
+	const prisma = getPrisma();
+	const existing = await prisma.announcement.findUnique({
+		where: { id: id.trim() },
+	});
+	if (!existing) throw new AnnouncementNotFoundError();
+	const status = normalizeAnnouncementStatus(existing.status.toLowerCase());
+	if (status === "sending") {
+		throw new Error("通知消息正在发送中，请稍后重试");
+	}
+	if (status !== "failed" && !(status === "sent" && existing.failedCount > 0)) {
+		throw new Error("当前通知消息没有需要重试的失败收件人");
+	}
+
+	const requeued = await retryFailedAnnouncementEmails(existing.id);
+	if (requeued > 0) {
+		const latest = await prisma.announcement.findUnique({
+			where: { id: existing.id },
+		});
+		return {
+			announcement: toAnnouncementView(latest ?? existing),
+			requeued,
+			redispatched: false,
+		};
+	}
+
+	const announcement = await dispatchAnnouncement(existing, actorLogin(actor));
+	return { announcement, requeued: 0, redispatched: true };
 }
 
 /** 定时发送补偿：由 cron / outbox 入口调用，派发已到期的定时公告 */

@@ -1013,6 +1013,43 @@ const openApiDocument = {
 			},
 		},
 		"/api/v1/api-keys/{id}": {
+			patch: {
+				tags: ["ApiKeys"],
+				summary: "Update an API key's name or scopes (active keys only)",
+				description:
+					"Requires scope api-keys:write. Only the key owner can update it; new scopes cannot exceed the caller's grantable scopes (API keys cannot escalate their own permissions).",
+				security: authSecurity,
+				parameters: [
+					{
+						name: "id",
+						in: "path",
+						required: true,
+						schema: { type: "string" },
+					},
+				],
+				requestBody: {
+					required: true,
+					content: {
+						"application/json": {
+							schema: {
+								type: "object",
+								properties: {
+									name: { type: "string", maxLength: 64 },
+									scopes: {
+										type: "array",
+										minItems: 1,
+										items: { $ref: "#/components/schemas/ApiKeyScope" },
+									},
+								},
+							},
+						},
+					},
+				},
+				responses: {
+					"200": dataResponse("Updated API key", { type: "object" }),
+					...commonErrorResponses,
+				},
+			},
 			delete: {
 				tags: ["ApiKeys"],
 				summary: "Revoke an API key",

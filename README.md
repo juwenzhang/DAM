@@ -125,8 +125,8 @@ PostgreSQL（事实源）── Redis（派生缓存 / 限流桶）── MongoD
 - 站内权限申请：访客在 `/account/mcp/permissions` 提交申请与理由，站长审批后权限立即生效
 - 站内通知：Header 铃铛 + 未读数（60s 轮询 + Redis 未读缓存）
 - 邮件通知：Resend 官方 Node SDK + Resend 托管模板，代码只传模板变量；未配置 `RESEND_API_KEY` 时自动跳过，站内通知不受影响
-- 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
-- 定时补偿：由 `.github/workflows/outbox-cron.yml` 每 5 分钟调用一次 `/api/internal/outbox`（GitHub Actions 调度可能略有延迟，但远快于 Hobby 每日一次）；仓库需配置 Actions secret `CRON_SECRET`，可选变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）
+- 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；进入 `FAILED` 的邮件事件由 worker / cron 按冷却期与恢复上限自动重新入队补发（默认 10 分钟冷却、最多 3 轮、最长 24 小时，永久失败不自动补发）；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
+- 定时补偿：由 `.github/workflows/outbox-cron.yml` 每 5 分钟调用一次 `/api/internal/outbox`（GitHub Actions 调度可能略有延迟，但远快于 Hobby 每日一次）；仓库需配置 Actions secret `CRON_SECRET`，可选变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；Railway Worker 常驻轮询并周期性补发失败邮件 / 对账卡死公告
 - 邮件模板复用：站内事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML；公告 / 上线通知使用独立模板 `dam-announcement`（`RESEND_ANNOUNCEMENT_TEMPLATE_ID`），正文由服务端 Markdown 渲染并 sanitize 后传入
 - 通知消息 / 上线公告：站长在 `/settings/manage?tab=announcements` 编辑站点公告、维护通知与上线通知，支持站内通知 + 邮件双通道、定时发送、测试发送、实时预览与收件人投递明细；也可通过 `/api/v1/announcements`（`announcements:read` / `announcements:write` / `announcements:send`）与 Announcements MCP 管理；`main` 分支 CI 通过后由 `.github/workflows/release-announcement.yml` 自动汇总提交并发送上线通知（站内通知 + 邮件，可通过仓库变量 `RELEASE_ANNOUNCEMENT_AUTO_SEND=false` 改为仅生成草稿审核），字段预留 `aiSummary` 供后续 GitHub AI 代码审查摘要接入
 - 触发事件：首次 GitHub 登录注册、文章提交审核 / 审核通过 / 驳回、MCP 权限申请 / 审批结果、站长修改用户站点角色、站长直接调整 MCP 权限或启停访问
@@ -191,7 +191,7 @@ claude mcp add --transport http dam-blog https://dam.luhanxin.com/api/blog \
 
 - **统一入口**：`/api/v1` 提供 REST API，响应统一 `{ data }` / `{ error }` 信封并带 `X-API-Version: v1`；支持 Cookie 登录态与 API Key（`Authorization: Bearer dam_key_...` 或 `X-API-Key`）
 - **能力范围**：文章读写 / 审核 / 草稿与私有正文、媒体上传、作品集 CRUD、站点资料更新、通知已读、公告草稿 / 发送 / 收件人、用户管理
-- **API Key**：在 `/account/api-keys` 创建与管理，按 scope 授权（文章、审核、媒体、作品集、站点、通知、公告、用户管理等 26 个 scope），数据库只保存 SHA-256 哈希与前缀
+- **API Key**：在 `/account/api-keys` 创建与管理，按 scope 授权（文章、审核、媒体、作品集、站点、通知、公告、用户管理等 26 个 scope），数据库只保存 SHA-256 哈希与前缀；有效 Key 可在站点内编辑名称与权限（不改变 Token），也可通过 `PATCH /api/v1/api-keys/$id` 修改，新增权限不能超过操作者自身可授予范围（API Key 自身操作时不能自我提权）
 - **OpenAPI / Swagger**：`/api-docs` 页面随站点明暗主题自适应渲染 Swagger UI，并提供「获取 API Key」入口；原始规范位于 `/api/v1/openapi.json`（OpenAPI 3.1，含 429 公共错误响应）
 - **分层限流**：
   - 全局 IP + User-Agent 桶 300 次/分钟兜底；
@@ -391,7 +391,7 @@ pnpm local:down  # 停止
 | `/settings/about`                                                                 | 站长关于页内容编辑（双语简介、研发兴趣、技术能力分组、精选项目、FAQ，支持恢复默认）                              |
 | `/blog/review`                                                                    | 兼容跳转 → `/settings/manage?status=pending_review`                                                              |
 | `/account/posts`                                                                  | 个人文章管理（编辑 / 提交审核 / 公开私有切换 / 删除）                                                            |
-| `/account/api-keys`                                                               | 个人 API Key 创建、scope 授权与撤销                                                                              |
+| `/account/api-keys`                                                               | 个人 API Key 创建、名称 / scope 编辑与撤销                                                                       |
 | `/account/mcp/tokens`                                                             | MCP 令牌申请与管理                                                                                               |
 | `/account/mcp/permissions`                                                        | 权限申请、审批与用户权限管理                                                                                     |
 | `/api-docs`                                                                       | API 文档页面（Swagger UI + 获取 API Key 入口，适配明暗主题）                                                     |
@@ -464,7 +464,7 @@ pnpm local:down  # 停止
 6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。
 7. `main` 分支上线通知由 `.github/workflows/release-announcement.yml` 在 CI 通过后调用 `POST /api/v1/announcements` 自动发送（站内通知 + 邮件，`mode: "publish"`）：在 `/account/mcp/api-keys` 为站长创建包含 `announcements:read`、`announcements:write`、`announcements:send` 的 API Key 并配置为 Actions secret `DAM_ANNOUNCEMENT_API_KEY`；默认自动发送，如需先审后发可在仓库 Variables 配置 `RELEASE_ANNOUNCEMENT_AUTO_SEND=false` 改为仅生成草稿，之后在 `/settings/manage?tab=announcements` 审核发送（可同时配置 `SITE_URL`）。
 
-> 当前项目未引入 MQ；已提供 pnpm workspace 独立服务（`packages/collab` Hocuspocus + `packages/worker` Outbox 轮询，tsdown 打包），部署与鉴权见 `docs/guides/railway-services.md`，本地一键栈见 `docs/guides/local-docker.md`。未部署 Railway 时仍由 GitHub Actions 每 5 分钟补偿 `/api/internal/outbox`。通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。
+> 当前项目未引入 MQ；已提供 pnpm workspace 独立服务（`packages/collab` Hocuspocus + `packages/worker` Outbox 轮询，tsdown 打包），部署与鉴权见 `docs/guides/railway-services.md`，本地一键栈见 `docs/guides/local-docker.md`。未部署 Railway 时仍由 GitHub Actions 每 5 分钟补偿 `/api/internal/outbox`。通知通过 Outbox 记录并在失败时退避重试，耗尽后自动冷却补发（可恢复失败）或标记永久失败；邮件发送为 best-effort，失败会记录在通知表与公告收件人明细，公告支持在站点管理面板手动重试失败收件人。
 
 ---
 

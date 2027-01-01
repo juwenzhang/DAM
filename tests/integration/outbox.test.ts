@@ -43,10 +43,17 @@ interface PrismaMock {
 	announcementRecipient: {
 		findUnique: ReturnType<typeof rstest.fn>;
 		update: ReturnType<typeof rstest.fn>;
+		updateMany: ReturnType<typeof rstest.fn>;
 		count: ReturnType<typeof rstest.fn>;
 	};
 	announcement: {
+		findMany: ReturnType<typeof rstest.fn>;
 		update: ReturnType<typeof rstest.fn>;
+	};
+	outboxEvent: {
+		findMany: ReturnType<typeof rstest.fn>;
+		updateMany: ReturnType<typeof rstest.fn>;
+		count: ReturnType<typeof rstest.fn>;
 	};
 }
 
@@ -59,10 +66,17 @@ function createPrismaMock(): PrismaMock {
 		announcementRecipient: {
 			findUnique: rstest.fn(),
 			update: rstest.fn(),
+			updateMany: rstest.fn(),
 			count: rstest.fn(),
 		},
 		announcement: {
+			findMany: rstest.fn(),
 			update: rstest.fn(),
+		},
+		outboxEvent: {
+			findMany: rstest.fn(),
+			updateMany: rstest.fn(),
+			count: rstest.fn(),
 		},
 	};
 }
@@ -100,6 +114,9 @@ describe("notification email outbox", () => {
 		prisma = createPrismaMock();
 		getPrismaMock.mockReturnValue(prisma as never);
 		prisma.notification.update.mockResolvedValue({});
+		prisma.announcement.findMany.mockResolvedValue([]);
+		prisma.outboxEvent.findMany.mockResolvedValue([]);
+		prisma.outboxEvent.updateMany.mockResolvedValue({ count: 1 });
 		sendNotificationEmailMock.mockResolvedValue({ status: "sent" } as never);
 		sendAnnouncementEmailMock.mockResolvedValue({ status: "sent" } as never);
 	});
@@ -321,5 +338,80 @@ describe("notification email outbox", () => {
 		scheduleNotificationEmailOutbox();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(console.warn).toHaveBeenCalled();
+	});
+
+	test("processNotificationEmailOutbox runs maintenance before processing batch", async () => {
+		prisma.outboxEvent.findMany.mockResolvedValueOnce([{ id: "evt-1" }]);
+		prisma.outboxEvent.updateMany.mockResolvedValueOnce({ count: 1 });
+		processOutboxBatchMock.mockResolvedValueOnce({
+			picked: 1,
+			published: 1,
+			failed: 0,
+			skipped: 0,
+		} as never);
+
+		const result = await processNotificationEmailOutbox({ limit: 5 });
+		expect(result).toMatchObject({
+			picked: 1,
+			published: 1,
+			recovered: 1,
+			reconciled: 0,
+		});
+		expect(prisma.outboxEvent.findMany).toHaveBeenCalled();
+		expect(processOutboxBatchMock).toHaveBeenCalled();
+	});
+
+	test("marks non-retryable email failures as permanent errors", async () => {
+		const handlers = await loadHandlers();
+		const notificationHandler = handlers[NOTIFICATION_EMAIL_OUTBOX];
+		prisma.notification.findUnique.mockResolvedValue({
+			id: "notification-1",
+			title: "Title",
+			body: "Body",
+			link: null,
+			type: "POST_APPROVED",
+			recipient: { email: "recipient@example.com" },
+		});
+		sendNotificationEmailMock.mockResolvedValueOnce({
+			status: "failed",
+			error: "Resend 422 validation_error: invalid template",
+			retryable: false,
+		} as never);
+		await expect(
+			notificationHandler(event({ notificationId: "notification-1" })),
+		).rejects.toMatchObject({ name: "OutboxPermanentError" });
+
+		const announcementHandler = handlers[ANNOUNCEMENT_EMAIL_OUTBOX];
+		prisma.announcementRecipient.findUnique.mockResolvedValue({
+			id: "rec-1",
+			announcementId: "ann-1",
+			status: AnnouncementRecipientStatus.PENDING,
+			channelsSent: [],
+			notificationId: null,
+			sentAt: null,
+		});
+		prisma.announcementRecipient.update.mockResolvedValue({});
+		prisma.announcementRecipient.count
+			.mockResolvedValueOnce(0)
+			.mockResolvedValueOnce(0)
+			.mockResolvedValueOnce(1)
+			.mockResolvedValueOnce(0);
+		prisma.announcement.update.mockResolvedValue({});
+		sendAnnouncementEmailMock.mockResolvedValueOnce({
+			status: "failed",
+			error: "Resend 422 validation_error: invalid template",
+			retryable: false,
+		} as never);
+		await expect(
+			announcementHandler(
+				event({
+					announcementId: "ann-1",
+					recipientId: "rec-1",
+					to: "reader@example.com",
+					subject: "Subject",
+					title: "Title",
+				}),
+			),
+		).rejects.toMatchObject({ name: "OutboxPermanentError" });
 	});
 });
