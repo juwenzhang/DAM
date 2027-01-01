@@ -28,6 +28,10 @@ describe("PWA assets", () => {
 		for (const shortcut of WEB_MANIFEST.shortcuts) {
 			expect(shortcut.url.startsWith("/")).toBe(true);
 		}
+		expect(
+			WEB_MANIFEST.shortcuts.some((item) => item.url === "/tools/resume"),
+		).toBe(true);
+		expect(WEB_MANIFEST.categories).toContain("tools");
 	});
 
 	test("service worker precaches the app shell and falls back offline", () => {

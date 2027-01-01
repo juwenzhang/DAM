@@ -4,7 +4,7 @@ import { SITE_URL } from "#/lib/seo";
 /**
  * robots.txt：
  * - 放行搜索引擎与 AI 搜索/浏览类爬虫（GEO：让内容可以被检索与引用）
- * - 屏蔽 /api/ 下的 MCP 与数据接口
+ * - 公开工具（/tools、/tools/resume）允许收录；需登录的 /tools/rag 与 /api/ 接口屏蔽
  * - 指向 sitemap.xml
  */
 function buildRobots(): string {
@@ -16,6 +16,7 @@ function buildRobots(): string {
 		"Disallow: /account/",
 		"Disallow: /blog/new",
 		"Disallow: /blog/edit/",
+		"Disallow: /tools/rag",
 		"",
 		"# AI answer / search crawlers (GEO)",
 		"User-agent: OAI-SearchBot",
@@ -36,6 +37,7 @@ function buildRobots(): string {
 		"Disallow: /account/",
 		"Disallow: /blog/new",
 		"Disallow: /blog/edit/",
+		"Disallow: /tools/rag",
 		"",
 		`Sitemap: ${SITE_URL}/sitemap.xml`,
 		"",

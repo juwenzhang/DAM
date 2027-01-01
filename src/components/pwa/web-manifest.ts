@@ -40,7 +40,7 @@ export const WEB_MANIFEST: WebAppManifest = {
 	name: "DAM — 个人开发枢纽",
 	short_name: "DAM",
 	description:
-		"DAM 的个人数字枢纽：技术博客、开源作品集、工作与实习经历、照片墙。",
+		"DAM 的个人数字枢纽：技术博客、开源作品集、工作与实习经历、照片墙与站内工具集（含在线简历编辑器）。",
 	lang: "zh-CN",
 	dir: "ltr",
 	start_url: "/",
@@ -50,7 +50,7 @@ export const WEB_MANIFEST: WebAppManifest = {
 	orientation: "any",
 	background_color: "#221819",
 	theme_color: "#221819",
-	categories: ["personal", "blog", "portfolio"],
+	categories: ["personal", "blog", "portfolio", "tools"],
 	icons: [
 		{
 			src: "/icons/icon-192.png",
@@ -88,6 +88,12 @@ export const WEB_MANIFEST: WebAppManifest = {
 			name: "经历",
 			short_name: "经历",
 			url: "/experience",
+			icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
+		},
+		{
+			name: "简历编辑器",
+			short_name: "简历",
+			url: "/tools/resume",
 			icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
 		},
 	],

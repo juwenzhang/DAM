@@ -41,6 +41,7 @@ import { Route as SettingsManageRouteImport } from './routes/settings/manage'
 import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as ToolsIndexRouteImport } from './routes/tools/index'
 import { Route as ToolsRagRouteImport } from './routes/tools/rag'
+import { Route as ToolsResumeRouteImport } from './routes/tools/resume'
 import { Route as AboutProjectsIndexRouteImport } from './routes/about/projects/index'
 import { Route as AboutProjectsMaterialIconsRouteImport } from './routes/about/projects/material-icons'
 import { Route as AccountMcpIndexRouteImport } from './routes/account/mcp/index'
@@ -268,6 +269,11 @@ const ToolsIndexRoute = ToolsIndexRouteImport.update({
 const ToolsRagRoute = ToolsRagRouteImport.update({
   id: '/tools/rag',
   path: '/tools/rag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsResumeRoute = ToolsResumeRouteImport.update({
+  id: '/tools/resume',
+  path: '/tools/resume',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutProjectsIndexRoute = AboutProjectsIndexRouteImport.update({
@@ -662,6 +668,7 @@ export interface FileRoutesByFullPath {
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/tools/rag': typeof ToolsRagRoute
+  '/tools/resume': typeof ToolsResumeRoute
   '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -760,6 +767,7 @@ export interface FileRoutesByTo {
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/tools/rag': typeof ToolsRagRoute
+  '/tools/resume': typeof ToolsResumeRoute
   '/about': typeof AboutIndexRoute
   '/blog': typeof BlogIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -861,6 +869,7 @@ export interface FileRoutesById {
   '/settings/manage': typeof SettingsManageRoute
   '/share/$token': typeof ShareTokenRoute
   '/tools/rag': typeof ToolsRagRoute
+  '/tools/resume': typeof ToolsResumeRoute
   '/about/': typeof AboutIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -965,6 +974,7 @@ export interface FileRouteTypes {
     | '/settings/manage'
     | '/share/$token'
     | '/tools/rag'
+    | '/tools/resume'
     | '/about/'
     | '/blog/'
     | '/projects/'
@@ -1063,6 +1073,7 @@ export interface FileRouteTypes {
     | '/settings/manage'
     | '/share/$token'
     | '/tools/rag'
+    | '/tools/resume'
     | '/about'
     | '/blog'
     | '/projects'
@@ -1163,6 +1174,7 @@ export interface FileRouteTypes {
     | '/settings/manage'
     | '/share/$token'
     | '/tools/rag'
+    | '/tools/resume'
     | '/about/'
     | '/blog/'
     | '/projects/'
@@ -1260,6 +1272,7 @@ export interface RootRouteChildren {
   SettingsManageRoute: typeof SettingsManageRoute
   ShareTokenRoute: typeof ShareTokenRoute
   ToolsRagRoute: typeof ToolsRagRoute
+  ToolsResumeRoute: typeof ToolsResumeRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
   ApimcpAnnualRoute: typeof ApimcpAnnualRoute
@@ -1514,6 +1527,13 @@ declare module '@tanstack/react-router' {
       path: '/tools/rag'
       fullPath: '/tools/rag'
       preLoaderRoute: typeof ToolsRagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/resume': {
+      id: '/tools/resume'
+      path: '/tools/resume'
+      fullPath: '/tools/resume'
+      preLoaderRoute: typeof ToolsResumeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about/projects/': {
@@ -2292,6 +2312,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsManageRoute: SettingsManageRoute,
   ShareTokenRoute: ShareTokenRoute,
   ToolsRagRoute: ToolsRagRoute,
+  ToolsResumeRoute: ToolsResumeRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   ToolsIndexRoute: ToolsIndexRoute,
   ApimcpAnnualRoute: ApimcpAnnualRoute,

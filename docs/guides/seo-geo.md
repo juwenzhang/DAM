@@ -71,6 +71,9 @@ export const Route = createFileRoute("/example")({
 | `/about/projects/github/$owner/$repo` 及其子页 | `SoftwareSourceCode`（父布局）+ 各页 `BreadcrumbList`   |
 | `/about/experience`（关于页经历 Tab）          | `CollectionPage` + `BreadcrumbList`                     |
 | `/about`                                       | `ProfilePage` + `Person` + `FAQPage` + `BreadcrumbList` |
+| `/tools`                                       | 无（工具集入口，开放索引）                              |
+| `/tools/resume`                                | `WebApplication`（在线简历编辑器，开放索引）            |
+| `/tools/rag`                                   | 无（`noIndex` + `robots.txt` 屏蔽，需登录）             |
 | 404 / 不存在页                                 | 无（`noindex`）                                         |
 
 JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭合。
@@ -110,6 +113,8 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 - 重要事实（学校、方向、技术栈、联系方式）只从 `src/modules/site/seed/profile.seed.ts` 读取，避免多处不一致；多语言展示字段同时提供 `focusEn` / `schoolEn` 等对应版本。
 - `pageHead()` 会按当前 locale 本地化 canonical / `og:url` / `og:locale`，国际化规范见 `docs/guides/i18n.md`。
 - 图片、图表关键信息保留文字说明 / `alt`。
+- [x] `/tools`、`/tools/resume` 已加入 `sitemap.xml` 与 `llms.txt`，`/tools/resume` 输出 `WebApplication` JSON-LD；需登录的 `/tools/rag` 保持 `noIndex` 并在 `robots.txt` 屏蔽
+- [x] 首次访问按地区 / 浏览器语言自动 307 重定向到中英文版本；搜索引擎与 AI 爬虫保持原 URL，避免打乱语言分流与已索引页面
 
 ### 2.3 站外与衡量（运营动作，非代码）
 
@@ -178,7 +183,8 @@ JSON-LD 通过 head `scripts` 输出，`<` 已转义为 `\u003c` 防止提前闭
 5. 卡片/导航 Link 加 `preload="intent"`。
 6. 若页面需要进入 sitemap / llms.txt，更新 `src/routes/sitemap[.]xml.ts` 与 `src/routes/llms[.]txt.ts` 的静态页清单。
 7. 内容图片写 `alt`；首屏 LCP 图片可加 `fetchPriority="high"`。
-8. 本地验证见 §6。
+8. 若页面属于公开站内工具，补 `jsonLdWebApplication()` 并同步 `llms.txt` / `sitemap.xml`；需登录的工具保持 `noIndex` 且在 `robots.txt` 屏蔽。
+9. 本地验证见 §6。
 
 ---
 
