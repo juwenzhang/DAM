@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { Languages } from "lucide-react";
 import { useLocale, useM } from "#/lib/locale";
+import { LOCALE_PREFERENCE_COOKIE } from "#/lib/locale-auto";
 import { cn } from "#/lib/utils";
 import { localizeHref } from "#/paraglide/runtime";
 
@@ -23,6 +24,9 @@ export function LocaleSwitcher({ className }: { className?: string }) {
 		const nextHref = localizeHref(currentHref, { locale: nextLocale });
 		if (nextHref === currentHref) return;
 
+		// 记住手动选择，避免下次访问被地区自动判定覆盖
+		// biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API 在 HTTP 本地开发与部分浏览器中不可用
+		document.cookie = `${LOCALE_PREFERENCE_COOKIE}=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
 		router.history.replace(nextHref, router.history.location.state);
 		// 立即同步浏览器地址栏，保证接下来的渲染里 getLocale() 已读到新 locale
 		router.history.flush();

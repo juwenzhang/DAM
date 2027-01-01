@@ -59,6 +59,7 @@
 
 - [x] Paraglide 启用 `zh-CN` 默认 + `en`（`/en/...` URL 前缀）
 - [x] SSR middleware + TanStack Router URL rewrite + Header 语言切换
+- [x] 按地区 / 浏览器语言自动决定语言（首次访问 307 重定向 + 手动选择 cookie 记忆）
 - [x] 文案统一收敛到 `messages/zh-CN.json` 与 `messages/en.json`
 - [x] 首批迁移：Header / Footer / 主题切换 / 首页 Hero 与统计 / GitHub 活跃度 / 404
 - [ ] 剩余页面迁移：关于、博客、作品集、Material Icons、工作 / 实习 / 时间线
