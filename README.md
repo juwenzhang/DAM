@@ -128,7 +128,7 @@ PostgreSQL（事实源）── Redis（派生缓存 / 限流桶）── MongoD
 - 通知 Outbox：`createNotification` 在同一事务写入通知与 `outbox_events`，创建后尽力即时触发，失败按指数退避重试；支持 `pnpm outbox:process` 与受 `CRON_SECRET` 保护的 `/api/internal/outbox` 补偿端点
 - 定时补偿：由 `.github/workflows/outbox-cron.yml` 每 5 分钟调用一次 `/api/internal/outbox`（GitHub Actions 调度可能略有延迟，但远快于 Hobby 每日一次）；仓库需配置 Actions secret `CRON_SECRET`，可选变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）
 - 邮件模板复用：站内事件共用 `dam-notification` 模板，由 `TYPE_META` 切换文案、徽章与配色，不按事件维护多份 Resend HTML；公告 / 上线通知使用独立模板 `dam-announcement`（`RESEND_ANNOUNCEMENT_TEMPLATE_ID`），正文由服务端 Markdown 渲染并 sanitize 后传入
-- 通知消息 / 上线公告：站长在 `/settings/manage?tab=announcements` 编辑站点公告、维护通知与上线通知，支持站内通知 + 邮件双通道、定时发送、测试发送、实时预览与收件人投递明细；也可通过 `/api/v1/announcements`（`announcements:read` / `announcements:write` / `announcements:send`）与 Announcements MCP 管理；`main` 分支 CI 通过后由 `.github/workflows/release-announcement.yml` 自动汇总提交生成上线通知草稿（可配置自动发送），字段预留 `aiSummary` 供后续 GitHub AI 代码审查摘要接入
+- 通知消息 / 上线公告：站长在 `/settings/manage?tab=announcements` 编辑站点公告、维护通知与上线通知，支持站内通知 + 邮件双通道、定时发送、测试发送、实时预览与收件人投递明细；也可通过 `/api/v1/announcements`（`announcements:read` / `announcements:write` / `announcements:send`）与 Announcements MCP 管理；`main` 分支 CI 通过后由 `.github/workflows/release-announcement.yml` 自动汇总提交并发送上线通知（站内通知 + 邮件，可通过仓库变量 `RELEASE_ANNOUNCEMENT_AUTO_SEND=false` 改为仅生成草稿审核），字段预留 `aiSummary` 供后续 GitHub AI 代码审查摘要接入
 - 触发事件：首次 GitHub 登录注册、文章提交审核 / 审核通过 / 驳回、MCP 权限申请 / 审批结果、站长修改用户站点角色、站长直接调整 MCP 权限或启停访问
 
 ### 3. Blog MCP（`/api/blog`）
@@ -462,7 +462,7 @@ pnpm local:down  # 停止
 4. 部署后验证 `/blog`、`/api-docs`、`/api/v1/openapi.json`、`/projects/mcp`、`/api/blog` 与 `sitemap.xml` / `robots.txt` / `llms.txt`；
 5. 通知邮件需要 `RESEND_API_KEY`、`NOTIFICATION_FROM_EMAIL`（Resend 已验证域名，如 `notifications@dam.luhanxin.com`）、`RESEND_NOTIFICATION_TEMPLATE_ID`、`RESEND_ANNOUNCEMENT_TEMPLATE_ID`（公告模板，默认 `dam-announcement`）与 `OWNER_NOTIFICATION_EMAIL`；托管模板在 Resend 控制台或通过 Templates API 创建并发布，详见 `docs/guides/resend-email.md`；
 6. Outbox 补偿由 GitHub Actions（`.github/workflows/outbox-cron.yml`）每 5 分钟调用 `/api/internal/outbox`：在仓库 Settings → Secrets and variables → Actions 配置 secret `CRON_SECRET`（与 Vercel 环境变量一致），可选配置变量 `SITE_URL`（默认 `https://dam.luhanxin.com`）；工作流仅在默认分支 `main` 上按计划运行，合并后生效，也可在 Actions 页面手动 `workflow_dispatch`。
-7. `main` 分支上线通知由 `.github/workflows/release-announcement.yml` 在 CI 通过后调用 `POST /api/v1/announcements` 生成草稿：在 `/account/mcp/api-keys` 为站长创建包含 `announcements:write` 的 API Key（若开启自动发送还需 `announcements:send`）并配置为 Actions secret `DAM_ANNOUNCEMENT_API_KEY`；默认只生成草稿，需在 `/settings/manage?tab=announcements` 审核后发送，配置仓库变量 `RELEASE_ANNOUNCEMENT_AUTO_SEND=true` 可自动发送（可同时配置 `SITE_URL`）。
+7. `main` 分支上线通知由 `.github/workflows/release-announcement.yml` 在 CI 通过后调用 `POST /api/v1/announcements` 自动发送（站内通知 + 邮件，`mode: "publish"`）：在 `/account/mcp/api-keys` 为站长创建包含 `announcements:read`、`announcements:write`、`announcements:send` 的 API Key 并配置为 Actions secret `DAM_ANNOUNCEMENT_API_KEY`；默认自动发送，如需先审后发可在仓库 Variables 配置 `RELEASE_ANNOUNCEMENT_AUTO_SEND=false` 改为仅生成草稿，之后在 `/settings/manage?tab=announcements` 审核发送（可同时配置 `SITE_URL`）。
 
 > 当前项目未引入 MQ；已提供 pnpm workspace 独立服务（`packages/collab` Hocuspocus + `packages/worker` Outbox 轮询，tsdown 打包），部署与鉴权见 `docs/guides/railway-services.md`，本地一键栈见 `docs/guides/local-docker.md`。未部署 Railway 时仍由 GitHub Actions 每 5 分钟补偿 `/api/internal/outbox`。通知通过 Outbox 记录并在失败时退避重试，邮件发送为 best-effort，失败会记录在通知表。
 
