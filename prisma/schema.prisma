@@ -774,3 +774,14 @@ model RagMessage {
   @@index([conversationId, createdAt])
   @@map("rag_messages")
 }
+
+/// 简历工作台服务端草稿：按登录用户隔离，支持网页与 MCP 双向同步
+model ResumeDraft {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerKey  String   @unique @map("owner_key")
+  workspace Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("resume_drafts")
+}

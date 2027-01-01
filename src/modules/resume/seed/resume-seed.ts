@@ -23,9 +23,25 @@ function formatDateRange(
 export function buildResumeFromSiteProfile(locale: ResumeLocale): ResumeData {
 	const isEn = locale === "en";
 	const experience: ResumeEntry[] = EXPERIENCE_ENTRIES.filter(
-		(entry) => entry.category === "work",
+		(entry) => entry.category === "work" && entry.type !== "internship",
 	).map((entry, index) => ({
 		id: `site-exp-${index}`,
+		title: (isEn ? entry.companyEn : entry.company) || entry.company,
+		subtitle: (isEn ? entry.roleEn : entry.role) || entry.role,
+		date: formatDateRange(entry.startDate, entry.endDate, locale),
+		detail: (
+			(isEn ? entry.highlightsEn : entry.highlights) ??
+			entry.highlights ??
+			[]
+		)
+			.filter(Boolean)
+			.join("\n"),
+	}));
+
+	const internships: ResumeEntry[] = EXPERIENCE_ENTRIES.filter(
+		(entry) => entry.type === "internship",
+	).map((entry, index) => ({
+		id: `site-intern-${index}`,
 		title: (isEn ? entry.companyEn : entry.company) || entry.company,
 		subtitle: (isEn ? entry.roleEn : entry.role) || entry.role,
 		date: formatDateRange(entry.startDate, entry.endDate, locale),
@@ -69,6 +85,7 @@ export function buildResumeFromSiteProfile(locale: ResumeLocale): ResumeData {
 		skills: PROFILE.techStack.join("、"),
 		skillsDetail: PROFILE.techStack.join("、"),
 		experience,
+		internships,
 		projects,
 		education,
 	};

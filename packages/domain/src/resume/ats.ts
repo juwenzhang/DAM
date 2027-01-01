@@ -55,6 +55,7 @@ const SECTION_LABELS: Record<ResumeLocale, Record<ResumeSectionId, string>> = {
 		basic: "基本信息",
 		summary: "个人简介",
 		experience: "工作经历",
+		internship: "实习经历",
 		projects: "项目经历",
 		education: "教育经历",
 		skills: "专业技能",
@@ -63,6 +64,7 @@ const SECTION_LABELS: Record<ResumeLocale, Record<ResumeSectionId, string>> = {
 		basic: "BASIC INFO",
 		summary: "SUMMARY",
 		experience: "EXPERIENCE",
+		internship: "INTERNSHIP",
 		projects: "PROJECTS",
 		education: "EDUCATION",
 		skills: "SKILLS",
@@ -78,7 +80,7 @@ const clean = (value: string): string =>
 const lines = (value: string): string[] =>
 	String(value ?? "")
 		.split("\n")
-		.map(clean)
+		.map((line) => clean(line).replace(/^[-*]\s+/, ""))
 		.filter(Boolean);
 
 function entryLines(entry: ResumeEntry): string[] {
@@ -120,6 +122,9 @@ export function buildAtsText(
 		} else if (sectionId === "experience" && data.experience.length) {
 			const entries = data.experience.flatMap(entryLines);
 			blocks.push(`${labels.experience}\n${entries.join("\n")}`);
+		} else if (sectionId === "internship" && data.internships.length) {
+			const entries = data.internships.flatMap(entryLines);
+			blocks.push(`${labels.internship}\n${entries.join("\n")}`);
 		} else if (sectionId === "projects" && data.projects.length) {
 			const entries = data.projects.flatMap(entryLines);
 			blocks.push(`${labels.projects}\n${entries.join("\n")}`);
@@ -193,6 +198,7 @@ export function validateAtsResume(
 		data.summary,
 		data.skillsDetail,
 		...data.experience.map((item) => item.detail),
+		...data.internships.map((item) => item.detail),
 		...data.projects.map((item) => item.detail),
 	].filter((item) => clean(item)).length;
 	add(

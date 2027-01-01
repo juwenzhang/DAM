@@ -21,6 +21,9 @@ export const MCP_PERMISSIONS = [
 	"annual:write",
 	"annual:publish",
 	"annual:delete",
+	"resume:read",
+	"resume:write",
+	"resume:export",
 ] as const;
 
 export type McpPermission = (typeof MCP_PERMISSIONS)[number];
@@ -137,6 +140,32 @@ export const MCP_PERMISSION_META: Record<McpPermission, McpPermissionMeta> = {
 		labelEn: "Delete annual reports",
 		description: "永久删除某一年度的年度总结及其全部板块。",
 		descriptionEn: "Permanently delete an annual report and all its sections.",
+	},
+	"resume:read": {
+		key: "resume:read",
+		label: "读取简历草稿与写作 SOP",
+		labelEn: "Read resume draft and writing SOP",
+		description:
+			"读取当前登录用户的服务端简历草稿、ATS 检查与校招/社招写作指南。",
+		descriptionEn:
+			"Read your signed-in resume draft, ATS check, and campus/experienced writing guides.",
+	},
+	"resume:write": {
+		key: "resume:write",
+		label: "编辑简历草稿",
+		labelEn: "Edit resume draft",
+		description: "整体写入或按板块修改当前登录用户的服务端简历草稿。",
+		descriptionEn:
+			"Write the full draft or patch a single section of your signed-in resume draft.",
+	},
+	"resume:export": {
+		key: "resume:export",
+		label: "导出简历",
+		labelEn: "Export resume",
+		description:
+			"导出 ATS 纯文本、Markdown、JSON 或可打印 HTML 简历（PDF 请用网页打印）。",
+		descriptionEn:
+			"Export ATS plain text, Markdown, JSON or printable HTML (use browser print for PDF).",
 	},
 };
 
@@ -430,6 +459,86 @@ export function getAnnualMcpToolInfo(
 	name: string,
 ): AnnualMcpToolInfo | undefined {
 	return ANNUAL_MCP_TOOLS.find((tool) => tool.name === name);
+}
+
+/** 简历工作台 MCP 工具元数据 */
+export const RESUME_MCP_TOOLS: AnnualMcpToolInfo[] = [
+	{
+		name: "get_resume_draft",
+		title: "读取简历草稿",
+		titleEn: "Get resume draft",
+		description:
+			"读取当前令牌所属用户的服务端简历草稿（与 /tools/resume 登录同步）；无草稿时返回空白工作区。",
+		descriptionEn:
+			"Read the server-side resume draft of the token owner (synced with /tools/resume); returns an empty workspace when none exists.",
+		permission: "resume:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "save_resume_draft",
+		title: "保存简历草稿",
+		titleEn: "Save resume draft",
+		description:
+			"整体写入当前用户的服务端简历草稿（含 data / template / skillsMode / audience / sectionOrder），供网页端继续编辑。",
+		descriptionEn:
+			"Write the full resume workspace (data, template, skillsMode, audience, sectionOrder) to the server draft for continued web editing.",
+		permission: "resume:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "update_resume_section",
+		title: "更新单个简历板块",
+		titleEn: "Update resume section",
+		description:
+			"按板块写入内容：文本板块传 text，经历列表板块传 entries（追加或替换），不影响其他板块。",
+		descriptionEn:
+			"Update one section: text for text sections, entries (append or replace) for entry-list sections, leaving other sections intact.",
+		permission: "resume:write",
+		supportsIdempotency: true,
+	},
+	{
+		name: "get_resume_writing_guide",
+		title: "获取写作 SOP 与案例",
+		titleEn: "Get writing SOP and examples",
+		description:
+			"按校招（campus）/ 社招（experienced）获取定位、章节优先级、写作步骤、填写案例、自查清单与 Markdown / 指令速查。",
+		descriptionEn:
+			"Get campus vs. experienced positioning, section priority, writing steps, filled examples, checklists and Markdown command cheatsheet.",
+		permission: "resume:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "check_resume_ats",
+		title: "执行 ATS 检查",
+		titleEn: "Check resume ATS",
+		description:
+			"对当前草稿（或显式传入的 workspace）执行 8 项低风险 ATS 检查并返回评分、明细与规范化单栏纯文本。",
+		descriptionEn:
+			"Run 8 low-risk ATS checks on the current draft (or an explicit workspace) and return score, details and normalized plain text.",
+		permission: "resume:read",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+	{
+		name: "export_resume",
+		title: "导出简历",
+		titleEn: "Export resume",
+		description:
+			"导出 ats_text / markdown / json / html（自包含可打印 A4 HTML）。PDF 请使用网页端 window.print()，服务端不提供浏览器 PDF 渲染。",
+		descriptionEn:
+			"Export ats_text / markdown / json / html (self-contained printable A4 HTML). Use browser print for PDF; no server-side PDF renderer.",
+		permission: "resume:export",
+		readOnly: true,
+		supportsIdempotency: false,
+	},
+];
+
+export function getResumeMcpToolInfo(
+	name: string,
+): AnnualMcpToolInfo | undefined {
+	return RESUME_MCP_TOOLS.find((tool) => tool.name === name);
 }
 
 const PERMISSION_SET = new Set<string>(MCP_PERMISSIONS);

@@ -1,6 +1,7 @@
 import {
 	createDefaultWorkspace,
 	normalizeSectionOrder,
+	RESUME_AUDIENCES,
 	RESUME_SECTION_IDS,
 	RESUME_SKILLS_MODES,
 	RESUME_TEMPLATES,
@@ -28,6 +29,7 @@ const resumeDataSchema = z.object({
 	skills: z.string(),
 	skillsDetail: z.string(),
 	experience: z.array(resumeEntrySchema),
+	internships: z.array(resumeEntrySchema).default([]),
 	projects: z.array(resumeEntrySchema),
 	education: z.array(resumeEntrySchema),
 });
@@ -37,6 +39,7 @@ const resumeWorkspaceSchema = z.object({
 	data: resumeDataSchema,
 	template: z.enum(RESUME_TEMPLATES),
 	skillsMode: z.enum(RESUME_SKILLS_MODES),
+	audience: z.enum(RESUME_AUDIENCES).default("campus"),
 	sectionOrder: z.array(z.enum(RESUME_SECTION_IDS)),
 });
 

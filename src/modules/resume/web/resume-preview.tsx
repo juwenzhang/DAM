@@ -7,15 +7,26 @@ import type {
 } from "@dam/domain/resume/resume";
 import { useEffect, useRef } from "react";
 import { type Messages, useM } from "#/lib/locale";
+import { renderResumeInline } from "./markdown-inline";
 
 const SECTION_MARKS: Record<ResumeSectionId, string> = {
 	basic: "01",
 	summary: "02",
 	experience: "03",
-	projects: "04",
-	education: "05",
-	skills: "06",
+	internship: "04",
+	projects: "05",
+	education: "06",
+	skills: "07",
 };
+
+function dedupeKeys(values: string[]): string[] {
+	const seen = new Map<string, number>();
+	return values.map((value) => {
+		const count = (seen.get(value) ?? 0) + 1;
+		seen.set(value, count);
+		return `${value}#${count}`;
+	});
+}
 
 function sectionTitle(m: Messages, id: ResumeSectionId): string {
 	switch (id) {
@@ -25,6 +36,8 @@ function sectionTitle(m: Messages, id: ResumeSectionId): string {
 			return m.resume_section_summary();
 		case "experience":
 			return m.resume_section_experience();
+		case "internship":
+			return m.resume_section_internship();
 		case "projects":
 			return m.resume_section_projects();
 		case "education":
@@ -43,7 +56,7 @@ function EntryList({ entries }: { entries: ResumeEntry[] }) {
 					.filter(Boolean);
 				const bullets = entry.detail
 					.split("\n")
-					.map((line) => line.trim())
+					.map((line) => line.trim().replace(/^[-*]\s+/, ""))
 					.filter(Boolean);
 				if (!heading.length && !bullets.length) return null;
 				return (
@@ -65,8 +78,10 @@ function EntryList({ entries }: { entries: ResumeEntry[] }) {
 						)}
 						{bullets.length > 0 && (
 							<ul className="resume-entry-bullets">
-								{bullets.map((line) => (
-									<li key={`${entry.id}-${line}`}>{line}</li>
+								{dedupeKeys(bullets).map((key, index) => (
+									<li key={`${entry.id}-${key}`}>
+										{renderResumeInline(bullets[index] ?? "")}
+									</li>
 								))}
 							</ul>
 						)}
@@ -108,6 +123,7 @@ function SectionBlock({
 	if (id === "basic") return <BasicSection data={data} />;
 	if (id === "summary" && !data.summary.trim()) return null;
 	if (id === "experience" && !data.experience.length) return null;
+	if (id === "internship" && !data.internships.length) return null;
 	if (id === "projects" && !data.projects.length) return null;
 	if (id === "education" && !data.education.length) return null;
 	if (id === "skills") {
@@ -129,8 +145,8 @@ function SectionBlock({
 					{sectionTitle(m, "skills")}
 				</h2>
 				<ul className="resume-skills-list">
-					{skills.map((line) => (
-						<li key={line}>{line}</li>
+					{dedupeKeys(skills).map((key, index) => (
+						<li key={key}>{renderResumeInline(skills[index] ?? "")}</li>
 					))}
 				</ul>
 			</section>
@@ -142,8 +158,23 @@ function SectionBlock({
 				<span className="resume-section-mark">{SECTION_MARKS[id]}</span>
 				{sectionTitle(m, id)}
 			</h2>
-			{id === "summary" && <p className="resume-summary">{data.summary}</p>}
+			{id === "summary" && (
+				<p className="resume-summary">
+					{(() => {
+						const lines = data.summary
+							.split("\n")
+							.map((line) => line.trim())
+							.filter(Boolean);
+						return dedupeKeys(lines).map((key, index) => (
+							<span key={key} className="resume-summary-line">
+								{renderResumeInline(lines[index] ?? "")}
+							</span>
+						));
+					})()}
+				</p>
+			)}
 			{id === "experience" && <EntryList entries={data.experience} />}
+			{id === "internship" && <EntryList entries={data.internships} />}
 			{id === "projects" && <EntryList entries={data.projects} />}
 			{id === "education" && <EntryList entries={data.education} />}
 		</section>
@@ -187,6 +218,7 @@ export function ResumePreview({
 		workspace.data.name.trim() ||
 			workspace.data.summary.trim() ||
 			workspace.data.experience.length ||
+			workspace.data.internships.length ||
 			workspace.data.projects.length ||
 			workspace.data.education.length ||
 			workspace.data.skills.trim() ||
